@@ -1,0 +1,33 @@
+name: OCCT replacement qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [meshcad-release-integrity]
+    paths: ['scripts/occt-replacement.mjs','.github/workflows/occt-replacement.yml']
+permissions:
+  contents: read
+jobs:
+  replace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install chromium
+      - name: Download exact upstream compatible replacement
+        run: |
+          mkdir -p occt-replacement
+          base=https://raw.githubusercontent.com/kovacsv/occt-import-js/c2148e54b456b571238d35cac037d304053d64b2/dist
+          curl --fail --location --retry 2 "$base/occt-import-js.js" -o occt-replacement/occt-import-js.js
+          curl --fail --location --retry 2 "$base/occt-import-js.wasm" -o occt-replacement/occt-import-js.wasm
+      - run: node scripts/occt-replacement.mjs occt-replacement
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: occt-replacement-evidence
+          path: test-artifacts/licenses/occt-replacement.json
+          retention-days: 7
