@@ -1,0 +1,61 @@
+name: OpenSCAD exact archive source and notice crosswalk
+on:
+  push:
+    branches: [audit/scad-exact-source-notices]
+    paths: [.github/workflows/scad-exact-source-notices.yml]
+permissions:
+  contents: read
+jobs:
+  source-crosswalk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: garrison2025/MeshCAD
+    steps:
+      - name: Retrieve the preserved exact unpublished archive
+        run: |
+          set -euo pipefail
+          mkdir -p paired out
+          gh api repos/$GH_REPO/releases/469837119 > draft.json
+          jq -e '.draft == true and (.assets[] | select(.id == 834431605) | .digest == "sha256:db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea")' draft.json
+          gh api -H 'Accept: application/octet-stream' repos/$GH_REPO/releases/assets/834431605 > paired.zip
+          echo 'db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea  paired.zip' | sha256sum --check
+          unzip -q paired.zip -d paired
+          (cd paired && sha256sum --check SHA256SUMS)
+      - name: Identify each actual link archive's source and candidate notices
+        run: |
+          python3 - <<'PY'
+          import pathlib,tarfile,hashlib,json,re,collections
+          p=pathlib.Path('paired'); roots=collections.defaultdict(lambda: {'files':0,'notices':[],'nestedArchives':[],'prebuiltCandidates':[]})
+          for name in ['recipe-and-native-sources.tar.gz','glib-fallback-sources.tar.gz']:
+              with tarfile.open(p/name,'r:gz') as t:
+                  for m in t:
+                      if not m.isfile():continue
+                      path=m.name.removeprefix('./')
+                      parts=pathlib.PurePosixPath(path).parts
+                      assert parts and not path.startswith('/') and '..' not in parts,path
+                      root='/'.join(parts[:2]) if parts[0] in ('libs','glib-subprojects') else parts[0]
+                      r=roots[root];r['files']+=1
+                      if re.match(r'(?i)^(licen[sc]e|copying|notice|copyright)([._-].*|$)',parts[-1]) and m.size<=2000000:
+                          data=t.extractfile(m).read()
+                          r['notices'].append({'path':path,'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data),'excerpt':data.decode('utf-8','replace')[:250]})
+                      if path.lower().endswith(('.tar.gz','.tar.bz2','.tar.xz','.tgz','.zip')):r['nestedArchives'].append(path)
+                      if path.lower().endswith(('.wasm','.dll','.so','.a','.o','.exe','.lib')):r['prebuiltCandidates'].append(path)
+          mapping={'libopenscadinternal.a':['openscad'],'libsvg.a':['libsvg','openscad'],'libz.a':['zlib'],'libboost_regex.a':['boost'],'libboost_program_options.a':['boost'],'libharfbuzz.a':['harfbuzz'],'libfontconfig.a':['fontconfig'],'libglib-2.0.a':['glib'],'libdouble-conversion.a':['double-conversion','double_conversion'],'libgmpxx.a':['gmp'],'libgmp.a':['gmp'],'libmpfr.a':['mpfr'],'libzip.a':['libzip'],'lib3mf.a':['lib3mf'],'libfreetype.a':['freetype'],'libmanifold.a':['openscad','manifold'],'libxml2.a':['libxml2'],'libClipper2.a':['openscad','clipper2']}
+          rows=[]
+          for lib,patterns in mapping.items():
+              candidates=[k for k in roots if any(v.lower() in k.lower().split('/')[-1] for v in patterns)]
+              rows.append({'linkInput':lib,'candidateSourceRoots':candidates,'noticeCandidates':sum(len(roots[k]['notices']) for k in candidates),'nestedArchiveCandidates':sum(len(roots[k]['nestedArchives']) for k in candidates),'finalLicenseReviewed':False})
+              print('LINK_SOURCE_CANDIDATE',lib,','.join(candidates),rows[-1]['noticeCandidates'],rows[-1]['nestedArchiveCandidates'])
+          print('ROOTS',[(k,v['files'],len(v['notices']),len(v['nestedArchives']),len(v['prebuiltCandidates'])) for k,v in sorted(roots.items())])
+          assert len(rows)==18 and len(roots)>15
+          report={'state':'LINK_INPUT_SOURCE_CANDIDATE_CROSSWALK_ONLY','sourceArchiveAsset':834431605,'sourceArchiveSHA256':'db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea','linkedStaticArchiveInputs':rows,'roots':roots,'sdkRuntimeReviewed':False,'distributionApproved':False,'warning':'Name mapping identifies review candidates; nested archives, exact link membership, all notices, build instructions and runtime still require independent verification.'}
+          pathlib.Path('out/scad-link-source-crosswalk.json').write_text(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: scad-exact-link-source-crosswalk
+          path: out/
+          retention-days: 7
