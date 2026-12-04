@@ -18,3 +18,6 @@ Engineering preview only. All 64 planned routes are retained as a registry, not 
 - A13 explicit in-memory mesh handoff implemented; full multi-file session and advertising isolation remain open.
 - A14 route-specific real input samples and read-back proof.
 - A15–A22 production licenses, deployment, SEO/GEO, content, aliases, conditional keywords and advertisements.
+
+## Mesh operations update
+Actual translate, origin centering, mirror with winding preservation, Z-bed placement, edge-connected component STL ZIP, winding repair, and explicitly confirmed isolated triangular gap fill implemented. Complex hole filling, Boolean, self-intersection, local remesh, plane cut/cap and independent manufacturing validation remain open. Existing route scope unchanged.
