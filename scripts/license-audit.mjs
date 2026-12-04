@@ -4,7 +4,7 @@ const declared={
  three:{license:"MIT",source:"https://github.com/mrdoob/three.js/tree/r180",paths:["vendor/three"],status:"notice inventory; bundled addon third-party notices require review"},
  fflate:{license:"MIT",source:"https://github.com/101arrowz/fflate",paths:["vendor/fflate.mjs"],status:"notice inventory"},
  "occt-import-js":{license:"LGPL-2.1",source:"https://github.com/kovacsv/occt-import-js/tree/c2148e54b456b571238d35cac037d304053d64b2",paths:["vendor/occt"],status:"BLOCKED: upstream wrapper c2148e54 and OCCT submodule d2abb6d844231cb8f29be6894440874a4700e4a5 identified; corresponding-source completeness, exception and replacement/rebuild acceptance not verified"},
- meshoptimizer:{license:"MIT",source:"https://github.com/zeux/meshoptimizer",paths:["vendor/meshopt-simplifier.mjs"],status:"notice inventory"},
+ meshoptimizer:{license:"MIT",source:"https://github.com/zeux/meshoptimizer",paths:["vendor/meshopt-simplifier.mjs","vendor/meshopt-encoder.mjs","vendor/meshopt-decoder.mjs"],status:"notice inventory"},
  "manifold-3d":{license:"Apache-2.0",source:"https://github.com/elalish/manifold",paths:["vendor/manifold"],status:"notice inventory; linked WASM dependencies require review"},
  rhino3dm:{license:"MIT",source:"https://github.com/mcneel/rhino3dm/tree/1e0c80e6b9cf7ff3c1579d287e178b21634a2a6d",paths:["vendor/rhino"],status:"notice inventory; linked OpenNURBS and other WASM dependencies require review"}
 };
