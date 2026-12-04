@@ -6,11 +6,15 @@ const dir=resolve(process.argv[2]||"scad-candidate"),server=createServer(async(r
   const path="/scad-to-stl/";await page.goto(base+path);
   assert.equal(await page.locator("body").getAttribute("data-audit-glyph-fixture"),"true");
   for(const [glyph,wantedEuler] of [["I",2],["O",0]]){
-   await page.locator("#editor").fill("linear_extrude(height=3) text("+JSON.stringify(glyph)+",size=14);");
+   const name="glyph-"+glyph+".scad", source="linear_extrude(height=3) text("+JSON.stringify(glyph)+",size=14);";
+   await page.locator("#pick").setInputFiles({name,mimeType:"text/plain",buffer:Buffer.from(source)});
+   await page.waitForFunction(({name,source})=>document.querySelector("#mainFile")?.textContent.includes(name)&&document.querySelector("#editor")?.value===source,{name,source},{timeout:10000});
+   assert.equal(await page.locator("#download").isDisabled(),true,"New input must invalidate the previous STL");
    await page.locator("#compile").click();
    await page.waitForFunction(()=>!document.querySelector("#download").disabled||document.querySelector("#status").dataset.error==="true",null,{timeout:55000});
    assert.equal(await page.locator("#status").getAttribute("data-error"),"false",await page.locator("#diagnostics").textContent());
    const [d]=await Promise.all([page.waitForEvent("download"),page.locator("#download").click()]);
+   assert.equal(d.suggestedFilename(),name.replace(/\.scad$/,".stl"));
    const b=await readFile(await d.path()), mesh=readSTL(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)), s=stats(mesh), t=topology(mesh);
    assert.ok(t.closed&&t.components===1);
    assert.ok(Math.abs(s.dimensions[2]-3)<1e-4&&s.volume>0);
