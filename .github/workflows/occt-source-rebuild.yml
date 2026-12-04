@@ -33,8 +33,11 @@ jobs:
       - name: Build using upstream Emscripten version
         run: |
           set -euxo pipefail
-          git clone --branch 3.1.69 --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          git init "$RUNNER_TEMP/emsdk"
+          git -C "$RUNNER_TEMP/emsdk" fetch --depth 1 https://github.com/emscripten-core/emsdk.git a36df02dc438e8b02f91122a4c62eeecb6784272
+          git -C "$RUNNER_TEMP/emsdk" checkout --detach FETCH_HEAD
           cd "$RUNNER_TEMP/emsdk"
+          test "$(git rev-parse HEAD)" = a36df02dc438e8b02f91122a4c62eeecb6784272
           ./emsdk install 3.1.69
           ./emsdk activate 3.1.69
           source ./emsdk_env.sh
@@ -49,7 +52,8 @@ jobs:
           cp "$GITHUB_WORKSPACE/data/occt-source-evidence.json" MeshCAD-source-evidence.json
           tar --exclude=.git --exclude=./build-linux -czf "$GITHUB_WORKSPACE/test-artifacts/occt-pair/occt-source.tar.gz" -C "$RUNNER_TEMP/occt-wrapper" .
           emcmake cmake -B build-linux -G Ninja -DEMSCRIPTEN=1 -DCMAKE_BUILD_TYPE=Release .
-          cmake --build build-linux --parallel 4
+          cmake --build build-linux --parallel 4 -- -d keeprsp
+          cp build-linux/CMakeFiles/OcctImportJS.rsp "$GITHUB_WORKSPACE/test-artifacts/occt-pair/occt-link-inputs.rsp"
           sha256sum build-linux/Release/occt-import-js.{js,wasm}
           cp build-linux/Release/occt-import-js.{js,wasm} "$GITHUB_WORKSPACE/test-artifacts/occt-pair/"
           ninja -C build-linux -t commands OcctImportJS > "$GITHUB_WORKSPACE/test-artifacts/occt-pair/build-commands.txt"

@@ -237,6 +237,18 @@
       "draft": true,
       "publicDistribution": false,
       "run": 47447515463
+    },
+    "sourceCrosswalk": {
+      "run": 47449290981,
+      "artifact": 15902355446,
+      "correctedCrosswalkSha256": "546173333a5450bbd1661a1d296c9464ef06da3c2466ad3f80c078472bbb08c9",
+      "candidateLinkInputsMapped": 18,
+      "doubleConversionRoot": "libs/doubleconversion",
+      "pcre2VerifiedSourceAndMesonPatch": true,
+      "supplementPreservedRun": 47449826429,
+      "draftReleaseId": 469837119,
+      "actualLinkedMembershipVerified": false,
+      "distributionApproved": false
     }
   }
 }

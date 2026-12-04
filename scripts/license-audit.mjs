@@ -3,7 +3,7 @@ import {readFile,writeFile,readdir,stat} from "node:fs/promises";import {createH
 const declared={
  three:{license:"MIT",source:"https://github.com/mrdoob/three.js/tree/r180",paths:["vendor/three"],status:"15-module runtime closure; third-party notices review pending"},
  fflate:{license:"MIT",source:"https://github.com/101arrowz/fflate",paths:["vendor/fflate.mjs"],status:"notice inventory"},
- "occt-import-js":{license:"LGPL-2.1",source:"https://github.com/kovacsv/occt-import-js/tree/c2148e54b456b571238d35cac037d304053d64b2",paths:["vendor/occt"],status:"Source identified, original binary provenance, pinned Linux rebuild and replacement passed; source/exception notices shipped; final distribution and native dependency review pending"},
+ "occt-import-js":{license:"LGPL-2.1",source:"https://github.com/kovacsv/occt-import-js/tree/c2148e54b456b571238d35cac037d304053d64b2",paths:["vendor/occt"],status:"Public pinned project source and candidate SDK notices available; exact Linux rebuild/replacement and compiler inspection passed; original npm binary is not assumed identical; final linked-runtime distribution review pending"},
  meshoptimizer:{license:"MIT",source:"https://github.com/zeux/meshoptimizer",paths:["vendor/meshopt-simplifier.mjs","vendor/meshopt-encoder.mjs","vendor/meshopt-decoder.mjs"],status:"notice inventory"},
  "manifold-3d":{license:"Apache-2.0",source:"https://github.com/elalish/manifold",paths:["vendor/manifold"],status:"notice inventory; linked WASM dependencies require review"},
  rhino3dm:{license:"MIT",source:"https://github.com/mcneel/rhino3dm/tree/1e0c80e6b9cf7ff3c1579d287e178b21634a2a6d",paths:["vendor/rhino"],status:"notice inventory; linked OpenNURBS and other WASM dependencies require review"}

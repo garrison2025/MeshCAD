@@ -3,7 +3,7 @@ Automated Windows/macOS browser runs and touch emulation are useful but do not e
 
 ## Exact preview and test record
 
-Start with [main preview run 47335043933](https://github.com/garrison2025/MeshCAD/actions/runs/47335043933) at `d364c7220d70f31d440b703a399104522c7de13d`. Its `meshcad-preview` artifact (ID `15841672347`) is the tested static package. A downloaded ZIP is not a hosted deployment. Use an authorized HTTPS preview exposing the identical package; note its URL and revision in the record before testing. Do not expose a local server to the internet as a workaround.
+Use the verified immutable [2d33291 preview](https://796116eb.meshcad.pages.dev/) (main run [47449336729](https://github.com/garrison2025/MeshCAD/actions/runs/47449336729)) or a later independently verified immutable deployment. Record exact revision and date. Existing physical-device operations remain NOT_RUN.
 
 | Check | Existing preview route and fixture | Expected evidence |
 |---|---|---|

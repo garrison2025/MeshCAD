@@ -8,17 +8,17 @@
     {
       "id": "scad-distribution",
       "status": "blocked",
-      "reason": "Private candidate compile/glyph fixtures and source inventory passed. Exact alternate binary/source pair persistently retained in unpublished draft release 469837119. GPL transitive/SDK obligations, actual font packaging and public complete corresponding source remain blocked."
+      "reason": "Exact project/binary pair and PCRE2 10.46 source + Meson patch hashes verified, all 18 archive inputs have source candidates, corrected crosswalk and supplemental notices persist in draft 469837119 (run 47449826429). Complete corresponding source, actual linked membership, font and final GPL distribution remain blocked."
     },
     {
       "id": "occt-distribution",
       "status": "blocked",
-      "reason": "Source-only public release 469841423 independently verified anonymous download of 35634 files, all 4775 actual project link object source files retained, original prebuilt engine files excluded. Exact SDK commit differs from version tag; runtime/transitive and exact served binary compliance still blocked. Candidate archive privately preserved."
+      "reason": "Source-only public release 469841423 independently verified anonymous download of 35634 files, all 4775 actual project link object source files retained, original prebuilt engine files excluded. Exact SDK commit differs from version tag; runtime/transitive and exact served binary compliance still blocked. Candidate archive privately preserved. Actual SDK run 47449440563 verified compiler-reported source, primary license byte equality, 7 source notice candidates and 302 WASM archive candidates. Candidate SDK notices are provided separately; exact linked runtime clearance still blocked."
     },
     {
       "id": "geometry-coverage",
       "status": "blocked",
-      "reason": "Main 22923fa run 47443790701: 92 unit tests and 122 route fixtures, 24 native STEP files. PR19 candidate 94 tests and color-key actual geometry; independent lib3mf strict three-file geometry/color readback run 47444623792 and measurement XYZ/unit/report run 47445112173 passed. General nested/overlapping solid and unrestricted curved-remeshing qualification remains pending. Main d490491 passed integrated regression run 47447813285 including keyboard, motion and ZIP worker acceptance."
+      "reason": "Main 22923fa run 47443790701: 92 unit tests and 122 route fixtures, 24 native STEP files. PR19 candidate 94 tests and color-key actual geometry; independent lib3mf strict three-file geometry/color readback run 47444623792 and measurement XYZ/unit/report run 47445112173 passed. General nested/overlapping solid and unrestricted curved-remeshing qualification remains pending. Main d490491 passed integrated regression run 47447813285 including keyboard, motion and ZIP worker acceptance. Main 2d33291 integrated run 47449336729 passed."
     },
     {
       "id": "keyword-ownership",
