@@ -21,6 +21,7 @@ jobs:
       - run: npm run build
       - run: npm run test:seo
       - run: node scripts/plan-registry-check.mjs
+      - run: node scripts/seo-candidate.mjs
       - run: node scripts/occt-provenance.mjs
       - name: Verify release guard and local rollback
         run: |

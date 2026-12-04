@@ -9,3 +9,6 @@ Observed archive SHA-256: 0968af31b9c9b3bba68d9031de1695ccae51c32231a1aab4ef27b1
 
 ## Build metadata and local multi-file editing
 Run 47291912443 verified editing a companion without changing the compile entry and changed model dimensions after actual compilation. A test-only metadata probe calls fixed `--version` and `--info` flags in separate workers, records actual diagnostics and exit codes in the candidate evidence, and never treats a date or reported version as exact corresponding-source proof. No user-supplied arbitrary CLI flags and no compiler distribution to dist.
+
+## Exact reported source (run 47292104932)
+The engine reports git ce5039f8a, resolved to ce5039f8a9545ad5a8cf197b3ca11c0939bc67f1, and Emscripten 3.1.34. See data/scad-source-evidence.json for the reported library versions. The historical openscad-wasm recipe 8e148a0 uses Emscripten 3.1.74, Boost 1.87 and CGAL 6.0.1, inconsistent with the observed binary. Do not present that recipe as complete corresponding source. GPL gate remains blocked.
