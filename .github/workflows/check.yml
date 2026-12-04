@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -21,10 +21,16 @@ jobs:
       - run: npm run build
       - name: Check module syntax
         run: for f in src/*.mjs src/*.js scripts/*.mjs; do node --check "$f"; done
+      - name: Install test browser
+        run: npx playwright install chromium --with-deps
+      - name: Browser smoke and responsive tests
+        run: node tests/browser.mjs
       - name: Check dependency security
         run: npm audit --omit=dev --audit-level=high
       - uses: actions/upload-artifact@v4
         with:
           name: meshcad-preview
-          path: dist
+          path: |
+            dist
+            test-artifacts
           retention-days: 7
