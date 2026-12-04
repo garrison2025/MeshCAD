@@ -30,3 +30,6 @@ Linear G-code and ASCII DXF path inspection, layer filters and playback; static 
 
 ## Advanced mesh and lithophane candidate
 Simple planar 3–128 edge loops only; topology check rejects invalid fills, does not establish lack of intersections. Region deletion/refinement by triangle centroid, local smoothing with boundary/region locking, not adaptive quality remeshing. Bounded crossing scan detects proper non-coplanar nonincident crossings; coplanar/grazing/adjacent intersections remain untested. Flat/arc/cylinder closed lithophanes and approximate backlight thumbnail; spheres, accessories and physical optical validation remain open.
+
+## 3MF display color scope
+Uniform per-face base-material/colorgroup display colors, viewer color attribute and optional export of preserved supported colors or palette by exact edge-connected component. Core base material display colors are not physical materials or slicer configuration; mixed vertex colors, textures, proprietary assignments, edit-time preservation and independent slicer validation remain open. Mirrored component winding corrected.
