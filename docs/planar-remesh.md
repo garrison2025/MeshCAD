@@ -1,0 +1,2 @@
+# Bounded planar remesh
+Supports conservative collapse of a short edge incident to a fully coplanar interior vertex, satisfying link condition, and coplanar diagonal flips that improve minimum triangle quality. Each proposed edit passes topology, component count, full bounded contact inspection, area, volume and bounding dimensions checks; unchanged sharp features and unselected boundaries. Limit 12,000 triangles, four passes, 24 candidate checks per pass. This is not full curved-surface isotropic remeshing; rejected operations preserve source.
