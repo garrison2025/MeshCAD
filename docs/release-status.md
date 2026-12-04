@@ -1,0 +1,20 @@
+# V2.2 implementation status
+
+Engineering preview only. All 64 planned routes are retained as a registry, not as public placeholder pages. The full 547 keyword assignments remain in the private original plan. Public source includes route-level metadata and related-route targets only. Full per-keyword editorial content/FAQ verification, canonical/sitemap, independent intent SERPs, actual indexing and ads are unverified.
+
+## Open gates
+- A01 preset output-specific behavior beyond basic tolerance and units.
+- A02 complex independent STEP solid validation, self-intersection, coplanar merge and controlled simplification.
+- A03 materials, assembly hierarchy, sectioning, exact CAD measurement, point-cloud support and synchronized comparison.
+- A04 region operations, Boolean, cut/cap, local remeshing.
+- A05 self-intersection, hole repair, orientation repair and independent validation.
+- A06 model splitting and colors.
+- A07 mesh reduction/compression.
+- A08 SVG holes/complex paths, silhouette modeling and multi-color output, advanced image controls.
+- A09 curved lithophanes, frames, lights and fixtures.
+- A10 SCAD WASM and GPL compliance.
+- A11 G-code viewer/reconstruction.
+- A12 robust malformed archive/large file/companion file and cancellation tests.
+- A13 persistent in-memory cross-tool workspace; no ads until isolated.
+- A14 route-specific real input samples and read-back proof.
+- A15–A22 production licenses, deployment, SEO/GEO, content, aliases, conditional keywords and advertisements.
