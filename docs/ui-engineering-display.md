@@ -1,0 +1,3 @@
+# Engineering display refinement
+
+Local renderer clipping along X/Y/Z, normalized slider and flip; visual open section only, no geometry changes/cap generation or measurement in section mode. Studio, steel, clay and technical display appearances do not restore original materials. Real bounding box bars on common scale; exact-coordinate topology counts; no health score or self-intersection claims. Reduced-motion-friendly canvas reveal. Existing 43 preview routes, noindex, dependencies and 64 planned routes unchanged. Browser tests exercise section controls and unchanged STL output. Real-device visual acceptance remains open.
