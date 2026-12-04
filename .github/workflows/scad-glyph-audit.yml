@@ -33,11 +33,20 @@ jobs:
           test "$(wc -l < glyph-engine-sha256.txt)" = 2
           sha256sum -c glyph-engine-sha256.txt
       - run: npx --no-install playwright install --with-deps chromium
-      - run: node scripts/scad-candidate.mjs "$RUNNER_TEMP/glyph-engine" --glyph-audit
+      - name: Probe text with a checksummed audit-only font (not in the site)
+        run: |
+          set -euo pipefail
+          mkdir -p test-artifacts/scad
+          font=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          test -f "$font"
+          { dpkg-query --show fonts-dejavu-core; sha256sum "$font" /usr/share/doc/fonts-dejavu-core/copyright; } > test-artifacts/scad/font-fixture.txt
+          MESHCAD_GLYPH_FIXTURE="$font" node scripts/scad-candidate.mjs "$RUNNER_TEMP/glyph-engine" --glyph-audit
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: scad-glyph-readback-evidence
-          path: test-artifacts/scad/glyph-results.json
+          path: |
+            test-artifacts/scad/glyph-results.json
+            test-artifacts/scad/font-fixture.txt
           if-no-files-found: warn
           retention-days: 14
