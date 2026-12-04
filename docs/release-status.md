@@ -45,3 +45,6 @@ Dedicated DXF-to-STL closed XY profile extrusion (nested holes, explicit units),
 
 ## Native CAD qualification
 Test-only native OCCT/OCP BRepCheck, solid/shell/face counts, dimensions, area and volume on generated original/optimized STEP for cube, holed flange, thin plate, inch-size, concave and reversed samples. Independent ezdxf read/audit of exported polylines. Native gate must pass; still not general self-intersection or multi-shell acceptance. No browser dependency or paid service added.
+
+## FBX specialist qualification
+Static binary FBX 7.4/7.5 bounded preflight and Three.js FBXLoader, original binary 7.4 mesh writer, explicit declared units and supported axis conventions, seven existing candidate routes. No ASCII, animation, skinning, textures, arbitrary hierarchy/axis, or complete target-application coverage. Independent Assimp fixture readback and Chromium roundtrip required before main.

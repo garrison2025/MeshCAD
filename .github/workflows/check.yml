@@ -34,6 +34,11 @@ jobs:
           python -m pip install --disable-pip-version-check cadquery-ocp-novtk==7.9.3.1.1 ezdxf==1.4.4
           node scripts/native-fixtures.mjs
           python scripts/native-check.py
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq assimp-utils
+          assimp info test-artifacts/native/cube.fbx
+          assimp export test-artifacts/native/cube.fbx test-artifacts/native/fbx-independent.obj -fobj
+          node scripts/fbx-independent.mjs
       - name: Check dependency security
         run: npm audit --omit=dev --audit-level=high
       - uses: actions/upload-artifact@v4

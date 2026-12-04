@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import {cube} from "../src/mesh.mjs";import {writeFBX,checkFBX} from "../src/fbx.mjs";
+test("binary FBX 7.4 header, declared units and bounded preflight",()=>{let v=writeFBX(cube());assert.equal(new DataView(v.buffer).getUint32(23,true),7400);assert.deepEqual(checkFBX(v.buffer),{up:1,scale:1});assert.throws(()=>checkFBX(v.slice(0,100).buffer),/Malformed|Invalid/);assert.throws(()=>checkFBX(new Uint8Array(50).buffer),/binary/)});
