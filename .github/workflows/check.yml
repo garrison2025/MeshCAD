@@ -24,16 +24,19 @@ jobs:
         run: for f in src/*.mjs src/*.js scripts/*.mjs; do node --check "$f"; done
       - name: Install test browser
         run: npx playwright install chromium
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install native acceptance tools and create independent IGES input
+        run: |
+          python -m pip install --disable-pip-version-check cadquery-ocp-novtk==7.9.3.1.1 ezdxf==1.4.4
+          python scripts/iges-fixture.py
       - name: Browser smoke and responsive tests
         run: |
           node scripts/rhino-fixture.mjs
           node tests/browser.mjs
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - name: Independent CAD and DXF reader acceptance
         run: |
-          python -m pip install --disable-pip-version-check cadquery-ocp-novtk==7.9.3.1.1 ezdxf==1.4.4
           node scripts/native-fixtures.mjs
           python scripts/native-check.py
           sudo apt-get update -qq

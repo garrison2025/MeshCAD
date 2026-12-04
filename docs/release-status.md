@@ -63,3 +63,6 @@ Actual shared-edge component explosion and isolation; original geometry/export u
 
 ## Final geometry acceptance candidate
 Bounded floating-point triangle contacts (coplanar area overlap, noncoplanar intersections and unexpected contacts), expected shared edge/vertex contacts ignored. Moderately warped simple projected boundary loops with added-face contact verification; additive fusion of separate individually closed shells using Manifold and output checks. Not exact intersection certification or general self-intersecting single-shell repair. No change to 64-route scope.
+
+## Route fixture acceptance gate
+All 61 public preview routes must accept a real local format-specific fixture (rather than only a shared synthetic mesh button), exercise fixed converter outputs with local readback, and pass a 390px overflow check. Independent OCCT creates an IGES box; existing native STEP, DXF and FBX readers remain separate. The JSON artifact records actual per-route results. This does not substitute for exhaustive real-world samples, browser/device coverage or production index approval.
