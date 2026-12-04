@@ -61,6 +61,10 @@ jobs:
           assimp info test-artifacts/native/cube.fbx
           assimp export test-artifacts/native/cube.fbx test-artifacts/native/fbx-independent.obj -fobj
           node scripts/fbx-independent.mjs
+      - name: Independent native 3MF readback
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps --require-hashes -r scripts/requirements-3mf-audit.txt
+          python scripts/native-3mf-check.py
       - name: Check runtime and development dependency security
         run: |
           npm audit --omit=dev --audit-level=moderate

@@ -1,0 +1,1 @@
+lib3mf==2.5.0 --hash=sha256:b4c00033c47cfeac93b7daa069fb46e8dea4391d5522b79cd6e9f6af75e33013
