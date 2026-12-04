@@ -5,7 +5,7 @@ on:
     - cron: '53 3 8 * *'
   push:
     branches: [meshcad-release-integrity]
-    paths: ['scripts/scad-candidate*','src/scad-input.mjs','src/scad-workbench*','scripts/scad-ui-*','.github/workflows/scad-candidate.yml']
+    paths: ['scripts/scad-candidate*','src/scad-input.mjs','src/scad-workbench*','scripts/scad-ui-*','.github/workflows/scad-candidate.yml','src/route-guides.mjs']
 permissions:
   contents: read
 jobs:

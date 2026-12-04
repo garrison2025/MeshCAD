@@ -101,7 +101,7 @@ export const routeGuides={
   "/image-to-stl/": [
     [
       "Relief or outline geometry",
-      "Convert a supported image to a deterministic height-field relief; use the available outline controls for silhouette-based geometry where supported. This does not infer the hidden sides of a photo."
+      "Convert a supported image to a deterministic height-field relief. SVG extrusion is available separately for supported filled vector outlines; neither method infers hidden sides of a photo."
     ],
     [
       "Physical dimensions and base thickness",
@@ -119,7 +119,7 @@ export const routeGuides={
     ],
     [
       "Smoothing and threshold",
-      "Use the available image controls to reduce small variations; do not treat every compression artifact as intentional surface detail."
+      "Use contrast adjustment in your source image before import and inspect the sampled height field. Do not treat every compression artifact as intentional surface detail."
     ],
     [
       "Physical dimensions and printable base",
