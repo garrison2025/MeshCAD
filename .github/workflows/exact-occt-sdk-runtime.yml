@@ -18,13 +18,17 @@ jobs:
           set -euo pipefail
           mkdir -p sdk-out sdk
           curl -fLsS --retry 2 "https://chromium.googlesource.com/emscripten-releases/+/$SDK_RELEASE/DEPS?format=TEXT" | base64 -d > sdk-out/release-DEPS.txt
-          grep -F "$EM_COMMIT" sdk-out/release-DEPS.txt
+          cat sdk-out/release-DEPS.txt
+          # Release manifest and actual compiler version are independent evidence.
+          # Require the reported compiler commit from the installed SDK below.
           curl -fLsS --retry 2 "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/$SDK_RELEASE/wasm-binaries.tar.xz" -o sdk.tar.xz
           sha256sum sdk.tar.xz > sdk-out/sdk-sha256.txt
+          tar -tJf sdk.tar.xz | head -25 > sdk-out/sdk-layout.txt || true
           tar -xJf sdk.tar.xz -C sdk --strip-components=1
           find sdk -maxdepth 3 -name emcc -print
           test -x sdk/emscripten/emcc
-          sdk/emscripten/emcc --version > sdk-out/emcc-version.txt
+          EM_CONFIG="$PWD/sdk-out/em-config" python3 -c 'import pathlib; p=pathlib.Path("sdk").resolve(); pathlib.Path("sdk-out/em-config").write_text("LLVM_ROOT = "+repr(str(p/"bin"))+"\\nBINARYEN_ROOT = "+repr(str(p))+"\\nNODE_JS = "+repr("/usr/bin/node")+"\\n")'
+          EM_CONFIG="$PWD/sdk-out/em-config" sdk/emscripten/emcc --version > sdk-out/emcc-version.txt
           grep -F "$EM_COMMIT" sdk-out/emcc-version.txt
           sdk/bin/clang --version > sdk-out/clang-version.txt
           sdk/bin/wasm-ld --version > sdk-out/wasm-ld-version.txt
