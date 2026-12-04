@@ -109,7 +109,7 @@ export const routeGuides={
     ],
     [
       "Preview and mesh export",
-      "Inspect the resulting surface and bounding box before downloading. Thin details depend on sampling resolution; use a slicer to verify the printed result."
+      "Inspect the resulting surface and bounding box before downloading. Thin details depend on sampling resolution; use a slicer to verify the printed result. An auxiliary image to OBJ download writes the same closed relief in millimeter coordinates."
     ]
   ],
   "/jpg-to-stl/": [
@@ -123,7 +123,7 @@ export const routeGuides={
     ],
     [
       "Physical dimensions and printable base",
-      "Set the width and relief/base thickness in millimeters. Inspect the closed output and retain the original image for adjustments."
+      "Set the width and relief/base thickness in millimeters. Inspect the closed output and retain the original image for adjustments. The auxiliary JPG to OBJ operation exports the relief geometry, not the source photo texture."
     ]
   ],
   "/model-compressor/": [
@@ -235,7 +235,7 @@ export const routeGuides={
     ],
     [
       "Base and dimensions",
-      "Set physical width, relief height and base thickness. Check the resulting closed mesh before exporting STL."
+      "Set physical width, relief height and base thickness. Check the resulting closed mesh before exporting STL. Additional PNG to OBJ and PNG to 3MF downloads use the same geometry and explicit millimeter dimensions."
     ]
   ],
   "/step-to-stl/": [
@@ -361,7 +361,7 @@ export const routeGuides={
     ],
     [
       "Inspection report and image export",
-      "Save supported local inspection reports or viewport images. A screenshot is a rendered view of the model, not a lossless conversion of 3D geometry."
+      "Save supported local inspection reports or viewport images. The STL to PNG rendering operation supports transparent, dark or white backgrounds and 1× or 2× viewport resolution within the pixel budget. A screenshot is not a lossless conversion of 3D geometry."
     ]
   ],
   "/svg-to-stl/": [
@@ -375,7 +375,7 @@ export const routeGuides={
     ],
     [
       "Outline and hole preview",
-      "Inspect holes and resulting sidewalls before export. Unsupported or intersecting contours may be rejected instead of producing an invalid solid."
+      "Inspect holes and resulting sidewalls before export. Unsupported or intersecting contours may be rejected instead of producing an invalid solid. The auxiliary SVG to 3MF export packages the same closed extrusion in millimeters."
     ]
   ],
   "/3mf-to-glb/": [
