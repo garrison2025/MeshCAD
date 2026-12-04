@@ -36,3 +36,13 @@ for row in rows:
     assert volume>0 and abs(volume-row["volume"])<=max(.001,row["volume"]*1e-5)
     print("Independent auxiliary readback PASS",row["file"],len(f),dims,volume)
 assert len(rows)==6
+
+import ezdxf
+for ext in ("png","jpg"):
+    doc=ezdxf.readfile(base/("home-"+ext+".dxf"))
+    assert doc.units==4 and not doc.audit().errors
+    paths=list(doc.modelspace().query("LWPOLYLINE"))
+    assert paths and all(p.closed for p in paths)
+    pts=[v for p in paths for v in p.get_points("xy")]
+    assert abs(max(v[0] for v in pts)-min(v[0] for v in pts)-75)<.001
+    print("Independent homepage image DXF PASS",ext,len(paths),"closed polylines, width 75mm")

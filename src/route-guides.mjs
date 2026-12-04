@@ -11,7 +11,7 @@ export const routeGuides={
     ],
     [
       "Format-specific tools",
-      "Use STEP Viewer for CAD tessellation inspection, STL Repair for mesh diagnostics, and the image tools for reliefs and outlines. These are distinct tasks, not interchangeable file extensions."
+      "Use STEP Viewer for CAD tessellation inspection, STL Repair for mesh diagnostics, and the image tools for reliefs and outlines. The homepage image to DXF operation traces local raster outlines separately from 3D conversion."
     ]
   ],
   "/3d-viewer/": [
@@ -329,7 +329,7 @@ export const routeGuides={
     ],
     [
       "Normals and vertex indexing",
-      "The converter writes indexed triangle geometry with supported normals. Original texture coordinates cannot be inferred from STL."
+      "The converter writes indexed vertices and triangle faces; it does not write original per-vertex normals or texture coordinates."
     ],
     [
       "OBJ export and validation",
