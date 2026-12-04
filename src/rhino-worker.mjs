@@ -1,0 +1,1 @@
+import init from "./vendor/rhino/rhino3dm.module.js";import {rhinoMesh} from "./rhino-read.mjs";self.onmessage=async e=>{try{const rhino=await init({locateFile:file=>new URL("./vendor/rhino/"+file,import.meta.url).href});postMessage({mesh:rhinoMesh(rhino,new Uint8Array(e.data.buf))})}catch(e){postMessage({error:e?.message||String(e)})}};

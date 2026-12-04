@@ -51,3 +51,6 @@ Static binary FBX 7.4/7.5 bounded preflight and Three.js FBXLoader, original bin
 
 ## Engineering drawing/deposition candidates
 STEP tessellation feature projection with hidden edges, strict interior planar section with contour classification, millimeter DXF. G-code constant rectangular bead approximation with explicit width/height, <=300 planar deposition segments, Manifold union and STL topology/readback. Not exact CAD, hidden-line removal, slicer reconstruction or a manufacturing guarantee. FBX FAQ answers aligned, bounded streamed zlib preflight.
+
+## OpenNURBS 3DM candidate
+rhino3dm 8.17.0 (MIT) local WASM, isolated worker timeout, original mesh objects and existing cached B-rep/extrusion display meshes only. Strict model unit and object/triangle budgets. No exact NURBS meshing, blocks, curves, point clouds or materials in this adapter. Lock and independent validation required before main.

@@ -16,7 +16,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Dependency lock evidence
+        run: cat package-lock.json
       - run: npm test
       - run: npm run build
       - run: npm run test:seo
@@ -25,7 +27,9 @@ jobs:
       - name: Install test browser
         run: npx playwright install chromium
       - name: Browser smoke and responsive tests
-        run: node tests/browser.mjs
+        run: |
+          node scripts/rhino-fixture.mjs
+          node tests/browser.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

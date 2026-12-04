@@ -1,0 +1,1 @@
+import init from "rhino3dm";import {sample3DM} from "../src/rhino-read.mjs";import {mkdir,writeFile} from "node:fs/promises";await mkdir("test-artifacts/native",{recursive:true});await writeFile("test-artifacts/native/cube.3dm",sample3DM(await init()));

@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import init from "rhino3dm";import {rhinoMesh,sample3DM} from "../src/rhino-read.mjs";import {stats,topology} from "../src/mesh.mjs";
+test("real OpenNURBS 3DM mesh import preserves declared dimensions",async()=>{const r=await init(),bytes=sample3DM(r),m=rhinoMesh(r,bytes);assert.equal(m.length,12);assert.deepEqual(stats(m).dimensions,[20,20,20]);assert.equal(topology(m).closed,true);assert.throws(()=>rhinoMesh(r,new Uint8Array(100)),/Invalid/)});
