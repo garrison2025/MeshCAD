@@ -1,13 +1,21 @@
 # Current acceptance (2026-12-04)
 Supersedes historical capability descriptions in release-status.md and early README sections; historical records retained for provenance.
 
+## V2.2 acceptance snapshot
+
+The last verified engineering build in this snapshot is [`e4d5cd5`](https://github.com/garrison2025/MeshCAD/commit/e4d5cd5402cc43646d85935bdceb87f84185d90b). Its [main verification run](https://github.com/garrison2025/MeshCAD/actions/runs/47360212102) passed all 77 unit tests, independent readback of 20 STEP solids and one DXF, and a 163-file local rollback. It generated 61 actual preview routes from 64 candidates. Ellipsoid and through-hole torus fixtures qualify bounded faceted edge collapse only; unrestricted curved remeshing and manufacturing suitability are not certified.
+
+The [exact preview archive](https://github.com/garrison2025/MeshCAD/actions/runs/47360212102/artifacts/15854856084) is a temporary Actions artifact (expires 2026-12-11 at 15:05 UTC). Its observed SHA-256 is `1754c56767d4b91ed31f1faae538d4b588eca64a271d586dd8febc29eb29535d`. The archive passed a loopback HTTPS dress rehearsal with 160 HTTP files compared byte-for-byte, six true 404s, STEP alias and four Worker policy checks. The 163-file rollback and 160-file HTTP comparison are different checks. This rehearsal is not evidence of a Cloudflare deployment. Use a newer verified archive if the deployed revision differs or the artifact has expired.
+
+Release stays blocked. No authorized, revision-matched preview origin has yet been verified; Android/iOS physical device checks are NOT_RUN, and neither paired engine source artifact is durable public distribution or licensing signoff.
+
 - 61 static preview routes: actual local format fixtures, outputs/readback, responsive 390px, native STEP/IGES/DXF and FBX reader checks. No general manufacturing certificate. Run 47285919861 and later successful exact commits.
 - Core static GLB/glTF source textures, UVs and nodes; local diffuse OBJ/MTL/PNG/JPEG conversion; source material viewport and Meshopt Float32 geometry-only encode/decode. Bounded texture/scene preflight. Run 47286867884.
 - CAD source tessellated group hierarchy, connected part explode/isolate, PLY point view, geometry operations and bounded contact/repair. Exact CAD feature recovery, arbitrary native hierarchy export, general self-intersection repair not claimed.
 - Three SCAD candidate workbenches pass true upstream WASM compile, parameter edit, file download, diagnostics, cancellation and 390px layout. Run 47287536103. Not in dist; corresponding source and distribution review remain blocked.
 - Separate-origin advertising candidate passed browser probes and actual download in run 47287774941 (isolation step). No real advertising loaded; live deployment/CMP not accepted.
 - Public preview is noindex, no canonical/sitemap and no ad scripts. A machine-readable release gate blocks production mode. Local static rollback and full artifact inventory are tested separately; no hosted rollback claim.
-- Private 547 keyword assignment CSV and independent US SERP evidence missing. No production domain, mailbox or index verification. Market status PENDING_NEW_ENTRANT_VALIDATION.
+- V2.2 Markdown is the approved implementation basis. Private 547-row assignments and related independent US SERP evidence are separate audits, not a new global blocker for engineering preview. No production domain, mailbox or index verification. Market status PENDING_NEW_ENTRANT_VALIDATION.
 
 ## Latest independently verified results
 - Run 47289558838: 48 unit tests, viewport texture pixels, approximate voxel reconstruction and undo, 503-file rollback. OCCT WASM exact Git blob, JS matches after CRLF normalization.
@@ -30,4 +38,4 @@ The checked-in tool compares deployed files byte-for-byte with the verified prev
 node scripts/verify-hosted-preview.mjs https://approved-preview-host.example dist
 ```
 
-A passing remote run is HTTP parity evidence only. It does not certify a physical device, search indexing, advertising, or an actual Cloudflare rollback.
+Before a hosted run, verify the ZIP digest against its Actions metadata and use the extracted build from the deployed revision. Record the hostname, revision, artifact ID, observed digest, check time and verifier output separately. A passing remote run is HTTP parity evidence only. It does not certify a physical device, search indexing, advertising, or an actual Cloudflare rollback.
