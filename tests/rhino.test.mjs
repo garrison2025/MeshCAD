@@ -1,2 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";import init from "rhino3dm";import {rhinoMesh,sample3DM} from "../src/rhino-read.mjs";import {stats,topology} from "../src/mesh.mjs";
 test("real OpenNURBS 3DM mesh import preserves declared dimensions",async()=>{const r=await init(),bytes=sample3DM(r),m=rhinoMesh(r,bytes);assert.equal(m.length,12);assert.deepEqual(stats(m).dimensions,[20,20,20]);assert.equal(topology(m).closed,true);assert.throws(()=>rhinoMesh(r,new Uint8Array(100)),/Invalid/)});
+
+import {readFile} from "node:fs/promises";import {createHash} from "node:crypto";
+test("pinned original 3DM fixture has exact bytes and valid closed 20mm geometry",async()=>{const bytes=Buffer.from(await readFile("samples/original-cube.3dm.b64","utf8"),"base64");assert.equal(bytes.length,7916);assert.equal(createHash("sha256").update(bytes).digest("hex"),"a836b50c948aced0bf6e59ce0a8cec9067210a9adbbf4c2dbf0436c082374ae8");const m=rhinoMesh(await init(),bytes);assert.equal(m.length,12);assert.deepEqual(stats(m).dimensions,[20,20,20]);assert.equal(topology(m).closed,true)});

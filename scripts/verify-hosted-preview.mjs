@@ -37,8 +37,19 @@ function requireDirective(csp,name,expected,label){
 }
 
 export async function checkHostedFile(origin,file,bytes,request=fetch){
- const path=hostedPath(file),url=new URL(path,origin),isPage=file.endsWith('index.html');
- const r=await request(url,{redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'cache-control':'no-cache'}});
+ const path=hostedPath(file),url=new URL(path,origin),isPage=file.endsWith('.html');
+ const options={redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'cache-control':'no-cache'}};
+ let r=await request(url,options);
+ // Cloudflare Pages canonicalizes standalone .html files to extensionless paths.
+ // Permit exactly one same-origin permanent redirect to that known path.
+ if(isPage&&!file.endsWith('index.html')&&[301,308].includes(r.status)){
+  try{
+   const location=r.headers.get('location');
+   assert.ok(location,path+' must provide redirect Location');
+   assert.equal(new URL(location,url).href,new URL(path.slice(0,-5),origin).href,path+' must redirect to its exact extensionless path');
+  }finally{await r.body?.cancel();}
+  r=await request(new URL(path.slice(0,-5),origin),{...options,signal:AbortSignal.timeout(15000)});
+ }
  try{
   assert.equal(r.status,200,path+' must return HTTP 200 without redirect');
   if(isPage){
