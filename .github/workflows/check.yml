@@ -74,6 +74,9 @@ jobs:
         run: |
           set -o pipefail
           node scripts/verify-hosted-preview.mjs https://meshcad.pages.dev/ dist | tee test-artifacts/live-parity.json
+      - name: Monthly anonymous OCCT project source download
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: node scripts/verify-public-source.mjs
       - name: Verification status summary
         if: always()
         run: |
