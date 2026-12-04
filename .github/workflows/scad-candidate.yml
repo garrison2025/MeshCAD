@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [meshcad-release-integrity]
-    paths: ['scripts/scad-candidate*','src/scad-input.mjs','.github/workflows/scad-candidate.yml']
+    paths: ['scripts/scad-candidate*','src/scad-input.mjs','src/scad-workbench*','scripts/scad-ui-*','.github/workflows/scad-candidate.yml']
 permissions:
   contents: read
 jobs:
@@ -27,9 +27,11 @@ jobs:
           echo 'f72ce246c02c0e501990837102be383326b153fd761774ebfacce5c80c5ecf26  scad-candidate/openscad.wasm' | sha256sum --check -
           sha256sum /tmp/scad.zip scad-candidate/*
       - run: node scripts/scad-candidate.mjs scad-candidate
+      - run: node scripts/scad-ui-build.mjs scad-candidate
+      - run: node scripts/scad-ui-test.mjs scad-candidate
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: scad-candidate-evidence
-          path: test-artifacts/scad/candidate-results.json
+          path: test-artifacts/scad/
           retention-days: 7
