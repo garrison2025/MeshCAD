@@ -16,3 +16,6 @@ Supersedes historical capability descriptions in release-status.md and early REA
 - Run 47291912443: SCAD local multi-file editor maintains independent compile entry, edits companion and verifies changed STL dimensions; worker input checks repeated. Three SCAD pages remain internal only.
 
 Current production blockers are authoritative in data/release-gates.json. A candidate test passing is not distribution approval. Monthly GitHub checks do not automatically upgrade packages or enable production.
+
+## New license and geometry acceptance evidence
+Run 47291255162: exact OCCT wrapper/kernel source retrieved, rebuilt with Emscripten 3.1.69 on Linux and substituted into the unchanged worker. Two actual STEP geometry readbacks passed. Original binary and rebuilt binary hashes differ; bit-identical reproduction is not claimed. Source and replacement notice plus OCCT LGPL exception are prepared for preview distribution; final distribution/legal review remains blocked. Run 47294324522: 53/53 unit tests and preview regression; run 47294324534: SCAD customizer and local compile tests. A new single-shell folded-vertex reconstruction fixture is included for separate qualification, not a general self-intersection repair guarantee.
