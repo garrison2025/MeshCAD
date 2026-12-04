@@ -34,5 +34,20 @@
     "runtimeAndTransitiveReview": "PENDING; compile-input presence does not establish which toolchain runtime objects were linked or their notice obligations",
     "nextEvidenceRun": 47429863200,
     "emsdkCommit": "a36df02dc438e8b02f91122a4c62eeecb6784272"
+  },
+  "finalLinkResponseAudit": {
+    "state": "ACTUAL_PROJECT_LINK_RESPONSE_SOURCE_COVERAGE_VERIFIED",
+    "auditRun": 47444469235,
+    "auditJob": 145430281740,
+    "sourceRun": 47429863200,
+    "artifact": 15895523416,
+    "sha256": "148c6ed1f88359f438b525be03aa8d53206cc1562b097ebdc3d6ae21f5671a8c",
+    "wasmSHA256": "a4215b433dbb25c30a6adc6bd81db332f10905eb1620fe88a516435106bd5e83",
+    "projectObjects": 4775,
+    "kernelObjects": 4768,
+    "wrapperObjects": 7,
+    "missingSource": 0,
+    "sdkRuntimeCoverageApproved": false,
+    "distributionApproved": false
   }
 }

@@ -13,12 +13,12 @@
     {
       "id": "occt-distribution",
       "status": "blocked",
-      "reason": "Exact wrapper/kernel rebuild and replacement passed; paired archive and 4,775 translation units inventoried, actual final runtime link coverage and complete native license review remain pending. Temporary artifact is not durable distribution."
+      "reason": "Run 47444469235 checked actual linker response from verified artifact 15895523416: 4775/4775 project object inputs have corresponding source (4768 OCCT, 7 wrapper); no missing project source. SDK runtime/transitive license review, durable public matching distribution and final release approval remain pending."
     },
     {
       "id": "geometry-coverage",
       "status": "blocked",
-      "reason": "Run 47441534449 passed 86 unit tests and 24 native STEP files, including spatially separated and reversed shells; arbitrary nested/overlapping shells, unrestricted curved remeshing and broad real-world accuracy not certified."
+      "reason": "Main 22923fa run 47443790701: 92 unit tests and 122 route fixtures, 24 native STEP files. PR19 candidate 94 tests and color-key actual geometry; independent lib3mf strict three-file geometry/color readback run 47444623792 and measurement XYZ/unit/report run 47445112173 passed. General nested/overlapping solid and unrestricted curved-remeshing qualification remains pending."
     },
     {
       "id": "keyword-ownership",
@@ -28,7 +28,7 @@
     {
       "id": "device-acceptance",
       "status": "blocked",
-      "reason": "GitHub-hosted Windows/macOS run 47319403443 and Chromium/Firefox/WebKit qualification passed, including isolated local formats. Touch emulation and hosted desktop are not physical mobile evidence."
+      "reason": "Run 47444469235 (22923fa) Windows Chromium and macOS WebKit desktop/touch emulation passed; Linux WebKit passed. Run 47445273921 confirmed actual Firefox WebGL rendered pixels and projection with Xvfb/Mesa llvmpipe. Physical Android/iOS and GPU device-specific acceptance still blocked."
     },
     {
       "id": "domain",
