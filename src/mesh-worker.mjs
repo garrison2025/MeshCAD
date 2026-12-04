@@ -1,0 +1,2 @@
+import {topology,stats,clean,transform,writeSTEP,relief} from "./mesh.mjs";
+self.onmessage=e=>{try{let {op,mesh,args=[]}=e.data;let value;if(op==="inspect")value={...stats(mesh),...topology(mesh)};else if(op==="clean")value=clean(mesh,...args);else if(op==="transform")value=transform(mesh,...args);else if(op==="step")value=writeSTEP(mesh);else if(op==="relief")value=relief(...args);else throw Error("Unknown operation");postMessage({value})}catch(error){postMessage({error:error.message})}};
