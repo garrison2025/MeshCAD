@@ -4,6 +4,8 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+const HELD_PREVIEW_PATHS=['/openscad-playground/','/openscad-viewer/','/scad-to-stl/','/sitemap.xml','/ads.txt'];
+const RESTRICTED_WORKERS=new Set(['cad-worker.js','solid-worker.mjs','deposition-worker.mjs','rhino-worker.mjs']);
 const sha=(buffer)=>createHash('sha256').update(buffer).digest('hex');
 export function previewOrigin(s){
  const u=new URL(s);
@@ -28,6 +30,12 @@ async function responseDigest(response,length){
  return h.digest('hex');
 }
 
+function requireDirective(csp,name,expected,label){
+ const directives=csp.split(';').map(value=>value.trim().split(/\s+/)).filter(parts=>parts[0]?.toLowerCase()===name);
+ assert.equal(directives.length,1,label+' must declare '+name+' exactly once');
+ assert.deepEqual(directives[0].slice(1),expected,label+' has incorrect '+name);
+}
+
 export async function checkHostedFile(origin,file,bytes,request=fetch){
  const path=hostedPath(file),url=new URL(path,origin),isPage=file.endsWith('index.html');
  const r=await request(url,{redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'cache-control':'no-cache'}});
@@ -37,6 +45,13 @@ export async function checkHostedFile(origin,file,bytes,request=fetch){
    assert.match(r.headers.get('content-type')||'',/^text\/html\b/i,path+' must be HTML');
    assert.match(r.headers.get('x-robots-tag')||'',/\bnoindex\b/i,path+' must be noindex');
    assert.match(r.headers.get('content-security-policy')||'',/\bframe-ancestors\s+'none'/i,path+' must prevent framing');
+  }
+  if(RESTRICTED_WORKERS.has(file)){
+   const csp=r.headers.get('content-security-policy')||'';
+   requireDirective(csp,'default-src',["'none'"],path);
+   requireDirective(csp,'connect-src',["'self'"],path);
+   requireDirective(csp,'worker-src',["'none'"],path);
+   requireDirective(csp,'object-src',["'none'"],path);
   }
   if(file.endsWith('.wasm'))assert.match(r.headers.get('content-type')||'',/^application\/wasm\b/i,path+' must use WASM MIME type');
   assert.equal(await responseDigest(r,bytes.length),sha(bytes),path+' differs from tested static build');
@@ -55,14 +70,23 @@ async function list(root,prefix=''){
  return result.sort();
 }
 
+export async function checkPreviewHolds(origin,request=fetch){
+ const missingPaths=['/__meshcad_hosted_preview_missing__/',...HELD_PREVIEW_PATHS];
+ for(const path of missingPaths){
+  const r=await request(new URL(path,origin),{redirect:'manual',signal:AbortSignal.timeout(15000)});
+  try{assert.equal(r.status,404,path+' must stay unpublished and return HTTP 404');}
+  finally{await r.body?.cancel();}
+ }
+ return missingPaths.length;
+}
+
 export async function auditHostedPreview(origin,root='dist'){
  origin=previewOrigin(origin);
  const entries=await list(root);
  for(const required of ['index.html','robots.txt','stl-viewer/index.html','samples/original.stl','samples/original.step','samples/original.glb'])assert.ok(entries.includes(required),'Missing local preview fixture: '+required);
  for(const file of entries)await checkHostedFile(origin,file,await readFile(join(root,file)));
  const options={redirect:'manual',signal:AbortSignal.timeout(15000)};
- const missing=await fetch(new URL('/__meshcad_hosted_preview_missing__/',origin),options);
- try{assert.equal(missing.status,404,'Missing preview path must return a real 404');}finally{await missing.body?.cancel();}
+ const checkedUnpublishedPaths=await checkPreviewHolds(origin);
  const alias=await fetch(new URL('/stp-viewer/',origin),{...options,signal:AbortSignal.timeout(15000)});
  try{
   assert.ok([301,308].includes(alias.status),'STEP alias must return a permanent redirect');
@@ -70,7 +94,7 @@ export async function auditHostedPreview(origin,root='dist'){
   assert.ok(location,'STEP alias must include Location');
   assert.equal(new URL(location,origin).href,new URL('/step-viewer/',origin).href);
  }finally{await alias.body?.cancel();}
- return {state:'PASS_HTTP_PARITY',origin,checkedFiles:entries.length,notCovered:['physical devices','hosted rollback','advertising','indexing']};
+ return {state:'PASS_HTTP_PARITY',origin,checkedFiles:entries.length,checkedUnpublishedPaths,notCovered:['physical devices','hosted rollback','advertising','indexing']};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
