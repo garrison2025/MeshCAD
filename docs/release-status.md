@@ -54,3 +54,6 @@ STEP tessellation feature projection with hidden edges, strict interior planar s
 
 ## OpenNURBS 3DM candidate
 rhino3dm 8.17.0 (MIT) local WASM, isolated worker timeout, original mesh objects and existing cached B-rep/extrusion display meshes only. Strict model unit and object/triangle budgets. No exact NURBS meshing, blocks, curves, point clouds or materials in this adapter. Lock and independent validation required before main.
+
+## Conforming refinement and shade geometry
+Length-driven conforming local split of eligible two-sided internal edges; fixed original region boundary and untouched outside faces, topology and area/volume invariance checks. Not full isotropic remeshing. Sphere with averaged pole and rim, wrapped seam, fixed polar opening; independent generic frame/spacer closed STL. No accessory fit or material/optical/electrical certification.
