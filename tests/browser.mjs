@@ -22,4 +22,16 @@ for(const sample of [{name:"native-cylinder.step",dimensions:[20,20,30],volume:M
  assert.ok(Math.abs(result.volume-sample.volume)<=sample.volume*sample.relative,JSON.stringify({sample,result}));
  console.log("Independent native STEP input PASS",sample.name,result.dimensions,result.volume);
 }
+await page.goto(base+"/gltf-to-glb/");
+const textured=await page.evaluate(async()=>{
+ const THREE=await import("three"),{GLTFExporter}=await import("three/addons/exporters/GLTFExporter.js"),{loadMesh,output,preservesPackage}=await import("/formats.mjs"),{collectPackage}=await import("/gltf-package.mjs");
+ const canvas=document.createElement("canvas");canvas.width=2;canvas.height=2;const ctx=canvas.getContext("2d");ctx.fillStyle="#ff4020";ctx.fillRect(0,0,2,2);ctx.fillStyle="#40ff80";ctx.fillRect(0,0,1,1);
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+ const scene=new THREE.Scene(),geo=new THREE.BoxGeometry(1,1,1),material=new THREE.MeshStandardMaterial({map:tex,metalness:.25,roughness:.75}),model=new THREE.Mesh(geo,material);model.position.set(1,2,3);scene.add(model);
+ const data=await new GLTFExporter().parseAsync(scene,{binary:false});
+ const source=new File([JSON.stringify(data)],"textured.gltf");const m=await loadMesh(source);const original=await collectPackage(await source.arrayBuffer(),"gltf");const glb=await output(m,"glb"),packed=await collectPackage(glb,"glb");const again=await loadMesh(new File([glb],"textured.glb"));const json=await output(again,"gltf");const round=await collectPackage(new TextEncoder().encode(json).buffer,"gltf");
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const r={preserved:preservesPackage(m)&&preservesPackage(again),material:equal(original.json.materials,round.json.materials),nodes:equal(original.json.nodes,round.json.nodes),image:equal([...original.images[0].bytes],[...round.images[0].bytes]),uv:original.json.meshes[0].primitives[0].attributes.TEXCOORD_0===round.json.meshes[0].primitives[0].attributes.TEXCOORD_0,packedImages:packed.images.length,editedPreserved:preservesPackage(m.map(t=>t.map(p=>p.slice())))};
+ tex.dispose();geo.dispose();material.dispose();return r;
+});assert.deepEqual(textured,{preserved:true,material:true,nodes:true,image:true,uv:true,packedImages:1,editedPreserved:false});console.log("Textured static glTF/GLB package roundtrip preserves source image, UV, material and transforms.");
 await (await import("./route-acceptance.mjs")).acceptRoutes(page,base);assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);console.log("Browser: STL/OBJ download, transforms/undo/redo, 3MF round trip, STEP import, 320/390/768/1440 widths, responsive navigation and theme and external-request guard passed.")}finally{await browser.close();server.close()}
