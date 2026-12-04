@@ -1,0 +1,2 @@
+# Multi-photo lithophane
+Compose 2–4 local PNG/JPEG photos as a horizontal strip or two-column grid within 120 samples per side; white margins preserve each aspect ratio. Existing flat, arc, cylinder and sphere generation accepts composed samples. New independent circular display base and two-hole hanger plate outputs are separate generic parts. No guarantee of load capacity, fit or lamp/electrical suitability. Actual file export regression required.
