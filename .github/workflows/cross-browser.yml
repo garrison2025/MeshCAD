@@ -1,0 +1,29 @@
+name: MeshCAD Firefox and WebKit qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [meshcad-release-integrity]
+    paths: ['scripts/cross-browser.mjs','.github/workflows/cross-browser.yml']
+  schedule:
+    - cron: '41 3 8 * *'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps firefox webkit
+      - run: node scripts/cross-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-browser-evidence
+          path: test-artifacts/cross-browser
+          retention-days: 7

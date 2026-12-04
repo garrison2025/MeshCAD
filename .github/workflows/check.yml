@@ -20,6 +20,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run test:seo
+      - run: node scripts/plan-registry-check.mjs
       - name: Verify release guard and local rollback
         run: |
           node scripts/release-guard.mjs
