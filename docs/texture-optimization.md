@@ -1,0 +1,2 @@
+# Texture optimization
+Supported unedited static packages: downscale PNG/JPEG images and optionally re-encode JPEG. PNG remains PNG (including alpha), JPEG remains JPEG. Replacements accepted only if individually smaller; final GLB must also be smaller. Compact only core accessor and sparse accessor buffer views; preserve exact geometry byte slices, material/texture/node metadata and UV references. Readback verifies triangle count and dimensions. No guarantee of pixel-identical textures, KTX2/Basis, general material extensions, or arbitrary animated input.
