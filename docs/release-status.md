@@ -42,3 +42,6 @@ Public editorial copy uses verified-scope, route-specific explanations and the t
 
 ## Drawing conversion qualification
 Dedicated DXF-to-STL closed XY profile extrusion (nested holes, explicit units), SVG-to-DXF sampled paths, PNG/JPG thresholded raster contours with island filtering. Actual DXF/STL downloads and internal readback. Binary DXF, bulges, ambiguous contours, exact curves, original CAD recovery and independent application acceptance remain outside tested scope.
+
+## Native CAD qualification
+Test-only native OCCT/OCP BRepCheck, solid/shell/face counts, dimensions, area and volume on generated original/optimized STEP for cube, holed flange, thin plate, inch-size, concave and reversed samples. Independent ezdxf read/audit of exported polylines. Native gate must pass; still not general self-intersection or multi-shell acceptance. No browser dependency or paid service added.
