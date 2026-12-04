@@ -16,8 +16,13 @@ export function textureDimensions(bytes){
 function validateSceneBudget(j){
  const limits={nodes:4096,scenes:64,meshes:4096,accessors:4096,bufferViews:4096,buffers:64,images:64,textures:128,materials:256};for(const [key,max] of Object.entries(limits))if(j[key]!==undefined&&(!Array.isArray(j[key])||j[key].length>max))throw Error("glTF "+key+" budget exceeded");
  for(const a of j.accessors||[]){if(!Number.isSafeInteger(a.count)||a.count<1||a.count>750000||a.sparse&&(!Number.isSafeInteger(a.sparse.count)||a.sparse.count<1||a.sparse.count>a.count))throw Error("glTF accessor count budget exceeded")}
- const nodes=j.nodes||[],done=new Set(),active=new Set();let visits=0;function visit(i,depth){if(!Number.isInteger(i)||i<0||i>=nodes.length||depth>64||active.has(i)||++visits>16384)throw Error("Invalid, recursive or oversized glTF node graph");if(done.has(i))return;active.add(i);const children=nodes[i].children||[];if(!Array.isArray(children)||new Set(children).size!==children.length)throw Error("Invalid glTF child nodes");for(const child of children)visit(child,depth+1);active.delete(i);done.add(i)}for(let i=0;i<nodes.length;i++)visit(i,0);
- for(const scene of j.scenes||[])for(const root of scene.nodes||[])if(!Number.isInteger(root)||root<0||root>=nodes.length)throw Error("Invalid glTF scene root");
+ const nodes=j.nodes||[],parent=new Int32Array(nodes.length).fill(-1),active=new Set(),heights=new Map();
+ const valid=i=>Number.isInteger(i)&&i>=0&&i<nodes.length;
+ for(let i=0;i<nodes.length;i++){const node=nodes[i];if(!node||typeof node!=="object"||Array.isArray(node))throw Error("Invalid glTF node");const children=node.children??[];if(!Array.isArray(children)||new Set(children).size!==children.length)throw Error("Invalid glTF child nodes");for(const child of children){if(!valid(child))throw Error("Invalid glTF child index");if(parent[child]!==-1)throw Error("glTF node has multiple parents");parent[child]=i}}
+ function visit(i,depth=0){if(active.has(i)||depth>64)throw Error("Invalid, recursive or oversized glTF node graph");if(heights.has(i))return heights.get(i);active.add(i);let h=0;for(const child of nodes[i].children??[])h=Math.max(h,1+visit(child,depth+1));active.delete(i);if(h>64)throw Error("Invalid, recursive or oversized glTF node graph");heights.set(i,h);return h}for(let i=0;i<nodes.length;i++)visit(i);
+ for(const scene of j.scenes||[]){const roots=scene?.nodes??[];if(!Array.isArray(roots)||new Set(roots).size!==roots.length)throw Error("Invalid glTF scene roots");for(const root of roots)if(!valid(root)||parent[root]!==-1)throw Error("Invalid glTF scene root")}
+ if(j.scene!==undefined&&(!Number.isInteger(j.scene)||j.scene<0||j.scene>=(j.scenes||[]).length))throw Error("Invalid glTF default scene");
+
 }
 export async function collectPackage(buf,format,files=[]){
  const {json,bin}=parsePackage(buf,format);

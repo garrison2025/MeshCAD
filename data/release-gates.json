@@ -8,7 +8,7 @@
     {
       "id": "scad-distribution",
       "status": "blocked",
-      "reason": "Exact OpenSCAD source commit identified; linked dependencies/build recipe not completely matched; GPL distribution not approved"
+      "reason": "Main source commit and six gitlinks pinned; historical recipes do not establish exact external native dependencies or complete corresponding source"
     },
     {
       "id": "occt-distribution",
@@ -18,7 +18,7 @@
     {
       "id": "geometry-coverage",
       "status": "blocked",
-      "reason": "General single-shell self-intersection repair and independent complex CAD acceptance incomplete"
+      "reason": "Overlapping shells and a single self-intersecting closed folded shell pass bounded approximate reconstruction; broader geometry and independent accuracy acceptance pending"
     },
     {
       "id": "keyword-ownership",

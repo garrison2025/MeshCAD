@@ -19,3 +19,6 @@ Current production blockers are authoritative in data/release-gates.json. A cand
 
 ## New license and geometry acceptance evidence
 Run 47291255162: exact OCCT wrapper/kernel source retrieved, rebuilt with Emscripten 3.1.69 on Linux and substituted into the unchanged worker. Two actual STEP geometry readbacks passed. Original binary and rebuilt binary hashes differ; bit-identical reproduction is not claimed. Source and replacement notice plus OCCT LGPL exception are prepared for preview distribution; final distribution/legal review remains blocked. Run 47294324522: 53/53 unit tests and preview regression; run 47294324534: SCAD customizer and local compile tests. A new single-shell folded-vertex reconstruction fixture is included for separate qualification, not a general self-intersection repair guarantee.
+
+- Run 47295444638: true single closed folded shell (one connected component with proper triangle crossings) approximately reconstructed, closed output and no detected crossings, 54/54 unit tests and full preview regression. Approximate only; no general accuracy guarantee.
+- OpenSCAD source commit and six direct gitlinks are recorded in data/scad-source-evidence.json. The independent checkout workflow verifies these exact source trees and GPL COPYING; this is not complete corresponding-source acceptance.

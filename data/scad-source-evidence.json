@@ -33,5 +33,42 @@
     "matchesObservedBinary": false
   },
   "completeCorrespondingSourceVerified": false,
-  "distributionApproved": false
+  "distributionApproved": false,
+  "gitSubmodules": [
+    {
+      "path": "libraries/MCAD",
+      "repo": "https://github.com/openscad/MCAD.git",
+      "commit": "1ea402208c3127ffb443931e9bb1681c191dacca"
+    },
+    {
+      "path": "submodules/Clipper2",
+      "repo": "https://github.com/AngusJohnson/Clipper2.git",
+      "commit": "6901921c4be75126d1de60bfd24bd86a61319fd0"
+    },
+    {
+      "path": "submodules/OpenCSG",
+      "repo": "https://github.com/floriankirsch/OpenCSG.git",
+      "commit": "313018fbf997f484f66cb4a320bbd2abf79a4fc1"
+    },
+    {
+      "path": "submodules/manifold",
+      "repo": "https://github.com/elalish/manifold.git",
+      "commit": "4edd442297e25bb1dc293559efc548bb0a89b053"
+    },
+    {
+      "path": "submodules/mimalloc",
+      "repo": "https://github.com/microsoft/mimalloc.git",
+      "commit": "fe61be80bf8942e764e18d469e96f8dacab44728"
+    },
+    {
+      "path": "submodules/sanitizers-cmake",
+      "repo": "https://github.com/arsenm/sanitizers-cmake.git",
+      "commit": "c3dc841af4dbf44669e65b82cb68a575864326bd"
+    }
+  ],
+  "olderRecipe": {
+    "commit": "fb7d65c6787e329bba2f34c344eeffd327990ba0",
+    "cgal": "v5.4.5",
+    "match": "CGAL release only; unpinned emsdk and dependency branches, older filtered-number source; not proven binary recipe"
+  }
 }

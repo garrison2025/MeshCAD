@@ -1,0 +1,24 @@
+name: OpenSCAD exact source checkout qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [meshcad-release-integrity]
+    paths: ['data/scad-source-evidence.json','scripts/scad-source-check.mjs','.github/workflows/scad-source-check.yml']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/scad-source-check.mjs "$RUNNER_TEMP/scad-source"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: scad-source-checkout-evidence
+          path: test-artifacts/scad-source/
+          retention-days: 7
