@@ -18,7 +18,7 @@
     {
       "id": "geometry-coverage",
       "status": "blocked",
-      "reason": "70 unit tests and 16 independent native BRepCheck cases passed, including planar and faceted spherical remesh. Unrestricted curved isotropic remeshing and broad real-world geometry accuracy not certified"
+      "reason": "Main run 47360212102 at e4d5cd5 passed 77 unit tests and independent native readback of 20 STEP solids and one DXF. Bounded faceted ellipsoid/torus fixtures passed; unrestricted curved isotropic remeshing and broad real-world geometry accuracy are not certified."
     },
     {
       "id": "keyword-ownership",
@@ -48,7 +48,7 @@
     {
       "id": "cloudflare-rollback",
       "status": "blocked",
-      "reason": "Local artifact rollback does not verify hosted rollback"
+      "reason": "Exact main archive 15854856084 passed 163-file local rollback and 160-file loopback HTTPS parity (six true 404s). No authorized hosted origin or Cloudflare rollback verified."
     },
     {
       "id": "market-evidence",
