@@ -445,7 +445,7 @@ export const routeGuides={
     ],
     [
       "Dialect and material-estimate warnings",
-      "Supported linear moves, unit and relative modes are interpreted; unsupported arcs and coordinate modes are rejected. This is not a full printer simulation."
+      "Supported linear moves and planar XY arcs (incremental I/J or signed R), unit and relative modes are interpreted. Helical arcs and unsupported plane/coordinate modes are rejected. This is not a full printer simulation."
     ]
   ],
   "/glb-to-3mf/": [
