@@ -1,0 +1,47 @@
+name: Exact main 074a659 hosted and crawler audit
+on:
+  push:
+    branches: [audit/dec05-main-074a659-parity]
+    paths: [.github/workflows/main-074a659-parity.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 074a6595d5af21eeeece4ee3d7e343f67db808a8
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Download exact successful main artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15900148352 > artifact.json
+          jq -e '.workflow_run.head_sha == "074a6595d5af21eeeece4ee3d7e343f67db808a8" and .digest == "sha256:74d3a9a7733ca32622feb4aec326b15b7e596c38cb1738d1a6d031f231381d50" and .expired == false' artifact.json
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15900148352/zip > preview.zip
+          echo "74d3a9a7733ca32622feb4aec326b15b7e596c38cb1738d1a6d031f231381d50  preview.zip" | sha256sum --check
+          unzip -q preview.zip -d verified
+      - name: Immutable preview exact HTTP bytes and release policy
+        run: |
+          set -o pipefail
+          node scripts/verify-hosted-preview.mjs https://d2ef8906.meshcad.pages.dev/ verified/dist | tee parity.json
+      - name: Main public alias parity
+        run: |
+          set -o pipefail
+          node scripts/verify-hosted-preview.mjs https://meshcad.pages.dev/ verified/dist | tee alias-parity.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: exact-main-074a659-http-evidence
+          path: |
+            artifact.json
+            parity.json
+            alias-parity.json
+          retention-days: 7
