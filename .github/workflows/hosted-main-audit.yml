@@ -1,0 +1,43 @@
+name: MeshCAD exact hosted preview audit
+on:
+  push:
+    branches: [audit/hosted-main-28a881c]
+    paths: [.github/workflows/hosted-main-audit.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  hosted-parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 28a881c218046e0e11bc7f96e1926b3d8a5d717d
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Download exact main build and verify archive digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15885942393 > artifact.json
+          jq -e '.workflow_run.head_sha == "28a881c218046e0e11bc7f96e1926b3d8a5d717d" and .digest == "sha256:d847886b44bee2edbf889539f3db9c734a24e58bdc74ba2b2f4d48caf790d89f" and .expired == false' artifact.json
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15885942393/zip > preview.zip
+          echo "d847886b44bee2edbf889539f3db9c734a24e58bdc74ba2b2f4d48caf790d89f  preview.zip" | sha256sum --check
+          unzip -q preview.zip -d verified
+          test -f verified/dist/index.html
+      - name: Compare immutable Cloudflare main deployment
+        run: |
+          set -o pipefail
+          node scripts/verify-hosted-preview.mjs https://7ebd1804.meshcad.pages.dev/ verified/dist | tee hosted-parity.json
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: hosted-main-28a881c-evidence
+          path: |
+            artifact.json
+            hosted-parity.json
+          retention-days: 7
