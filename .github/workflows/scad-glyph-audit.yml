@@ -1,0 +1,43 @@
+name: SCAD glyph audit (non-distributed candidate)
+on:
+  push:
+    branches: [meshcad-release-integrity]
+    paths: ['.github/workflows/scad-glyph-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  glyph-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Retrieve exact existing alternate-engine audit (no rebuild)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/glyph-engine"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15838715690/zip" > "$RUNNER_TEMP/alternate-engine.zip"
+          printf '%s  %s\n' db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea "$RUNNER_TEMP/alternate-engine.zip" | sha256sum -c -
+          unzip -j "$RUNNER_TEMP/alternate-engine.zip" openscad.js openscad.wasm SHA256SUMS -d "$RUNNER_TEMP/glyph-engine"
+          rm "$RUNNER_TEMP/alternate-engine.zip"
+          cd "$RUNNER_TEMP/glyph-engine"
+          awk '$2=="openscad.js" || $2=="openscad.wasm"' SHA256SUMS > glyph-engine-sha256.txt
+          test "$(wc -l < glyph-engine-sha256.txt)" = 2
+          sha256sum -c glyph-engine-sha256.txt
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: node scripts/scad-candidate.mjs "$RUNNER_TEMP/glyph-engine" --glyph-audit
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: scad-glyph-readback-evidence
+          path: test-artifacts/scad/glyph-results.json
+          if-no-files-found: warn
+          retention-days: 14
