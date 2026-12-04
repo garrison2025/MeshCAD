@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts --no-audit --no-fund
@@ -37,7 +37,7 @@ jobs:
         run: for f in src/*.mjs src/*.js scripts/*.mjs; do node --check "$f"; done
       - name: Install test browser
         run: npx playwright install chromium
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Install native acceptance tools and create independent IGES input
@@ -61,9 +61,24 @@ jobs:
           assimp info test-artifacts/native/cube.fbx
           assimp export test-artifacts/native/cube.fbx test-artifacts/native/fbx-independent.obj -fobj
           node scripts/fbx-independent.mjs
-      - name: Check dependency security
-        run: npm audit --omit=dev --audit-level=moderate
-      - uses: actions/upload-artifact@v5
+      - name: Check runtime and development dependency security
+        run: |
+          npm audit --omit=dev --audit-level=moderate
+          npm audit --audit-level=moderate
+      - name: Monthly live preview HTTP parity
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: |
+          set -o pipefail
+          node scripts/verify-hosted-preview.mjs https://meshcad.pages.dev/ dist | tee test-artifacts/live-parity.json
+      - name: Verification status summary
+        if: always()
+        run: |
+          echo "## MeshCAD verification" >> "$GITHUB_STEP_SUMMARY"
+          echo "Revision: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "Job result: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "The production release guard remains authoritative; scheduled checks never deploy or open indexing." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
           name: meshcad-preview
           path: |

@@ -1,6 +1,6 @@
 # MeshCAD Workbench
 
-V2.2 development preview — browser-local 3D/CAD tools. **Not a finished production release.** No ads, account, database, paid conversion API or cloud file processing.
+V2.2 development preview — browser-local 3D/CAD tools (61 active preview routes, 64 total candidates). **Not a finished production release.** No ads, account, database, paid conversion API or cloud file processing.
 
 **Current capability and acceptance record:** [docs/current-acceptance.md](docs/current-acceptance.md). The older scope and redesign notes below are historical. [Machine-readable production gates](data/release-gates.json) remain blocked.
 
@@ -8,7 +8,7 @@ V2.2 development preview — browser-local 3D/CAD tools. **Not a finished produc
 Node.js 22; `npm ci --ignore-scripts`, `npm test`, `npm run build`. Cloudflare Pages build command `npm run build`, output directory `dist`. Preview is noindex via HTML and headers; no production sitemap.
 
 ## Scope
-64 candidate SEO routes in data/routes.json (public metadata only, no private Semrush evidence). Preview builds only actual implemented tasks listed in src/capabilities.mjs. Geometry-only adapters for STL/OBJ/3MF/GLB/glTF/mesh PLY, STEP/IGES tessellation, SVG filled-path extrusion, raster relief. Planar STEP export, basic mesh cleanup and transform/undo, approximate measurements, batch ZIP, local report and PNG, meshoptimizer geometry simplification, explicit in-memory workflow switching. No claims of full CAD feature recovery, manufacturing validity, materials, animation, point clouds, full repair, Boolean operations, texture/encoded compression, OpenSCAD, G-code, FBX or complex proprietary formats. Unimplemented candidates are not generated. No production ads or third-party runtime dependencies.
+64 candidate SEO routes in data/routes.json (public metadata only, no private Semrush evidence). Preview builds only actual implemented tasks listed in src/capabilities.mjs. Geometry-only adapters for STL/OBJ/3MF/GLB/glTF/mesh PLY, STEP/IGES tessellation, SVG filled-path extrusion, raster relief. Faceted STEP export including bounded separated closed solids, mesh cleanup and transform/undo, approximate measurements, batch ZIP, local report and PNG, meshoptimizer geometry simplification, explicit in-memory workflow switching. The path viewer supports bounded planar G2/G3 arcs; G-code-to-STL remains linear-only approximate deposition. No claims of full CAD feature recovery, manufacturing validity, general materials/animation compatibility, arbitrary point clouds, complete repair or proprietary format compatibility. See current acceptance for supported static formats, texture preservation, encoded compression, bounded Boolean operations, point-only PLY, G-code and FBX. OpenSCAD distribution remains held. Unimplemented candidates are not generated. No production ads or third-party runtime dependencies.
 
 ## UI references (not copied)
 Shapr3D adaptive selection/tool layout and modeling space (https://support.shapr3d.com/hc/en-us/articles/7873880676508-Shapr3D-modeling-space); Onshape compact toolbars and view navigation (https://cad.onshape.com/help/Content/View/view_navigation_and_the_view_cube.htm); PrintNexus local-first converter flow (https://printnexus.io/tools/stl-to-step). Original dark workspace, responsive tool catalog, geometry viewport and inspector.
