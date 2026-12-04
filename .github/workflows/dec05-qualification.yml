@@ -1,0 +1,107 @@
+name: Exact main cross-browser and OCCT linker evidence
+on:
+  push:
+    branches: [audit/dec05-device-and-occt]
+    paths: [.github/workflows/dec05-qualification.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  cross-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 22923fa4d6e608b423ea6bf4371cc731985feac3
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps firefox webkit
+      - run: node scripts/cross-browser.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: dec05-cross-browser
+          path: test-artifacts/cross-browser/
+          retention-days: 7
+  desktop-and-touch:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            engine: chromium
+          - os: macos-latest
+            engine: webkit
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 22923fa4d6e608b423ea6bf4371cc731985feac3
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install ${{ matrix.engine }}
+      - run: node scripts/device-platform.mjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: dec05-platform-${{ matrix.os }}
+          path: test-artifacts/device-platform/
+          retention-days: 7
+  occt-link-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch exact previous audit artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15895523416 > artifact.json
+          jq -e '.workflow_run.head_sha == "5b1f07b094a92ac2df8b7d247e6c0a67b6d326c9" and .digest == "sha256:148c6ed1f88359f438b525be03aa8d53206cc1562b097ebdc3d6ae21f5671a8c" and .expired == false' artifact.json
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15895523416/zip > occt.zip
+          echo "148c6ed1f88359f438b525be03aa8d53206cc1562b097ebdc3d6ae21f5671a8c  occt.zip" | sha256sum --check
+          unzip -q occt.zip -d verified
+          cd verified
+          sha256sum --check SHA256SUMS
+          echo "a4215b433dbb25c30a6adc6bd81db332f10905eb1620fe88a516435106bd5e83  occt-import-js.wasm" | sha256sum --check
+      - name: Inventory actual final OCCT linker response and source coverage
+        run: |
+          python3 - <<'PY'
+          import pathlib, shlex, tarfile, collections, json, re
+          p=pathlib.Path("verified")
+          args=shlex.split((p/"occt-link-inputs.rsp").read_text())
+          objects=[x for x in args if x.endswith(".o")]
+          pattern="CMakeFiles/OcctImportJS.dir/"
+          relative=[]
+          external=[]
+          for obj in objects:
+              if pattern in obj:
+                  relative.append(obj.split(pattern,1)[1][:-2])
+              else:
+                  external.append(obj)
+          with tarfile.open(p/"occt-source.tar.gz","r:gz") as tar:
+              files={x.name.removeprefix("./") for x in tar.getmembers() if x.isfile()}
+          missing=[x for x in relative if x not in files]
+          assert len(relative)>4700 and not missing, (len(relative),missing[:20])
+          summary={"state":"ACTUAL_LINK_RESPONSE_SOURCE_COVERAGE_AUDIT_ONLY","sourceArchive":15895523416,"run":47429863200,"objectInputs":len(objects),"mappedProjectObjects":len(relative),"kernelObjects":sum(x.startswith("occt/") for x in relative),"wrapperObjects":sum(not x.startswith("occt/") for x in relative),"missingSource":missing,"externalObjectInputs":external,"archiveAndLibraryInputs":[x for x in args if x.endswith((".a",".so")) or x.startswith("-l")],"otherArgs":sorted(set(x for x in args if not x.endswith(".o") and not x.endswith((".a",".so")) and not x.startswith("-l"))),"distributionApproved":False,"limitations":"Actual project response file, not final SDK system library membership or license clearance."}
+          pathlib.Path("link-audit.json").write_text(json.dumps(summary,indent=2))
+          print(json.dumps(summary,indent=2))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: dec05-occt-link-audit
+          path: |
+            artifact.json
+            link-audit.json
+          retention-days: 7
