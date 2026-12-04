@@ -129,6 +129,29 @@
       "Review actual corresponding source and transitive licensing for the exact alternate binary",
       "Resolve reproducible licensed font packaging for any public build",
       "Publish and verify stable public access for the complete corresponding source before opening any held SCAD routes"
-    ]
+    ],
+    "pinnedFontAudit": {
+      "state": "PACKAGE_BYTES_AND_SOURCE_ARCHIVES_VERIFIED_AUDIT_ONLY",
+      "ciCommit": "771133b6d0409850a8b1b0e5aa40983588ad8417",
+      "release": "Ubuntu noble fonts-dejavu-core 2.37-8",
+      "binaryPackage": {
+        "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/fonts-dejavu/fonts-dejavu-core_2.37-8_all.deb",
+        "sha256": "40049660c194f3b8a2541fc7369efebb10e9f94bdac836a2f38fafedd10fa73a"
+      },
+      "ttfSha256": "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280",
+      "noticeSha256": "63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9",
+      "matchesPreviouslyTestedRunnerFontAndNotice": true,
+      "upstreamTtfMatches": false,
+      "sourceDescriptor": {
+        "url": "https://archive.ubuntu.com/ubuntu/pool/main/f/fonts-dejavu/fonts-dejavu_2.37-8.dsc",
+        "sha256": "219f7f8fba98827caaa296520730171ec230d3090ed8b6d663edb66839b48847",
+        "verifiedArchives": {
+          "fonts-dejavu_2.37.orig.tar.bz2": "4b21c5203f792343d5e90ab1cb0cf07e99887218abe3d83cd9a98cea9085e799",
+          "fonts-dejavu_2.37-8.debian.tar.xz": "2401402245dec8a59fc5f0f8eff76d203a38440797f7f223e1d044e07c2d41fb"
+        },
+        "sourceGlyph": "dejavu-fonts-2.37/src/DejaVuSans.sfd"
+      },
+      "notice": "Package documents Bitstream Vera for fonts and GPL-2+ for Debian packaging; keep the font's applicable notices with any future redistribution. This does not attest to a local compiler rebuild of the font, certify OpenSCAD's transitive licenses, or approve distribution."
+    }
   }
 }
