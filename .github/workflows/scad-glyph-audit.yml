@@ -40,7 +40,10 @@ jobs:
           font=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
           test -f "$font"
           { dpkg-query --show fonts-dejavu-core; sha256sum "$font" /usr/share/doc/fonts-dejavu-core/copyright; } > test-artifacts/scad/font-fixture.txt
-          MESHCAD_GLYPH_FIXTURE="$font" node scripts/scad-candidate.mjs "$RUNNER_TEMP/glyph-engine" --glyph-audit
+          export MESHCAD_GLYPH_FIXTURE="$font"
+          node scripts/scad-candidate.mjs "$RUNNER_TEMP/glyph-engine" --glyph-audit
+          node scripts/scad-ui-build.mjs "$RUNNER_TEMP/glyph-engine"
+          node scripts/scad-ui-test.mjs "$RUNNER_TEMP/glyph-engine"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -48,5 +51,6 @@ jobs:
           path: |
             test-artifacts/scad/glyph-results.json
             test-artifacts/scad/font-fixture.txt
+            test-artifacts/scad/ui-results.json
           if-no-files-found: warn
           retention-days: 14
