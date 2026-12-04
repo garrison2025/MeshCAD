@@ -25,25 +25,35 @@ jobs:
           echo '148c6ed1f88359f438b525be03aa8d53206cc1562b097ebdc3d6ae21f5671a8c  original.zip' | sha256sum --check
           unzip -q original.zip -d original
           (cd original && sha256sum --check SHA256SUMS)
-          cp original/occt-source.tar.gz public/
           cp original/wrapper-LICENSE.md original/LICENSE_LGPL_21.txt original/OCCT_LGPL_EXCEPTION.txt public/
           python3 - <<'PY'
-          import tarfile, pathlib, json, re
-          t=tarfile.open('public/occt-source.tar.gz','r:gz')
-          files=[]
-          for m in t:
-              name=m.name.removeprefix('./')
-              if not m.isfile():continue
-              p=pathlib.PurePosixPath(name)
-              assert not p.is_absolute() and '..' not in p.parts
-              assert not any(x in p.parts for x in ['.git','build-linux','node_modules'])
-              assert p.suffix.lower() not in ['.wasm','.o','.so','.dll','.exe','.a','.lib','.pdb']
-              assert not re.search(r'(^|/)(\.env|id_rsa|id_ed25519|credentials\.json)(/|$)',name)
-              files.append(name)
-          assert 'LICENSE.md' in files and 'occt/LICENSE_LGPL_21.txt' in files and 'occt/OCCT_LGPL_EXCEPTION.txt' in files
-          assert len(files)>10000
-          pathlib.Path('source-inventory.json').write_text(json.dumps({'files':len(files),'wrapper':'c2148e54b456b571238d35cac037d304053d64b2','kernel':'d2abb6d844231cb8f29be6894440874a4700e4a5','containsBinaryEngine':False,'completeRuntimeClearance':False},indent=2))
-          print('SOURCE_ONLY_INVENTORY',len(files))
+          import tarfile, pathlib, json, re, shlex
+          src=pathlib.Path('original/occt-source.tar.gz')
+          files=set();excluded=[];other=[]
+          # The upstream git tree also carries prebuilt dist assets. Do not publish those.
+          with tarfile.open(src,'r:gz') as t, tarfile.open('public/occt-source.tar.gz','w:gz') as out:
+              for m in t:
+                  name=m.name.removeprefix('./')
+                  if not name:continue
+                  p=pathlib.PurePosixPath(name)
+                  assert not p.is_absolute() and '..' not in p.parts,name
+                  if not m.isfile():
+                      if not m.isdir():other.append(name)
+                      continue
+                  assert not any(x in p.parts for x in ['.git','build-linux','node_modules']),name
+                  assert not re.search(r'(^|/)(\.env|id_rsa|id_ed25519|credentials\.json)(/|$)',name),name
+                  if p.suffix.lower() in ['.wasm','.o','.so','.dll','.exe','.a','.lib','.pdb'] or p.name in ['occt-import-js.js','occt-import-js.wasm']:
+                      excluded.append(name);continue
+                  out.addfile(m,t.extractfile(m));files.add(name)
+          assert not other,other
+          required={'LICENSE.md','occt/LICENSE_LGPL_21.txt','occt/OCCT_LGPL_EXCEPTION.txt','CMakeLists.txt'}
+          assert required <= files and len(files)>10000
+          args=shlex.split(pathlib.Path('original/occt-link-inputs.rsp').read_text())
+          linked=[x.split('CMakeFiles/OcctImportJS.dir/',1)[1][:-2] for x in args if x.endswith('.o') and 'CMakeFiles/OcctImportJS.dir/' in x]
+          assert len(linked)==4775 and set(linked)<=files,sorted(set(linked)-files)[:10]
+          report={'files':len(files),'excludedPrebuiltAssets':excluded,'linkedProjectSources':len(linked),'missingLinkedSource':0,'wrapper':'c2148e54b456b571238d35cac037d304053d64b2','kernel':'d2abb6d844231cb8f29be6894440874a4700e4a5','containsBinaryEngine':False,'completeRuntimeClearance':False}
+          pathlib.Path('source-inventory.json').write_text(json.dumps(report,indent=2))
+          print('SOURCE_ONLY_INVENTORY',len(files),'excluded',excluded,'linked sources',len(linked))
           PY
           cat original/compiler.txt original/emsdk-commit.txt
       - name: Publish only the licensed upstream project source and notices
@@ -53,7 +63,7 @@ jobs:
           cat > public/README.txt <<'EOF'
           OCCT PROJECT SOURCE ONLY — MeshCAD engineering preview
           
-          This archive contains the wrapper c2148e54b456b571238d35cac037d304053d64b2 and OCCT kernel d2abb6d844231cb8f29be6894440874a4700e4a5 (7.6.1), plus the build recipe and provenance included in the independently tested Linux rebuild. These upstream project sources are provided with their original LGPL 2.1 and OCCT exception notices. The archive does not contain a distributed candidate engine, and does not attest to a bit-identical rebuild of the older npm binary or complete SDK/runtime corresponding-source clearance.
+          This archive contains the wrapper c2148e54b456b571238d35cac037d304053d64b2 and OCCT kernel d2abb6d844231cb8f29be6894440874a4700e4a5 (7.6.1), plus the build recipe and provenance included in the independently tested Linux rebuild. Prebuilt assets were filtered from the verified archive; all 4775 linked project source files were retained. These upstream project sources are provided with their original LGPL 2.1 and OCCT exception notices. The archive does not contain a distributed candidate engine, and does not attest to a bit-identical rebuild of the older npm binary or complete SDK/runtime corresponding-source clearance.
           
           The source build and replacement instructions inside the archive describe how to rebuild both JS and WASM together and substitute the engine in a local static copy of MeshCAD. Upstream source notices are retained. No commercial release approval, new route or license change is implied.
           
