@@ -27,3 +27,9 @@ builder.MakeCompound(compound)
 builder.Add(compound,BRepPrimAPI_MakeBox(20.0,20.0,20.0).Shape())
 builder.Add(compound,BRepPrimAPI_MakeBox(gp_Pnt(40.0,0.0,0.0),10.0,12.0,8.0).Shape())
 write_step("native-two-parts.step",compound)
+
+# Native curved IGES fixture independent of the browser importer.
+writer=IGESControl_Writer("MM",1)
+assert writer.AddShape(BRepPrimAPI_MakeCylinder(10.0,30.0).Shape())
+writer.ComputeModel()
+assert writer.Write(str(p/"cylinder.igs"))
