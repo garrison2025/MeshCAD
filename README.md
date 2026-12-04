@@ -16,3 +16,6 @@ All 44 primary product goals and chosen specialist routes need real formats, pre
 
 ## Studio UI redesign (2026-12-04)
 Task-specific conversion-first and viewport-first layouts; compact searchable tool library, real input/output format state, collapsed advanced settings, in-memory handoff, original animated CAD blueprint empty state, responsive drawer and light/dark themes. Design references: Shapr3D contextual tools (October 2026 update), Convert3D quickstart and PrintNexus tool catalog. Existing 43 preview routes and 64-candidate registry are unchanged. No new runtime dependencies or advertising; preview remains noindex.
+
+## Solid operations
+Manifold 3.5.5 (Apache-2.0), browser-local dedicated worker. Closed, positively oriented STL operands, real union/difference/intersection and capped axis-aligned cuts. Empty/invalid output rejected; split volume and STL round-trip checks. This does not provide general self-intersection certification or independent manufacturing acceptance.
