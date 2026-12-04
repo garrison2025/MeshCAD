@@ -228,6 +228,15 @@
         "Official recipe used an unpinned apt full-upgrade even after the Emscripten image digest was resolved",
         "Existing archive is temporary; no durable public corresponding source or operator distribution approval"
       ]
+    },
+    "durableUnpublishedAuditArchive": {
+      "releaseId": 469837119,
+      "assetId": 834431605,
+      "bytes": 514040765,
+      "sha256": "db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea",
+      "draft": true,
+      "publicDistribution": false,
+      "run": 47447515463
     }
   }
 }

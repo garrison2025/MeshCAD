@@ -49,5 +49,34 @@
     "missingSource": 0,
     "sdkRuntimeCoverageApproved": false,
     "distributionApproved": false
+  },
+  "publicProjectSource": {
+    "state": "PUBLIC_SOURCE_ONLY_DOWNLOAD_VERIFIED",
+    "releaseId": 469841423,
+    "releaseTag": "occt-project-source-7.6.1-2026-12-05",
+    "releaseUrl": "https://github.com/garrison2025/MeshCAD/releases/tag/occt-project-source-7.6.1-2026-12-05",
+    "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/occt-project-source-7.6.1-2026-12-05/occt-source.tar.gz",
+    "archiveBytes": 49824543,
+    "archiveSha256": "3ed6341d22b9d0d006364552e20f9a6e9844a0b455aed6da9faeb8771ab05ba0",
+    "files": 35634,
+    "excludedPrebuiltAssets": [
+      "dist/occt-import-js.wasm",
+      "dist/occt-import-js.js"
+    ],
+    "all4775ProjectObjectSourcesRetained": true,
+    "run": 47448327566,
+    "job": 145443385955,
+    "anonymousDownloadVerified": true,
+    "originalNpmBinaryIdentical": false,
+    "completeRuntimeCorrespondingSourceVerified": false,
+    "distributionApproved": false
+  },
+  "exactSdkProvenance": {
+    "emsdkCommit": "a36df02dc438e8b02f91122a4c62eeecb6784272",
+    "sdkRelease": "8fe01288bc35668c13316324336ea00195dfb814",
+    "compilerReportedEmscriptenCommit": "c55ff404dbe1eb9f263c48b584d5ba627224763a",
+    "publicTagCommitDiffers": "40e6b046cf7d3d9d0789196a3e26689ccaec0948",
+    "actualLinkedRuntimeNotYetMapped": true,
+    "compilerVersionEvidenceRun": 47448327566
   }
 }

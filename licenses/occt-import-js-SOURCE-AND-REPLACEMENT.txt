@@ -14,3 +14,8 @@ https://github.com/garrison2025/MeshCAD/blob/b0db2f4b00f84457da258a04d00f1b875e2
 https://github.com/garrison2025/MeshCAD/actions/runs/47291255162
 
 This is an engineering-preview source and replacement notice. Complete distribution/legal and native dependency review remains a separate production gate. This notice is not a claim of legal clearance.
+
+Public project source download (source only, prebuilt engine files excluded):
+https://github.com/garrison2025/MeshCAD/releases/download/occt-project-source-7.6.1-2026-12-05/occt-source.tar.gz
+SHA-256: 3ed6341d22b9d0d006364552e20f9a6e9844a0b455aed6da9faeb8771ab05ba0
+All 4775 linked project object source files retained, anonymous download verified (run 47448327566). The source-only archive covers the pinned wrapper and OCCT project tree and build recipe. It is not a claim that the exact installed npm binary is bit-identical to the Linux rebuild, nor that final SDK/runtime distribution clearance is complete. The exact paired rebuilt binaries are retained in an unpublished engineering audit release.
