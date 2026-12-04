@@ -22,3 +22,12 @@ Run 47291255162: exact OCCT wrapper/kernel source retrieved, rebuilt with Emscri
 
 - Run 47295444638: true single closed folded shell (one connected component with proper triangle crossings) approximately reconstructed, closed output and no detected crossings, 54/54 unit tests and full preview regression. Approximate only; no general accuracy guarantee.
 - OpenSCAD source commit and six direct gitlinks are recorded in data/scad-source-evidence.json. The independent checkout workflow verifies these exact source trees and GPL COPYING; this is not complete corresponding-source acceptance.
+
+## Hosted preview checks
+The checked-in tool compares deployed files byte-for-byte with the verified preview artifact, then checks all three held SCAD routes, the deliberate absence of the sitemap and ads.txt, actual 404 handling, the STEP alias, and four worker security policies. The run must use the approved HTTPS preview hostname and the artifact built from the same deployed revision:
+
+```sh
+node scripts/verify-hosted-preview.mjs https://approved-preview-host.example dist
+```
+
+A passing remote run is HTTP parity evidence only. It does not certify a physical device, search indexing, advertising, or an actual Cloudflare rollback.
