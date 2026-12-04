@@ -5,7 +5,7 @@ on:
     branches: [meshcad-release-integrity]
     paths: ['.github/workflows/occt-source-rebuild.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
   rebuild:
     runs-on: ubuntu-24.04
@@ -57,9 +57,7 @@ jobs:
           cp occt/LICENSE_LGPL_21.txt occt/OCCT_LGPL_EXCEPTION.txt "$GITHUB_WORKSPACE/test-artifacts/occt-pair/"
       - run: npx playwright install chromium
       - run: node scripts/occt-replacement.mjs "$RUNNER_TEMP/occt-wrapper/build-linux/Release" --rebuilt
-      - name: Pair actual validated build with sources and prepare durable draft
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Assemble and verify the paired OCCT audit bundle
         run: |
           set -euxo pipefail
           cp test-artifacts/licenses/occt-replacement.json test-artifacts/occt-pair/replacement-evidence.json
@@ -68,10 +66,10 @@ jobs:
           cd test-artifacts/occt-pair
           sha256sum * > SHA256SUMS
           sha256sum -c SHA256SUMS
-          gh release create "occt-source-audit-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "OCCT paired source and binary — audit draft" --notes "New exact-source Linux/WASM build and actual replacement readback. Draft only: native runtime/transitive license review and formal source availability approval remain pending. No production engine switch or public publication." ./*
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: occt-source-rebuild-evidence
           path: test-artifacts/occt-pair/
+          if-no-files-found: error
           retention-days: 7
