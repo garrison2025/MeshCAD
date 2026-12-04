@@ -347,7 +347,7 @@ export const routeGuides={
     ],
     [
       "Solid validity and geometry deviation",
-      "Closed eligible single-shell meshes can become faceted STEP solids; open shells, unexpected triangle contacts and incomplete bounded inspections are rejected. Independent CAD tests cover selected fixtures, not every arbitrary input."
+      "Eligible closed meshes can become faceted STEP solids, including spatially separated shells with disjoint bounding boxes; open or nested/overlapping shells, mixed winding, unexpected triangle contacts and incomplete bounded inspections are rejected. Independent CAD tests cover selected fixtures, not every arbitrary input."
     ]
   ],
   "/stl-viewer/": [
