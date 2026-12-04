@@ -70,5 +70,65 @@
     "commit": "fb7d65c6787e329bba2f34c344eeffd327990ba0",
     "cgal": "v5.4.5",
     "match": "CGAL release only; unpinned emsdk and dependency branches, older filtered-number source; not proven binary recipe"
+  },
+  "alternateBuildAudit": {
+    "sourceBuild": {
+      "engineSourceCommit": "04834adb1ba3c9a6e4160747c91cbadbce9c37b3",
+      "recipeCommit": "dc2ff913b4193b1ebfef863da3f7e84f8fbc1e11",
+      "matchesHistoricalBinary": false,
+      "archive": {
+        "id": 15838715690,
+        "run": 47325653251,
+        "head": "1331eaa321f578d9298f8a008204701b7495f68f",
+        "sha256": "db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea",
+        "sizeBytes": 514040765,
+        "expiresAt": "2026-12-11T11:48:28Z"
+      }
+    },
+    "defaultFontWithoutFixture": {
+      "run": 47376704845,
+      "state": "FAIL_FONTCONFIG_MISSING",
+      "glyphs": [
+        "I",
+        "O"
+      ]
+    },
+    "boundedFontGeometry": {
+      "state": "PASS_AUDIT_FIXTURE_ONLY",
+      "archive": {
+        "id": 15872385747,
+        "run": 47393066061,
+        "head": "8183f288cc8348d555f88c4822ce2a00a56b36c2",
+        "sha256": "c319a893b06d18b25c0316f98b29aaf75e3f0202e29d583de74b116865023413",
+        "sizeBytes": 2922,
+        "expiresAt": "2026-12-18T18:01:24Z"
+      },
+      "route": "/scad-to-stl/",
+      "fixture": "CI runner's checksummed DejaVu Sans; not bundled or approved for distribution",
+      "actualDownloads": [
+        {
+          "file": "glyph-I.stl",
+          "bytes": 684,
+          "zMm": 3,
+          "euler": 2
+        },
+        {
+          "file": "glyph-O.stl",
+          "bytes": 12884,
+          "zMm": 3,
+          "euler": 0
+        }
+      ],
+      "allThreeCandidatePages": "BASIC_LOCAL_COMPILE_PASS",
+      "scope": "ASCII I and O only, not browser/platform-wide font support or font/engine distribution clearance"
+    },
+    "durablePublicDistribution": false,
+    "completeCorrespondingSourceVerified": false,
+    "distributionApproved": false,
+    "remaining": [
+      "Review actual corresponding source and transitive licensing for the exact alternate binary",
+      "Resolve reproducible licensed font packaging for any public build",
+      "Publish and verify stable public access for the complete corresponding source before opening any held SCAD routes"
+    ]
   }
 }
