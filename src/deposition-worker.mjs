@@ -1,0 +1,1 @@
+import Module from "./vendor/manifold/manifold.js";import {reconstruct} from "./deposition.mjs";self.onmessage=async e=>{try{const {text,width,height}=e.data;postMessage({value:await reconstruct(Module,text,width,height)})}catch(e){postMessage({error:e.message||String(e)})}};

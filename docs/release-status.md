@@ -48,3 +48,6 @@ Test-only native OCCT/OCP BRepCheck, solid/shell/face counts, dimensions, area a
 
 ## FBX specialist qualification
 Static binary FBX 7.4/7.5 bounded preflight and Three.js FBXLoader, original binary 7.4 mesh writer, explicit declared units and supported axis conventions, seven existing candidate routes. No ASCII, animation, skinning, textures, arbitrary hierarchy/axis, or complete target-application coverage. Independent Assimp fixture readback and Chromium roundtrip required before main.
+
+## Engineering drawing/deposition candidates
+STEP tessellation feature projection with hidden edges, strict interior planar section with contour classification, millimeter DXF. G-code constant rectangular bead approximation with explicit width/height, <=300 planar deposition segments, Manifold union and STL topology/readback. Not exact CAD, hidden-line removal, slicer reconstruction or a manufacturing guarantee. FBX FAQ answers aligned, bounded streamed zlib preflight.
