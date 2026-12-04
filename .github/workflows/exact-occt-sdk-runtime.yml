@@ -1,0 +1,68 @@
+name: Exact OCCT SDK runtime source and notice inventory
+on:
+  push:
+    branches: [audit/exact-occt-sdk-runtime]
+    paths: [.github/workflows/exact-occt-sdk-runtime.yml]
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SDK_RELEASE: 8fe01288bc35668c13316324336ea00195dfb814
+      EM_COMMIT: c55ff404dbe1eb9f263c48b584d5ba627224763a
+    steps:
+      - name: Retrieve exact SDK release metadata and compiler distribution
+        run: |
+          set -euo pipefail
+          mkdir -p sdk-out sdk
+          curl -fLsS --retry 2 "https://chromium.googlesource.com/emscripten-releases/+/$SDK_RELEASE/DEPS?format=TEXT" | base64 -d > sdk-out/release-DEPS.txt
+          grep -F "$EM_COMMIT" sdk-out/release-DEPS.txt
+          curl -fLsS --retry 2 "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/$SDK_RELEASE/wasm-binaries.tar.xz" -o sdk.tar.xz
+          sha256sum sdk.tar.xz > sdk-out/sdk-sha256.txt
+          tar -xJf sdk.tar.xz -C sdk --strip-components=1
+          find sdk -maxdepth 3 -name emcc -print
+          test -x sdk/emscripten/emcc
+          sdk/emscripten/emcc --version > sdk-out/emcc-version.txt
+          grep -F "$EM_COMMIT" sdk-out/emcc-version.txt
+          sdk/bin/clang --version > sdk-out/clang-version.txt
+          sdk/bin/wasm-ld --version > sdk-out/wasm-ld-version.txt
+          cat sdk-out/emcc-version.txt sdk-out/clang-version.txt sdk-out/wasm-ld-version.txt
+      - name: Obtain exact Emscripten source and verify the distributed runtime source subset
+        run: |
+          set -euo pipefail
+          git init em-src
+          git -C em-src fetch --depth 1 https://github.com/emscripten-core/emscripten.git "$EM_COMMIT"
+          git -C em-src checkout --detach FETCH_HEAD
+          test "$(git -C em-src rev-parse HEAD)" = "$EM_COMMIT"
+          python3 - <<'PY'
+          import pathlib,hashlib,json,re
+          em=pathlib.Path('em-src')
+          sdk=pathlib.Path('sdk/emscripten')
+          evidence=[]
+          for name in ['LICENSE','system/lib/libc/musl/COPYRIGHT']:
+              p=em/name; assert p.is_file(),name
+              q=sdk/name
+              evidence.append({'source':name,'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'sameAsInstalledSdk':q.is_file() and p.read_bytes()==q.read_bytes()})
+          assert all(x['sameAsInstalledSdk'] for x in evidence),evidence
+          roots=['system/lib','system/include','src']
+          notice=[]
+          for root in roots:
+              for p in sorted((em/root).rglob('*')):
+                  if p.is_file() and re.match(r'(?i)^(licen[sc]e|copying|notice|copyright)([._-].*|$)',p.name):
+                      rel=p.relative_to(em);q=sdk/rel
+                      notice.append({'path':str(rel),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'installedSdkSameBytes':q.is_file() and p.read_bytes()==q.read_bytes()})
+          assert notice
+          archives=[{'path':str(p.relative_to(pathlib.Path('sdk'))),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(pathlib.Path('sdk').rglob('*.a')) if 'wasm32' in str(p)]
+          # A toolchain archive is only a possible input, not evidence that its members survive final linking.
+          report={'sourceCommit':'c55ff404dbe1eb9f263c48b584d5ba627224763a','sdkRelease':'8fe01288bc35668c13316324336ea00195dfb814','primaryNotices':evidence,'sourceNoticeCandidates':notice,'installedWasmArchiveCandidates':archives,'actualLinkedRuntimeMembersVerified':False,'distributionApproved':False}
+          pathlib.Path('sdk-out/runtime-source-evidence.json').write_text(json.dumps(report,indent=2))
+          print('EXACT_SDK_SOURCE_NOTICES',len(notice),'WASM_ARCHIVE_CANDIDATES',len(archives))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: exact-occt-sdk-runtime-evidence
+          path: sdk-out/
+          retention-days: 7
