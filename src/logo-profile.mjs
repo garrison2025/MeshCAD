@@ -2,9 +2,9 @@ import {rasterLoops,scalePaths,classify} from "./outlines.mjs";
 // Millimeter geometry specification. SVG is generated from bounded numeric contours only.
 const path=points=>"M"+points.map(p=>p.map(v=>Number(v.toFixed(7))).join(" ")).join("L")+"Z";
 const svg=groups=>'<svg xmlns="http://www.w3.org/2000/svg">'+groups.map(g=>'<path fill-rule="evenodd" d="'+g.map(path).join(" ")+'"/>').join("")+'</svg>';
-export function logoPlan(gray,w,h,{mode="silhouette",width=60,threshold=128,margin=3,hole=4}={}){
+export function logoPlan(gray,w,h,{mode="silhouette",width=60,threshold=128,margin=3,hole=4,minPixels=3,minHolePixels=0}={}){
  if(!["silhouette","plaque","keychain"].includes(mode)||!Number.isFinite(width)||width<1||width>1000||!Number.isFinite(margin)||margin<1||margin>30||!Number.isFinite(hole)||hole<1||hole>20)throw Error("Invalid logo profile settings");
- const loops=rasterLoops(gray,w,h,threshold,3);const scaled=scalePaths(loops.map(points=>({points,closed:true})),width).map(p=>p.points);const groups=classify(scaled);if(!groups.length)throw Error("No closed dark logo contours");
+ const loops=rasterLoops(gray,w,h,threshold,minPixels,minHolePixels);const scaled=scalePaths(loops.map(points=>({points,closed:true})),width).map(p=>p.points);const groups=classify(scaled);if(!groups.length)throw Error("No closed dark logo contours");
  const points=scaled.flat(),height=Math.max(...points.map(p=>p[1]));if(!(height>0))throw Error("Logo height must be positive");
  const artSVG=svg(groups.map(g=>[g.outer,...g.holes]));
  if(mode==="silhouette")return {artSVG,artWidth:width,artHeight:height,plateSVG:null};
