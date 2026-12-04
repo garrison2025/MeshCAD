@@ -24,3 +24,6 @@ Actual translate, origin centering, mirror with winding preservation, Z-bed plac
 
 ## Solid engine candidate
 Manifold 3.5.5 (Apache-2.0), local isolated worker, actual union/difference/intersection and axis-aligned capped cuts with positive/negative/both output. Closed positive mesh prerequisites, empty result rejection, STL read-back and split volume checks. No general self-intersection certification; complex or nested-shell validation remains open. Initial branch verification passed (14 tests and browser Boolean/cut regression). Exact resolved lock added; pinned-build verification is separate.
+
+## Local drawing and scene previews
+Linear G-code and ASCII DXF path inspection, layer filters and playback; static geometry-only Collada read and OBJ export. No arcs in G-code, no machine simulation, no DXF blocks/bulges, no DAE external textures or animation. DAE export remains specialist gated for full materials/UV support. OpenSCAD requires reproducible GPL corresponding source and a verified distributable WASM build. All pages remain noindex.
