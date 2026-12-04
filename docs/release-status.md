@@ -57,3 +57,6 @@ rhino3dm 8.17.0 (MIT) local WASM, isolated worker timeout, original mesh objects
 
 ## Conforming refinement and shade geometry
 Length-driven conforming local split of eligible two-sided internal edges; fixed original region boundary and untouched outside faces, topology and area/volume invariance checks. Not full isotropic remeshing. Sphere with averaged pole and rim, wrapped seam, fixed polar opening; independent generic frame/spacer closed STL. No accessory fit or material/optical/electrical certification.
+
+## Engineering viewer review candidate
+Actual shared-edge component explosion and isolation; original geometry/export unchanged, not native assembly hierarchy. Separate point-only PLY mode with actual vertex positions and supported RGB colors, bounded point count and no mesh export or false solid metrics.
