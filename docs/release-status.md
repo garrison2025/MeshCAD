@@ -60,3 +60,6 @@ Length-driven conforming local split of eligible two-sided internal edges; fixed
 
 ## Engineering viewer review candidate
 Actual shared-edge component explosion and isolation; original geometry/export unchanged, not native assembly hierarchy. Separate point-only PLY mode with actual vertex positions and supported RGB colors, bounded point count and no mesh export or false solid metrics.
+
+## Integrated 64-route qualification candidate
+SCAD-to-STL added to the existing two actual compiler routes, gated to MESHCAD_SCAD_TEST. Source provenance at exact package and OpenSCAD commits recorded. No public binary distribution, no overall license change, no release clearance. All other preview features retained in combined test build.

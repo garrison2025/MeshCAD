@@ -17,6 +17,7 @@
     "rhino3dm": "8.17.0"
   },
   "devDependencies": {
-    "playwright": "1.56.1"
+    "playwright": "1.56.1",
+    "@loumalouomega/openscad-wasm": "0.3.1"
   }
 }
