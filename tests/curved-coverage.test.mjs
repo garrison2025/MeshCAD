@@ -28,3 +28,16 @@ for(const [name,shape,center,target,budget,chi] of [
  assert.ok(stats(result.mesh).dimensions.every((v,i)=>Math.abs(v-base.dimensions[i])<=2*result.displacementBound+1e-7));
  for(const mode of ['original','optimized'])assert.match(writeSTEP(result.mesh,mode),/ISO-10303-21/);
 });
+
+test('a local torus collapse preserves all faces crossing or outside the selected region',()=>{
+ const source=torus(),center=[19,3,0],radius=6;
+ const outside=p=>Math.hypot(...p.map((v,i)=>v-center[i]))>radius;
+ const protectedFaces=source.filter(t=>t.some(outside)).map(t=>JSON.stringify(t));
+ assert.equal(protectedFaces.length,1002);
+ const result=curvedEdgeCollapse(source,center,radius,5,5,2);
+ const finalFaces=new Set(result.mesh.map(t=>JSON.stringify(t)));
+ assert.ok(result.collapsed>0);
+ assert.equal(protectedFaces.filter(face=>!finalFaces.has(face)).length,0);
+ assert.ok(topology(result.mesh).closed);
+ assert.equal(euler(result.mesh),0);
+});
