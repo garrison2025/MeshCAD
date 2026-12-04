@@ -11,12 +11,18 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      MESHCAD_SCAD_TEST: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Record OpenSCAD source package metadata
+        run: npm view @loumalouomega/openscad-wasm@0.3.1 version license gitHead dist.integrity --json
+      - name: Dependency lock evidence
+        run: cat package-lock.json
       - run: npm test
       - run: npm run build
       - run: npm run test:seo
@@ -28,10 +34,5 @@ jobs:
         run: node tests/browser.mjs
       - name: Check dependency security
         run: npm audit --omit=dev --audit-level=high
-      - uses: actions/upload-artifact@v4
-        with:
-          name: meshcad-preview
-          path: |
-            dist
-            test-artifacts
-          retention-days: 7
+      - name: Keep unqualified SCAD binary out of artifacts
+        run: rm -rf dist

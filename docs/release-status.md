@@ -39,3 +39,6 @@ Original faceted, optimized connected coplanar patches (outer and hole boundary 
 
 ## SEO/GEO preview audit
 Public editorial copy uses verified-scope, route-specific explanations and the two FAQ questions from each V2.2 route record. WebApplication JSON-LD contains no ratings or fabricated domain. Static CI checks unique titles/H1/descriptions, FAQs, active route links, aliases, noindex and no sitemap/canonical in preview. Full 547 private keyword ownership/slot audit, actual US SERP intent, complete independent samples, production domain/canonical/sitemap, crawlers, indexing, CMP and ad isolation remain gates. Private Semrush metrics are not published.
+
+## OpenSCAD qualification branch
+Real compiler candidate @loumalouomega/openscad-wasm 0.3.1. Upstream GPL-3.0-or-later license, pinned submodule and dependency build scripts. Only MESHCAD_SCAD_TEST=1 builds local test routes; no unqualified WASM artifact is uploaded. Require exact package source identity, corresponding source access, all linked notices and size/security/worker acceptance before public distribution. Do not treat the test build as a release.
