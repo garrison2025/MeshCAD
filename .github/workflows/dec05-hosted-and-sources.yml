@@ -1,0 +1,112 @@
+name: Hosted preview parity and exact engine archive review
+on:
+  push:
+    branches: [audit/dec05-hosted-and-sources]
+    paths: [.github/workflows/dec05-hosted-and-sources.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  hosted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 717ca3c98ef96fe9da6e22c787d0cf7a5992a855
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Download exact successful main artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15899507944 > artifact.json
+          jq -e '.workflow_run.head_sha == "717ca3c98ef96fe9da6e22c787d0cf7a5992a855" and .digest == "sha256:6473a91b48db180a65cb18e3f1e7e62ea1f0d8be8f60dd6068f69700a19d13fa" and .expired == false' artifact.json
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15899507944/zip > preview.zip
+          echo "6473a91b48db180a65cb18e3f1e7e62ea1f0d8be8f60dd6068f69700a19d13fa  preview.zip" | sha256sum --check
+          unzip -q preview.zip -d verified
+      - name: Real hosted immutable version byte and policy checks
+        run: |
+          set -o pipefail
+          node scripts/verify-hosted-preview.mjs https://981c7109.meshcad.pages.dev/ verified/dist | tee parity.json
+      - name: Actual preview crawler responses
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import {readFile,writeFile} from 'node:fs/promises';import {createHash} from 'node:crypto';
+          const origin='https://981c7109.meshcad.pages.dev',rows=[];
+          for(const ua of ['MeshCAD qualification/1.0','Googlebot','bingbot','OAI-SearchBot','GPTBot','ClaudeBot','PerplexityBot']){
+           const headers={'user-agent':ua,'cache-control':'no-cache'};
+           const r=await fetch(origin+'/stl-to-step/',{headers,redirect:'manual',signal:AbortSignal.timeout(15000)});
+           const body=Buffer.from(await r.arrayBuffer()),local=await readFile('verified/dist/stl-to-step/index.html');
+           const robots=r.headers.get('x-robots-tag');
+           assert.equal(r.status,200,ua+' HTTP');assert.match(robots||'',/noindex/i,ua+' preview policy');
+           assert.equal(createHash('sha256').update(body).digest('hex'),createHash('sha256').update(local).digest('hex'),ua+' exact bytes');
+           const rr=await fetch(origin+'/robots.txt',{headers,redirect:'manual',signal:AbortSignal.timeout(15000)});assert.equal(rr.status,200);assert.match(await rr.text(),/Allow: \//);
+           rows.push({userAgent:ua,status:r.status,robots,exactBytes:true,qualification:'HTTP user-agent simulation, not actual authenticated crawler or index evidence'});
+          }
+          await writeFile('crawler-http.json',JSON.stringify(rows,null,2));console.log(JSON.stringify(rows,null,2));
+          JS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: dec05-hosted-crawler-evidence
+          path: |
+            artifact.json
+            parity.json
+            crawler-http.json
+          retention-days: 7
+  scad-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Verify exact alternate OpenSCAD paired archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15838715690 > scad-artifact.json
+          jq -e '.workflow_run.head_sha == "1331eaa321f578d9298f8a008204701b7495f68f" and .digest == "sha256:db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea" and .expired == false' scad-artifact.json
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15838715690/zip > paired.zip
+          echo "db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea  paired.zip" | sha256sum --check
+          unzip -q paired.zip -d paired
+          cd paired
+          sha256sum --check SHA256SUMS
+          echo "0a999bf196d29bc820abfe7e22cb1e90cb9713eb515cc93dc596e5883fcf0c60  openscad.wasm" | sha256sum --check
+      - name: Enumerate source and notices without extracting or publishing them
+        run: |
+          python3 - <<'PY'
+          import pathlib,tarfile,json,re,hashlib,collections
+          p=pathlib.Path("paired")
+          archives=[]
+          for f in sorted(p.glob("*.tar.gz")):
+              notices=[];roots=collections.Counter();members=0
+              with tarfile.open(f,"r:gz") as t:
+                  for m in t:
+                      if not m.isfile():continue
+                      members+=1
+                      name=m.name.removeprefix("./")
+                      parts=pathlib.PurePosixPath(name).parts
+                      assert parts and not name.startswith("/") and ".." not in parts
+                      root="/".join(parts[:2]) if parts[0]=="libs" else parts[0]
+                      roots[root]+=1
+                      if re.match(r"(?i)^(licen[sc]e|copying|notice|copyright)",parts[-1]) and m.size<=2_000_000:
+                          data=t.extractfile(m).read()
+                          notices.append({"path":name,"bytes":m.size,"sha256":hashlib.sha256(data).hexdigest()})
+              archives.append({"file":f.name,"members":members,"sourceTrees":dict(roots),"noticeFiles":notices})
+          assert any(a["file"]=="recipe-and-native-sources.tar.gz" for a in archives)
+          assert any(a["file"]=="glib-fallback-sources.tar.gz" for a in archives)
+          report={"state":"EXACT_ARCHIVE_INVENTORY_ONLY","archive":15838715690,"distributionApproved":False,"correspondingSourceCompletenessApproved":False,"archives":archives,"remaining":"Map final SDK and transitive linked objects, actual license terms and public corresponding-source access; inventory alone is not legal approval."}
+          pathlib.Path("scad-source-inventory.json").write_text(json.dumps(report,indent=2))
+          for a in archives:print("SOURCE_INVENTORY",a["file"],a["members"],len(a["sourceTrees"]),len(a["noticeFiles"]))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: dec05-scad-source-inventory
+          path: |
+            scad-artifact.json
+            scad-source-inventory.json
+          retention-days: 7
