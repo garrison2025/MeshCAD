@@ -151,7 +151,14 @@
         },
         "sourceGlyph": "dejavu-fonts-2.37/src/DejaVuSans.sfd"
       },
-      "notice": "Package documents Bitstream Vera for fonts and GPL-2+ for Debian packaging; keep the font's applicable notices with any future redistribution. This does not attest to a local compiler rebuild of the font, certify OpenSCAD's transitive licenses, or approve distribution."
+      "notice": "Package documents Bitstream Vera for fonts and GPL-2+ for Debian packaging; keep the font's applicable notices with any future redistribution. This does not attest to a local compiler rebuild of the font, certify OpenSCAD's transitive licenses, or approve distribution.",
+      "ci": {
+        "run": 47424590601,
+        "job": 145361653775,
+        "artifact": 15889157898,
+        "packageTtfAndNotice": "CHECKSUMS_MATCH",
+        "asciiGlyphDownload": "PASS_SAME_GEOMETRY_AS_PRIOR_FIXTURE"
+      }
     }
   }
 }
