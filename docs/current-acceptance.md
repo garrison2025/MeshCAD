@@ -9,4 +9,10 @@ Supersedes historical capability descriptions in release-status.md and early REA
 - Public preview is noindex, no canonical/sitemap and no ad scripts. A machine-readable release gate blocks production mode. Local static rollback and full artifact inventory are tested separately; no hosted rollback claim.
 - Private 547 keyword assignment CSV and independent US SERP evidence missing. No production domain, mailbox or index verification. Market status PENDING_NEW_ENTRANT_VALIDATION.
 
+## Latest independently verified results
+- Run 47289558838: 48 unit tests, viewport texture pixels, approximate voxel reconstruction and undo, 503-file rollback. OCCT WASM exact Git blob, JS matches after CRLF normalization.
+- Run 47290949908: used Three.js dependency closure (15 modules), 132-file rollback, full preview regression. Reduction of 371 files (73.8% by file count, not a byte-size or speed claim).
+- Run 47291254995: original upstream OCCT JS/WASM substituted at the same paths, unchanged adapter, two successful STEP readbacks. Pinned source rebuild still separate.
+- Run 47291912443: SCAD local multi-file editor maintains independent compile entry, edits companion and verifies changed STL dimensions; worker input checks repeated. Three SCAD pages remain internal only.
+
 Current production blockers are authoritative in data/release-gates.json. A candidate test passing is not distribution approval. Monthly GitHub checks do not automatically upgrade packages or enable production.

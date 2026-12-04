@@ -6,3 +6,6 @@ Before shipping, match the exact binary to complete corresponding source includi
 GitHub Actions run 47286499698 (commit e6c2303b5aa0abcc5e0ab4957e1b9d754363873c) succeeded on 2026-12-04: https://github.com/garrison2025/MeshCAD/actions/runs/47286499698 . Real WASM output readback verified 10 mm and 20 mm widths, 10 mm height and depth, and volume of 910 and 1910 mm³, each with a through hole. Syntax failure and worker termination checks passed. These are controlled fixtures, not general compatibility or memory-cap certification.
 
 Observed archive SHA-256: 0968af31b9c9b3bba68d9031de1695ccae51c32231a1aab4ef27b18c86379f3b. JS and WASM digests are pinned in the workflow. Candidate acceptance does not establish source-to-binary provenance or release rights. No compiler distribution has been enabled.
+
+## Build metadata and local multi-file editing
+Run 47291912443 verified editing a companion without changing the compile entry and changed model dimensions after actual compilation. A test-only metadata probe calls fixed `--version` and `--info` flags in separate workers, records actual diagnostics and exit codes in the candidate evidence, and never treats a date or reported version as exact corresponding-source proof. No user-supplied arbitrary CLI flags and no compiler distribution to dist.
