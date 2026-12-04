@@ -1,0 +1,77 @@
+name: OpenSCAD alternate source-build qualification (audit only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [meshcad-release-integrity]
+    paths: ['.github/workflows/scad-source-rebuild.yml']
+permissions:
+  contents: read
+jobs:
+  source-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      DOCKER_BUILDKIT: '1'
+      RECIPE: dc2ff913b4193b1ebfef863da3f7e84f8fbc1e11
+      OPENSCAD_SOURCE: 04834adb1ba3c9a6e4160747c91cbadbce9c37b3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Fetch exact upstream recipe and resolve SDK image
+        run: |
+          set -euxo pipefail
+          mkdir -p test-artifacts/scad-rebuild
+          git init "$RUNNER_TEMP/openscad-wasm"
+          git -C "$RUNNER_TEMP/openscad-wasm" fetch --depth 1 https://github.com/openscad/openscad-wasm.git "$RECIPE"
+          git -C "$RUNNER_TEMP/openscad-wasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/openscad-wasm" rev-parse HEAD)" = "$RECIPE"
+          docker pull emscripten/emsdk:6.0.5
+          docker image inspect emscripten/emsdk:6.0.5 > test-artifacts/scad-rebuild/sdk-image.json
+          docker image inspect --format '{{index .RepoDigests 0}}' emscripten/emsdk:6.0.5 > test-artifacts/scad-rebuild/sdk-digest.txt
+      - name: Fetch recipe sources and capture exact revisions
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP/openscad-wasm"
+          make -j2 BLEEDING_EDGE=0 OPENSCAD_REF="$OPENSCAD_SOURCE" libs
+          test "$(git -C libs/openscad rev-parse HEAD)" = "$OPENSCAD_SOURCE"
+          for path in libs/*; do
+            if test -d "$path/.git"; then
+              printf '\n%s\n' "$path"
+              git -C "$path" remote get-url origin
+              git -C "$path" rev-parse HEAD
+              git -C "$path" submodule status --recursive
+              git -C "$path" status --porcelain
+            fi
+          done > "$GITHUB_WORKSPACE/test-artifacts/scad-rebuild/revisions.txt"
+          sha256sum Makefile Dockerfile Dockerfile.base emscripten-crossfile.meson > "$GITHUB_WORKSPACE/test-artifacts/scad-rebuild/recipe-sha256.txt"
+          find libs -type f ! -path '*/.git/*' \( -iname 'license*' -o -iname 'copying*' -o -iname 'notice*' \) -print0 | sort -z | xargs -0 sha256sum > "$GITHUB_WORKSPACE/test-artifacts/scad-rebuild/source-license-sha256.txt"
+      - name: Build alternate engine from collected source
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP/openscad-wasm"
+          sdk="$(cat "$GITHUB_WORKSPACE/test-artifacts/scad-rebuild/sdk-digest.txt")"
+          docker build --progress plain libs -f Dockerfile.base -t meshcad-scad-base:audit --build-arg EMSCRIPTEN_SDK_TAG="$sdk" --build-arg CMAKE_BUILD_TYPE=Release --build-arg MESON_BUILD_TYPE=release --build-arg EMSCRIPTEN_FLAGS="-fexceptions -O3"
+          docker build --progress plain libs/openscad -f Dockerfile -t meshcad-scad:audit --build-arg DOCKER_TAG_BASE=meshcad-scad-base:audit --build-arg EMSCRIPTEN_FLAGS="-fexceptions -O3"
+          docker create --name meshcad-scad-audit meshcad-scad:audit
+          mkdir -p "$GITHUB_WORKSPACE/test-artifacts/scad-rebuild/engine"
+          docker cp meshcad-scad-audit:/home/build/openscad.js "$GITHUB_WORKSPACE/test-artifacts/scad-rebuild/engine/openscad.js"
+          docker cp meshcad-scad-audit:/home/build/openscad.wasm "$GITHUB_WORKSPACE/test-artifacts/scad-rebuild/engine/openscad.wasm"
+          docker rm meshcad-scad-audit
+          cd "$GITHUB_WORKSPACE"
+          sha256sum test-artifacts/scad-rebuild/engine/* > test-artifacts/scad-rebuild/engine-sha256.txt
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/scad-candidate.mjs test-artifacts/scad-rebuild/engine
+      - run: node scripts/scad-ui-build.mjs test-artifacts/scad-rebuild/engine
+      - run: node scripts/scad-ui-test.mjs test-artifacts/scad-rebuild/engine
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scad-alternate-source-build-evidence
+          path: |
+            test-artifacts/scad-rebuild/*.txt
+            test-artifacts/scad-rebuild/*.json
+            test-artifacts/scad/*.json
+          retention-days: 7
