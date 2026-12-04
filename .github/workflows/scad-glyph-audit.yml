@@ -2,7 +2,9 @@ name: SCAD glyph audit (non-distributed candidate)
 on:
   push:
     branches: [meshcad-release-integrity]
-    paths: ['.github/workflows/scad-glyph-audit.yml']
+    paths:
+      - '.github/workflows/scad-glyph-audit.yml'
+      - 'scripts/scad-ui-test.mjs'
 permissions:
   contents: read
   actions: read
