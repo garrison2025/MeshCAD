@@ -2,6 +2,8 @@
 
 V2.2 development preview — browser-local 3D/CAD tools. **Not a finished production release.** No ads, account, database, paid conversion API or cloud file processing.
 
+**Current capability and acceptance record:** [docs/current-acceptance.md](docs/current-acceptance.md). The older scope and redesign notes below are historical. [Machine-readable production gates](data/release-gates.json) remain blocked.
+
 ## Build
 Node.js 22; `npm ci --ignore-scripts`, `npm test`, `npm run build`. Cloudflare Pages build command `npm run build`, output directory `dist`. Preview is noindex via HTML and headers; no production sitemap.
 

@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "mode": "engineering-preview",
+  "candidateRoutes": 64,
+  "publicPreviewRoutes": 61,
+  "approved": false,
+  "gates": [
+    {
+      "id": "scad-distribution",
+      "status": "blocked",
+      "reason": "Exact corresponding GPL source and native dependency review not complete"
+    },
+    {
+      "id": "occt-distribution",
+      "status": "blocked",
+      "reason": "LGPL corresponding source and rebuild/replacement acceptance incomplete"
+    },
+    {
+      "id": "geometry-coverage",
+      "status": "blocked",
+      "reason": "General single-shell self-intersection repair and independent complex CAD acceptance incomplete"
+    },
+    {
+      "id": "keyword-ownership",
+      "status": "blocked",
+      "reason": "547 private assignment rows and original metrics not available for reconciliation"
+    },
+    {
+      "id": "device-acceptance",
+      "status": "blocked",
+      "reason": "Physical device and cross-browser qualification incomplete"
+    },
+    {
+      "id": "domain",
+      "status": "blocked",
+      "reason": "No verified production hostname or contact mailbox"
+    },
+    {
+      "id": "advertising",
+      "status": "blocked",
+      "reason": "Local separate-origin candidate passed; live provider/CMP/production origin not verified"
+    },
+    {
+      "id": "search",
+      "status": "blocked",
+      "reason": "Production canonical, sitemap, crawler and index approval not established"
+    },
+    {
+      "id": "cloudflare-rollback",
+      "status": "blocked",
+      "reason": "Local artifact rollback does not verify hosted rollback"
+    },
+    {
+      "id": "market-evidence",
+      "status": "blocked",
+      "reason": "PENDING_NEW_ENTRANT_VALIDATION"
+    }
+  ]
+}
