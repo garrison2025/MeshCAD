@@ -35,6 +35,8 @@ jobs:
         run: |
           node scripts/rhino-fixture.mjs
           node tests/browser.mjs
+      - name: Separate-origin advertising isolation candidate
+        run: node scripts/isolation-candidate.mjs
       - name: Independent CAD and DXF reader acceptance
         run: |
           node scripts/native-fixtures.mjs
