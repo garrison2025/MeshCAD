@@ -13,6 +13,9 @@ jobs:
       SDK_RELEASE: 8fe01288bc35668c13316324336ea00195dfb814
       EM_COMMIT: c55ff404dbe1eb9f263c48b584d5ba627224763a
     steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
       - name: Retrieve exact SDK release metadata and compiler distribution
         run: |
           set -euo pipefail
@@ -23,11 +26,11 @@ jobs:
           # Require the reported compiler commit from the installed SDK below.
           curl -fLsS --retry 2 "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/$SDK_RELEASE/wasm-binaries.tar.xz" -o sdk.tar.xz
           sha256sum sdk.tar.xz > sdk-out/sdk-sha256.txt
-          tar -tJf sdk.tar.xz | head -25 > sdk-out/sdk-layout.txt || true
+          tar -tJf sdk.tar.xz | sed -n '1,25p' > sdk-out/sdk-layout.txt
           tar -xJf sdk.tar.xz -C sdk --strip-components=1
           find sdk -maxdepth 3 -name emcc -print
           test -x sdk/emscripten/emcc
-          printf "LLVM_ROOT = '%s/bin'\nBINARYEN_ROOT = '%s'\nNODE_JS = '/usr/bin/node'\n" "$PWD/sdk" "$PWD/sdk" > sdk-out/em-config
+          printf "LLVM_ROOT = '%s/bin'\nBINARYEN_ROOT = '%s'\nNODE_JS = '%s'\n" "$PWD/sdk" "$PWD/sdk" "$(command -v node)" > sdk-out/em-config
           EM_CONFIG="$PWD/sdk-out/em-config" sdk/emscripten/emcc --version > sdk-out/emcc-version.txt
           grep -F "$EM_COMMIT" sdk-out/emcc-version.txt
           sdk/bin/clang --version > sdk-out/clang-version.txt
