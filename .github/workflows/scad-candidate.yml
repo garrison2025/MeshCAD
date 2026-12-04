@@ -1,0 +1,32 @@
+name: OpenSCAD candidate qualification (not distributed)
+on:
+  workflow_dispatch:
+  push:
+    branches: [meshcad-release-integrity]
+    paths: ['scripts/scad-candidate*','src/scad-input.mjs','.github/workflows/scad-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install chromium
+      - name: Acquire upstream test-only engine
+        run: |
+          mkdir -p scad-candidate
+          curl --fail --location --retry 2 --max-time 120 'https://files.openscad.org/playground/OpenSCAD-2025.03.25.wasm24456-WebAssembly-web.zip' -o /tmp/scad.zip
+          unzip -j /tmp/scad.zip openscad.js openscad.wasm -d scad-candidate
+          sha256sum /tmp/scad.zip scad-candidate/*
+      - run: node scripts/scad-candidate.mjs scad-candidate
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: scad-candidate-evidence
+          path: test-artifacts/scad/candidate-results.json
+          retention-days: 7
