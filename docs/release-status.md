@@ -21,3 +21,6 @@ Engineering preview only. All 64 planned routes are retained as a registry, not 
 
 ## Mesh operations update
 Actual translate, origin centering, mirror with winding preservation, Z-bed placement, edge-connected component STL ZIP, winding repair, and explicitly confirmed isolated triangular gap fill implemented. Complex hole filling, Boolean, self-intersection, local remesh, plane cut/cap and independent manufacturing validation remain open. Existing route scope unchanged.
+
+## Solid engine candidate
+Manifold 3.5.5 (Apache-2.0), local isolated worker, actual union/difference/intersection and axis-aligned capped cuts with positive/negative/both output. Closed positive mesh prerequisites, empty result rejection, STL read-back and split volume checks. No general self-intersection certification; complex or nested-shell validation remains open. Branch-only candidate until tests and pinned lock pass.

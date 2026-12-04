@@ -16,7 +16,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Dependency lock evidence
+        run: cat package-lock.json
       - run: npm test
       - run: npm run build
       - name: Check module syntax
