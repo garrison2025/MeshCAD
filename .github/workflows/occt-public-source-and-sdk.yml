@@ -1,0 +1,84 @@
+name: OCCT corresponding project source publication and SDK provenance
+on:
+  push:
+    branches: [audit/occt-public-source-and-sdk]
+    paths: [.github/workflows/occt-public-source-and-sdk.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  source-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: garrison2025/MeshCAD
+      TAG: occt-project-source-7.6.1-2026-12-05
+    steps:
+      - name: Retrieve exact archived project source pair without exposing binaries
+        run: |
+          set -euo pipefail
+          mkdir -p original public
+          gh api repos/$GH_REPO/releases/469837119 > draft.json
+          jq -e '.draft == true and (.assets[] | select(.id == 834431597) | .digest == "sha256:148c6ed1f88359f438b525be03aa8d53206cc1562b097ebdc3d6ae21f5671a8c")' draft.json
+          gh api -H 'Accept: application/octet-stream' repos/$GH_REPO/releases/assets/834431597 > original.zip
+          echo '148c6ed1f88359f438b525be03aa8d53206cc1562b097ebdc3d6ae21f5671a8c  original.zip' | sha256sum --check
+          unzip -q original.zip -d original
+          (cd original && sha256sum --check SHA256SUMS)
+          cp original/occt-source.tar.gz public/
+          cp original/wrapper-LICENSE.md original/LICENSE_LGPL_21.txt original/OCCT_LGPL_EXCEPTION.txt public/
+          python3 - <<'PY'
+          import tarfile, pathlib, json, re
+          t=tarfile.open('public/occt-source.tar.gz','r:gz')
+          files=[]
+          for m in t:
+              name=m.name.removeprefix('./')
+              if not m.isfile():continue
+              p=pathlib.PurePosixPath(name)
+              assert not p.is_absolute() and '..' not in p.parts
+              assert not any(x in p.parts for x in ['.git','build-linux','node_modules'])
+              assert p.suffix.lower() not in ['.wasm','.o','.so','.dll','.exe','.a','.lib','.pdb']
+              assert not re.search(r'(^|/)(\.env|id_rsa|id_ed25519|credentials\.json)(/|$)',name)
+              files.append(name)
+          assert 'LICENSE.md' in files and 'occt/LICENSE_LGPL_21.txt' in files and 'occt/OCCT_LGPL_EXCEPTION.txt' in files
+          assert len(files)>10000
+          pathlib.Path('source-inventory.json').write_text(json.dumps({'files':len(files),'wrapper':'c2148e54b456b571238d35cac037d304053d64b2','kernel':'d2abb6d844231cb8f29be6894440874a4700e4a5','containsBinaryEngine':False,'completeRuntimeClearance':False},indent=2))
+          print('SOURCE_ONLY_INVENTORY',len(files))
+          PY
+          cat original/compiler.txt original/emsdk-commit.txt
+      - name: Publish only the licensed upstream project source and notices
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" > /dev/null 2>&1; then echo 'Existing release; refusing to change'; exit 1; fi
+          cat > public/README.txt <<'EOF'
+          OCCT PROJECT SOURCE ONLY — MeshCAD engineering preview
+          
+          This archive contains the wrapper c2148e54b456b571238d35cac037d304053d64b2 and OCCT kernel d2abb6d844231cb8f29be6894440874a4700e4a5 (7.6.1), plus the build recipe and provenance included in the independently tested Linux rebuild. These upstream project sources are provided with their original LGPL 2.1 and OCCT exception notices. The archive does not contain a distributed candidate engine, and does not attest to a bit-identical rebuild of the older npm binary or complete SDK/runtime corresponding-source clearance.
+          
+          The source build and replacement instructions inside the archive describe how to rebuild both JS and WASM together and substitute the engine in a local static copy of MeshCAD. Upstream source notices are retained. No commercial release approval, new route or license change is implied.
+          
+          Exact project-source object coverage: https://github.com/garrison2025/MeshCAD/actions/runs/47444469235
+          Archive provenance: https://github.com/garrison2025/MeshCAD/actions/runs/47429863200
+          EOF
+          (cd public && sha256sum * > SHA256SUMS && sha256sum --check SHA256SUMS)
+          gh release create "$TAG" public/* --target d4904916445f98e8135d615b4c7004e249553e08 --title "OCCT 7.6.1 project source and notices (source only)" --notes-file public/README.txt --prerelease --latest=false
+          gh release view "$TAG" --json isDraft,isPrerelease,assets,url > public-receipt.json
+          jq -e '.isDraft == false and .isPrerelease == true and (.assets | length) == 6' public-receipt.json
+          mkdir downloaded
+          # Public URLs are tested with no credentials.
+          for f in public/*; do
+            n="$(basename "$f")"
+            curl -fLsS --retry 2 "https://github.com/$GH_REPO/releases/download/$TAG/$n" -o "downloaded/$n"
+            cmp "$f" "downloaded/$n"
+          done
+          (cd downloaded && sha256sum --check SHA256SUMS)
+          echo PUBLIC_SOURCE_DOWNLOAD_VERIFIED
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: public-occt-source-receipt
+          path: |
+            source-inventory.json
+            public-receipt.json
+            public/SHA256SUMS
+          retention-days: 7
