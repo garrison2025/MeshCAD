@@ -1,0 +1,8 @@
+import test from "node:test";import assert from "node:assert/strict";import {zipSync,Inflate,strToU8,strFromU8} from "fflate";import {readBoundedZip} from "../src/archive.mjs";
+const make=()=>zipSync({"_rels/.rels":strToU8("local relationships"),"3D/model.xml":strToU8("a".repeat(16384))});
+const read=(a,opts)=>readBoundedZip(a,Inflate,opts);
+const dir=a=>{const d=new DataView(a.buffer,a.byteOffset,a.byteLength);return [d,d.getUint32(a.length-22+16,true)]};
+test("bounded ZIP accepts stored and deflated files, null prototype",()=>{for(const level of [0,6]){const a=zipSync({"3D/model.xml":strToU8("abc")},{level});const r=read(a);assert.equal(Object.getPrototypeOf(r),null);assert.equal(strFromU8(r["3D/model.xml"]),"abc")}});
+test("ZIP rejects path traversal, size budget and corrupted CRC",()=>{assert.throws(()=>read(zipSync({"../evil":strToU8("x")})),/archive path/);assert.throws(()=>read(make(),{maxBytes:128}),/expansion/);const a=make(),[d,p]=dir(a),local=d.getUint32(p+42,true);d.setUint32(p+16,123,true);d.setUint32(local+14,123,true);assert.throws(()=>read(a),/CRC/)});
+test("ZIP rejects dishonest declared expansion before returning output",()=>{const a=make(),[d,p]=dir(a);const second=p+46+d.getUint16(p+28,true)+d.getUint16(p+30,true)+d.getUint16(p+32,true);const local=d.getUint32(second+42,true);d.setUint32(second+24,8,true);d.setUint32(local+22,8,true);assert.throws(()=>read(a),/Actual ZIP expansion/)});
+test("ZIP rejects mismatched local names and overlapping headers",()=>{const a=make(),[d,p]=dir(a),local=d.getUint32(p+42,true);a[local+30]^=1;assert.throws(()=>read(a),/header mismatch/);const z=make(),[v,q]=dir(z);v.setUint32(q+42,0xffffffff,true);assert.throws(()=>read(z),/local header/)});
