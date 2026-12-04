@@ -1,0 +1,5 @@
+# Paired OCCT audit and distribution handoff
+
+The qualification workflow packages the pinned wrapper and kernel source, captures the Emscripten SDK commit/version/license and actual Ninja commands, and pairs the rebuilt JS/WASM with browser replacement readback evidence. It verifies the files against `SHA256SUMS` before uploading. It has repository read permission only and does not create a release. The prior binary is not presumed bit-identical.
+
+[Successful audit run 47325663567](https://github.com/garrison2025/MeshCAD/actions/runs/47325663567) produced the [OCCT audit archive](https://github.com/garrison2025/MeshCAD/actions/runs/47325663567/artifacts/15837679950) (expires December 11, 2026 UTC). The temporary Actions artifact is engineering evidence, not a durable distribution destination. A later approved publication must use the same verified binary/source pair, not substitute the prior shipped binary. Review actual linker/runtime dependencies, all component notices, LGPL modification/relinking conditions and permanent public access before publication. No production engine switch, public release or scheduled monthly rebuild.

@@ -1,0 +1,35 @@
+name: Desktop OS and touch-emulation qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [meshcad-release-integrity]
+    paths: ['.github/workflows/device-platform-qualification.yml','scripts/device-platform.mjs','scripts/license-audit.mjs']
+permissions:
+  contents: read
+jobs:
+  platform:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            engine: chromium
+          - os: macos-latest
+            engine: webkit
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install ${{ matrix.engine }}
+      - run: node scripts/device-platform.mjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-platform-${{ matrix.os }}
+          path: test-artifacts/device-platform/
+          retention-days: 7
