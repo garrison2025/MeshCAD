@@ -3,7 +3,7 @@ export const routeGuides={
   "/": [
     [
       "Supported input/output matrix",
-      "Use the 3D model converter for supported local mesh and CAD formats. The input selector and output selector define the actual conversion; DXF and G-code have dedicated workspaces."
+      "Use the 3D model converter for supported local mesh and CAD formats. The FBX converter supports qualified static binary FBX to STL or OBJ; the GLB converter supports static GLB to STL or OBJ and compatible package exports. Choose the source and target; animations, skins and unsupported features are rejected."
     ],
     [
       "Batch queue and loss warnings",
