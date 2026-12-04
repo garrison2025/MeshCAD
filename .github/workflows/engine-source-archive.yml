@@ -1,0 +1,20 @@
+name: Engine source archive qualification (audit only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [meshcad-release-integrity]
+    paths: ['.github/workflows/engine-source-archive.yml','scripts/engine-source-archive.py']
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/engine-source-archive.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-pinned-source-audit
+          path: test-artifacts/engine-source/
+          retention-days: 7
