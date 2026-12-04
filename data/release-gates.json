@@ -22,8 +22,8 @@
     },
     {
       "id": "keyword-ownership",
-      "status": "blocked",
-      "reason": "Local private evidence validator tested; original 547 assignment rows and source evidence unavailable"
+      "status": "audit-pending",
+      "reason": "User approved V2.2 Markdown-based deployment; 64 route specifications and representative intents used. Missing private 547-row and 1041-row evidence is a separate audit, not a global engineering release blocker. Independent route intent/index review remains under search."
     },
     {
       "id": "device-acceptance",
