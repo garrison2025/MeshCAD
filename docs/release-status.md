@@ -9,7 +9,7 @@ Engineering preview only. All 64 planned routes are retained as a registry, not 
 - A04 region operations, Boolean, cut/cap, local remeshing.
 - A05 self-intersection, hole repair, orientation repair and independent validation.
 - A06 model splitting and colors.
-- A07 mesh reduction/compression.
+- A07 geometry simplification implemented; error, topology, texture and encoded compression acceptance still pending.
 - A08 SVG holes/complex paths, silhouette modeling and multi-color output, advanced image controls.
 - A09 curved lithophanes, frames, lights and fixtures.
 - A10 SCAD WASM and GPL compliance.
