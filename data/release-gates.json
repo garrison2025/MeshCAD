@@ -8,17 +8,17 @@
     {
       "id": "scad-distribution",
       "status": "blocked",
-      "reason": "OpenSCAD run 47325653251 passed browser compilation/readback and checksum verification, with temporary paired audit artifact 15838715690. Font qualification, complete runtime/transitive source and GPL review, and durable public source distribution remain pending."
+      "reason": "Private candidate real compile and glyph fixture passed; exact link input inventory and pinned audit font recorded from source branch 0ef7485. Complete corresponding-source/transitive license review, durable public distribution and final font packaging remain blocked."
     },
     {
       "id": "occt-distribution",
       "status": "blocked",
-      "reason": "OCCT run 47325663567 passed real STEP replacement readback and published temporary paired audit artifact 15837679950. Final distribution and native transitive-license review, and durable public source access remain pending."
+      "reason": "Exact wrapper/kernel rebuild and replacement passed; paired archive and 4,775 translation units inventoried, actual final runtime link coverage and complete native license review remain pending. Temporary artifact is not durable distribution."
     },
     {
       "id": "geometry-coverage",
       "status": "blocked",
-      "reason": "Main run 47360212102 at e4d5cd5 passed 77 unit tests and independent native readback of 20 STEP solids and one DXF. Bounded faceted ellipsoid/torus fixtures passed; unrestricted curved isotropic remeshing and broad real-world geometry accuracy are not certified."
+      "reason": "Run 47441534449 passed 86 unit tests and 24 native STEP files, including spatially separated and reversed shells; arbitrary nested/overlapping shells, unrestricted curved remeshing and broad real-world accuracy not certified."
     },
     {
       "id": "keyword-ownership",
@@ -48,7 +48,7 @@
     {
       "id": "cloudflare-rollback",
       "status": "blocked",
-      "reason": "Exact main archive 15854856084 passed 163-file local rollback and 160-file loopback HTTPS parity (six true 404s). No authorized hosted origin or Cloudflare rollback verified."
+      "reason": "Run 47441058622 verified 160 HTTP files byte-for-byte and six held paths against artifact 15897046953 at immutable Cloudflare origin bce8b713; actual Cloudflare rollback and latest main parity remain unverified."
     },
     {
       "id": "market-evidence",

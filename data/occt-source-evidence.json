@@ -16,5 +16,23 @@
   "bitIdenticalRebuild": false,
   "distributionApproved": false,
   "kernelVersionVerifiedFrom": "https://github.com/Open-Cascade-SAS/OCCT/blob/d2abb6d844231cb8f29be6894440874a4700e4a5/src/Standard/Standard_Version.hxx",
-  "sourceArchiveQualification": "Separate pinned source archive workflow; archive is audit-only until successful distribution review."
+  "sourceArchiveQualification": "Separate pinned source archive workflow; archive is audit-only until successful distribution review.",
+  "pairedArchiveInventory": {
+    "archive": 15837679950,
+    "run": 47325663567,
+    "verifiedSha256": "6b40704af5efa4f3831a7647187e340c9eec5e412596d9dcc278062b5409098c",
+    "innerChecksumEntriesVerified": 12,
+    "translationUnitsInArchivedNinjaCommands": {
+      "total": 4775,
+      "occt": 4768,
+      "wrapper": 7,
+      "missingFromSourceTar": 0
+    },
+    "compileCommandLines": 4776,
+    "explicitEmscriptenUsePortFlagsObserved": false,
+    "actualLinkerResponseInArchive": false,
+    "runtimeAndTransitiveReview": "PENDING; compile-input presence does not establish which toolchain runtime objects were linked or their notice obligations",
+    "nextEvidenceRun": 47429863200,
+    "emsdkCommit": "a36df02dc438e8b02f91122a4c62eeecb6784272"
+  }
 }
