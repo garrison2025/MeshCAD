@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [meshcad-release-integrity]
-    paths: ['scripts/occt-replacement.mjs','.github/workflows/occt-replacement.yml']
+    paths: ['scripts/occt-replacement.mjs','scripts/three-runtime.mjs','.github/workflows/occt-replacement.yml']
 permissions:
   contents: read
 jobs:

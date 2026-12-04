@@ -1,0 +1,53 @@
+name: OCCT pinned-source rebuild qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [meshcad-release-integrity]
+    paths: ['.github/workflows/occt-source-rebuild.yml']
+permissions:
+  contents: read
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Retrieve exact wrapper and kernel source
+        run: |
+          set -euxo pipefail
+          git init "$RUNNER_TEMP/occt-wrapper"
+          git -C "$RUNNER_TEMP/occt-wrapper" fetch --depth 1 https://github.com/kovacsv/occt-import-js.git c2148e54b456b571238d35cac037d304053d64b2
+          git -C "$RUNNER_TEMP/occt-wrapper" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/occt-wrapper" rev-parse HEAD)" = c2148e54b456b571238d35cac037d304053d64b2
+          test "$(git -C "$RUNNER_TEMP/occt-wrapper" ls-tree HEAD occt | awk '{print $3}')" = d2abb6d844231cb8f29be6894440874a4700e4a5
+          git init "$RUNNER_TEMP/occt-wrapper/occt"
+          git -C "$RUNNER_TEMP/occt-wrapper/occt" fetch --depth 1 https://github.com/Open-Cascade-SAS/OCCT.git d2abb6d844231cb8f29be6894440874a4700e4a5
+          git -C "$RUNNER_TEMP/occt-wrapper/occt" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/occt-wrapper/occt" rev-parse HEAD)" = d2abb6d844231cb8f29be6894440874a4700e4a5
+          test -f "$RUNNER_TEMP/occt-wrapper/occt/LICENSE_LGPL_21.txt"
+      - name: Build using upstream Emscripten version
+        run: |
+          set -euxo pipefail
+          git clone --branch 3.1.69 --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          cd "$RUNNER_TEMP/emsdk"
+          ./emsdk install 3.1.69
+          ./emsdk activate 3.1.69
+          source ./emsdk_env.sh
+          emcc --version
+          cd "$RUNNER_TEMP/occt-wrapper"
+          emcmake cmake -B build-linux -G Ninja -DEMSCRIPTEN=1 -DCMAKE_BUILD_TYPE=Release .
+          cmake --build build-linux --parallel 4
+          sha256sum build-linux/Release/occt-import-js.{js,wasm}
+      - run: npx playwright install chromium
+      - run: node scripts/occt-replacement.mjs "$RUNNER_TEMP/occt-wrapper/build-linux/Release" --rebuilt
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: occt-source-rebuild-evidence
+          path: test-artifacts/licenses/occt-replacement.json
+          retention-days: 7
