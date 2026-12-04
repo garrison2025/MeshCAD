@@ -1,0 +1,104 @@
+name: Publish upstream OpenSCAD project source and verified fallback sources only
+on:
+  push:
+    branches: [audit/scad-public-project-sources]
+    paths: [.github/workflows/scad-public-project-sources.yml]
+permissions:
+  contents: write
+jobs:
+  source-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: garrison2025/MeshCAD
+      TAG: openscad-project-source-audit-2026-12-05
+    steps:
+      - name: Retrieve verified archived source and supplementary inputs
+        run: |
+          set -euo pipefail
+          mkdir -p original public
+          gh api repos/$GH_REPO/releases/469837119 > draft.json
+          jq -e '.draft == true' draft.json
+          fetch_asset() {
+            local id="$1" name="$2" sha="$3"
+            jq -e --argjson id "$id" --arg sha "sha256:$sha" '.assets[] | select(.id == $id) | .digest == $sha' draft.json
+            gh api -H 'Accept: application/octet-stream' "repos/$GH_REPO/releases/assets/$id" > "$name"
+            echo "$sha  $name" | sha256sum --check
+          }
+          fetch_asset 834431605 original.zip db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea
+          fetch_asset 834477262 public/pcre2-10.46.tar.bz2 15fbc5aba6beee0b17aecb04602ae39432393aba1ebd8e39b7cabf7db883299f
+          fetch_asset 834477292 public/pcre2_10.46-1_patch.zip 761d16c89b9c13812842916b7ee970650ee7c1810f83bc567351faf7365b66be
+          unzip -q original.zip -d original
+          (cd original && sha256sum --check SHA256SUMS)
+      - name: Create source-only archive and inventory upstream notices
+        run: |
+          python3 - <<'PY'
+          import tarfile,pathlib,json,hashlib,collections,re
+          # This release is deliberately limited to the upstream OpenSCAD project
+          # tree and build recipes plus the verified GLib fallback and PCRE2 inputs.
+          # The complete dependency tree remains in the private audit pair pending review.
+          inputs=[('recipe-and-native-sources.tar.gz','openscad-project-source.tar.gz'),('glib-fallback-sources.tar.gz','glib-fallback-source.tar.gz')]
+          counts={}; exclusions=[]; notices=[]
+          recipes={'Makefile','Dockerfile','Dockerfile.base','emscripten-crossfile.meson','MeshCAD-build-recipe.yml'}
+          for source,target in inputs:
+              seen=set()
+              with tarfile.open('original/'+source,'r:gz') as t,tarfile.open('public/'+target,'w:gz') as out:
+                  for m in t:
+                      name=m.name.removeprefix('./')
+                      if not name:continue
+                      p=pathlib.PurePosixPath(name)
+                      assert not p.is_absolute() and '..' not in p.parts,name
+                      if source.startswith('recipe') and not (name in recipes or name.startswith('patches/') or name=='libs/openscad' or name.startswith('libs/openscad/')):continue
+                      assert not any(x in p.parts for x in ['.git','node_modules']),name
+                      assert not re.search(r'(^|/)(\.env|id_rsa|id_ed25519|credentials\.json)(/|$)',name),name
+                      if m.isdir():out.addfile(m);continue
+                      if not m.isfile():
+                          exclusions.append({'path':name,'reason':'non-regular source entry retained in private original'});continue
+                      if p.suffix.lower() in ['.wasm','.o','.so','.dll','.exe','.a','.lib','.pdb'] or p.name in ['openscad.js','openscad.wasm']:
+                          exclusions.append({'path':name,'reason':'prebuilt binary excluded'});continue
+                      assert name not in seen,name
+                      seen.add(name)
+                      out.addfile(m,t.extractfile(m))
+                      if re.match(r'(?i)^(licen[sc]e|copying|notice|copyright)([._-].*|$)',p.name):
+                          data=t.extractfile(m).read();notices.append({'path':name,'sha256':hashlib.sha256(data).hexdigest()})
+              counts[target]=len(seen)
+              if source.startswith('recipe'):
+                  assert recipes<=seen
+                  assert 'libs/openscad/COPYING' in seen or 'libs/openscad/COPYING.txt' in seen or 'libs/openscad/LICENSE' in seen or any(n.startswith('libs/openscad/') and n.count('/')==2 and re.match(r'(?i)^(copying|license)',pathlib.PurePosixPath(n).name) for n in seen)
+                  assert len(seen)>4000
+              else:assert len(seen)>400
+          report={'state':'SOURCE_ONLY_PARTIAL_PUBLICATION_NOT_CORRESPONDING_SOURCE_CLEARANCE','counts':counts,'excludedEntries':exclusions,'noticeInventory':notices,'completeDependencySourceArchivePublished':False,'engineBinaryPublished':False,'distributionApproved':False,'sourceCommit':'04834adb1ba3c9a6e4160747c91cbadbce9c37b3','recipeCommit':'dc2ff913b4193b1ebfef863da3f7e84f8fbc1e11'}
+          pathlib.Path('public/source-inventory.json').write_text(json.dumps(report,indent=2))
+          print('SCAD_SOURCE_ONLY',counts,'excluded',len(exclusions),'notices',len(notices))
+          PY
+          cat > public/README.txt <<'EOF'
+          SOURCE ONLY — NOT A COMPLETE CORRESPONDING SOURCE OFFER OR ENGINE RELEASE
+
+          This source-only engineering archive preserves the pinned OpenSCAD project source (04834adb1ba3c9a6e4160747c91cbadbce9c37b3), archived build recipes (dc2ff913b4193b1ebfef863da3f7e84f8fbc1e11), GLib fallback source tree, and independently verified PCRE2 10.46 source and Meson patch. All source notices in the selected regular files are retained. Excluded prebuilt and non-regular entries are documented. The full native dependency tree, SDK/transitive obligations and final font package remain under review; these files do not by themselves constitute complete corresponding source for any engine binary. All original upstream license terms apply. No SCAD routes or binary engine are distributed by this release.
+          EOF
+          (cd public && sha256sum * > SHA256SUMS && sha256sum --check SHA256SUMS)
+      - name: Publish source-only assets and verify anonymous downloads
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then echo 'Existing release; refusing overwrite'; exit 1; fi
+          gh release create "$TAG" public/* --target 2d3329164102c2af5c553a3b46b00668b0a7179b --title "OpenSCAD project source and PCRE2 supplement (source only; partial audit)" --notes-file public/README.txt --prerelease --latest=false
+          gh release view "$TAG" --json isDraft,isPrerelease,assets,url > public-receipt.json
+          jq -e '.isDraft == false and .isPrerelease == true and (.assets | length) == 7' public-receipt.json
+          mkdir downloaded
+          for f in public/*; do
+            n="$(basename "$f")"
+            curl -fLsS --retry 2 "https://github.com/$GH_REPO/releases/download/$TAG/$n" -o "downloaded/$n"
+            cmp "$f" "downloaded/$n"
+          done
+          (cd downloaded && sha256sum --check SHA256SUMS)
+          echo SCAD_PUBLIC_SOURCE_ONLY_DOWNLOAD_VERIFIED
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: scad-public-source-only-receipt
+          path: |
+            public-receipt.json
+            public/source-inventory.json
+            public/SHA256SUMS
+          retention-days: 7
