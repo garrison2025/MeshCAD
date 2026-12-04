@@ -5,3 +5,6 @@ Exact distributable binary provenance is not proof of complete corresponding sou
 
 ## Verified binary comparison
 Run 47289558838 proved that the distributed WASM exactly matches Git blob 29458885e6b030850d352cff33ab0c22a7e36c35; JS differs only by CRLF versus LF, and normalization matches the upstream blob. The earlier apparent content mismatch is resolved. A separate replacement workflow now exercises the exact upstream committed pair through the unchanged adapter; rebuilding from corresponding source and license review are still separate gates.
+
+## Source rebuild succeeded
+Run 47291255162 checked out the exact wrapper and kernel, compiled using Emscripten 3.1.69 on Linux, generated JS/WASM, replaced the adapter's engine and validated two STEP models. See data/occt-source-evidence.json for digests. This is a functional rebuild, not a byte-identical reproduction of the Windows distribution. The source/exception/replacement notice is now included in preview builds. No final legal clearance is asserted.

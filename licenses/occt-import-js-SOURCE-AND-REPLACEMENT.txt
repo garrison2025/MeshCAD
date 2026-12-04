@@ -1,0 +1,16 @@
+MeshCAD uses Open CASCADE Technology 7.6.1 through occt-import-js 0.0.23.
+Open CASCADE Technology copyright and license notices remain intact. See LICENSE_LGPL_21.txt and OCCT_LGPL_EXCEPTION.txt distributed alongside this notice. The wrapper is distributed under LGPL-2.1 as declared by its upstream package.
+
+Corresponding source references:
+https://github.com/kovacsv/occt-import-js/tree/c2148e54b456b571238d35cac037d304053d64b2
+https://github.com/Open-Cascade-SAS/OCCT/tree/d2abb6d844231cb8f29be6894440874a4700e4a5
+The wrapper's gitlink references the exact kernel commit above. Sources include the upstream CMake and build scripts. Clone both pinned commits, placing the kernel checkout in the wrapper's occt subdirectory. Use Emscripten 3.1.69 and CMake/Ninja:
+  emcmake cmake -B build-linux -G Ninja -DEMSCRIPTEN=1 -DCMAKE_BUILD_TYPE=Release .
+  cmake --build build-linux --parallel 4
+This Linux recipe successfully rebuilt the engine and the unchanged MeshCAD adapter read two STEP fixtures with the replacement (GitHub Actions run 47291255162). The original Windows release and rebuilt Linux output need not be bit-identical. The original distribution was verified against the upstream Git blobs; only JS line endings differ.
+To test your compatible modified engine, clone MeshCAD, run npm ci --ignore-scripts and npm run build, then replace dist/vendor/occt/occt-import-js.js and dist/vendor/occt/occt-import-js.wasm together. Serve the resulting local static files. The application uses the separate classic worker src/cad-worker.js; there is no paid service or remote file conversion. MeshCAD does not impose restrictions on exercising LGPL modification/debugging rights in the LGPL components.
+Executable test and exact source build steps:
+https://github.com/garrison2025/MeshCAD/blob/b0db2f4b00f84457da258a04d00f1b875e2db737/.github/workflows/occt-source-rebuild.yml
+https://github.com/garrison2025/MeshCAD/actions/runs/47291255162
+
+This is an engineering-preview source and replacement notice. Complete distribution/legal and native dependency review remains a separate production gate. This notice is not a claim of legal clearance.

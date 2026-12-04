@@ -1,0 +1,18 @@
+{
+  "wrapperCommit": "c2148e54b456b571238d35cac037d304053d64b2",
+  "kernelCommit": "d2abb6d844231cb8f29be6894440874a4700e4a5",
+  "kernelVersion": "7.6.1",
+  "compiler": "Emscripten 3.1.69",
+  "originalEvidence": 47289558838,
+  "replacementEvidence": 47291254995,
+  "rebuildEvidence": 47291255162,
+  "rebuildPlatform": "Ubuntu 24.04",
+  "rebuildSHA256": {
+    "occt-import-js.js": "8b090be386bc8ffba32222aa19f38742ae8ed35707819beb7f8ab4938a28c97a",
+    "occt-import-js.wasm": "e42f4d05f04cf7665a5fbd8861decbf209b44d2facc52b500d1fec45e4472d26"
+  },
+  "sourceRebuildVerified": true,
+  "replacementVerified": true,
+  "bitIdenticalRebuild": false,
+  "distributionApproved": false
+}

@@ -8,12 +8,12 @@
     {
       "id": "scad-distribution",
       "status": "blocked",
-      "reason": "Exact corresponding GPL source and native dependency review not complete"
+      "reason": "Exact OpenSCAD source commit identified; linked dependencies/build recipe not completely matched; GPL distribution not approved"
     },
     {
       "id": "occt-distribution",
       "status": "blocked",
-      "reason": "LGPL corresponding source and rebuild/replacement acceptance incomplete"
+      "reason": "Exact source rebuild and replacement passed; source/exception notices prepared; final distribution and native transitive license review pending"
     },
     {
       "id": "geometry-coverage",
@@ -23,12 +23,12 @@
     {
       "id": "keyword-ownership",
       "status": "blocked",
-      "reason": "547 private assignment rows and original metrics not available for reconciliation"
+      "reason": "Local private evidence validator tested; original 547 assignment rows and source evidence unavailable"
     },
     {
       "id": "device-acceptance",
       "status": "blocked",
-      "reason": "Physical device and cross-browser qualification incomplete"
+      "reason": "Chromium, WebKit and Firefox processing passed; Firefox headless WebGL unavailable; physical device qualification incomplete"
     },
     {
       "id": "domain",
@@ -43,7 +43,7 @@
     {
       "id": "search",
       "status": "blocked",
-      "reason": "Production canonical, sitemap, crawler and index approval not established"
+      "reason": "60 provisional canonical/sitemap entries tested in reserved-host fixture; actual SERP, verified hostname and index acceptance pending"
     },
     {
       "id": "cloudflare-rollback",
