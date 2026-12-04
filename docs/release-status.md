@@ -66,3 +66,6 @@ Bounded floating-point triangle contacts (coplanar area overlap, noncoplanar int
 
 ## Route fixture acceptance gate
 All 61 public preview routes must accept a real local format-specific fixture (rather than only a shared synthetic mesh button), exercise fixed converter outputs with local readback, and pass a 390px overflow check. Independent OCCT creates an IGES box; existing native STEP, DXF and FBX readers remain separate. The JSON artifact records actual per-route results. This does not substitute for exhaustive real-world samples, browser/device coverage or production index approval.
+
+## Pending acceptance: report, archive and independent STEP input
+The contact report now records bounded scan results and invalidates them whenever the geometry report is refreshed. Archive parsing validates central/local metadata, actual streamed decompression, CRC and safe member names. Tests include dishonest expansion sizes and unsafe paths. Native OCCT writes curved-cylinder and separated-solid STEP fixtures for browser import checks. These are candidate changes; only CI results for the exact commit establish passing acceptance. No production release or license closure is implied.

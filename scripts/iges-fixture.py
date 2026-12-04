@@ -8,3 +8,22 @@ writer=IGESControl_Writer("MM",1)
 assert writer.AddShape(BRepPrimAPI_MakeBox(20.0,20.0,20.0).Shape())
 writer.ComputeModel()
 assert writer.Write(str(p/"cube.igs"))
+
+# Separate native STEP fixtures: curved cylinder and spatially separated solids.
+from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder
+from OCP.STEPControl import STEPControl_Writer, STEPControl_AsIs
+from OCP.gp import gp_Pnt
+from OCP.BRep import BRep_Builder
+from OCP.TopoDS import TopoDS_Compound
+def write_step(name,shape):
+    writer=STEPControl_Writer()
+    assert writer.Transfer(shape,STEPControl_AsIs)==IFSelect_RetDone
+    assert writer.Write(str(p/name))==IFSelect_RetDone
+from OCP.IFSelect import IFSelect_RetDone
+write_step("native-cylinder.step",BRepPrimAPI_MakeCylinder(10.0,30.0).Shape())
+builder=BRep_Builder()
+compound=TopoDS_Compound()
+builder.MakeCompound(compound)
+builder.Add(compound,BRepPrimAPI_MakeBox(20.0,20.0,20.0).Shape())
+builder.Add(compound,BRepPrimAPI_MakeBox(gp_Pnt(40.0,0.0,0.0),10.0,12.0,8.0).Shape())
+write_step("native-two-parts.step",compound)
