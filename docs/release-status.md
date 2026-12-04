@@ -39,3 +39,6 @@ Original faceted, optimized connected coplanar patches (outer and hole boundary 
 
 ## SEO/GEO preview audit
 Public editorial copy uses verified-scope, route-specific explanations and the two FAQ questions from each V2.2 route record. WebApplication JSON-LD contains no ratings or fabricated domain. Static CI checks unique titles/H1/descriptions, FAQs, active route links, aliases, noindex and no sitemap/canonical in preview. Full 547 private keyword ownership/slot audit, actual US SERP intent, complete independent samples, production domain/canonical/sitemap, crawlers, indexing, CMP and ad isolation remain gates. Private Semrush metrics are not published.
+
+## Drawing conversion qualification
+Dedicated DXF-to-STL closed XY profile extrusion (nested holes, explicit units), SVG-to-DXF sampled paths, PNG/JPG thresholded raster contours with island filtering. Actual DXF/STL downloads and internal readback. Binary DXF, bulges, ambiguous contours, exact curves, original CAD recovery and independent application acceptance remain outside tested scope.
