@@ -13,3 +13,6 @@ Shapr3D adaptive selection/tool layout and modeling space (https://support.shapr
 
 ## Release gates
 All 44 primary product goals and chosen specialist routes need real formats, precise loss warnings, independent read-back, mobile and browser testing, accessibility, license compliance (including OCCT corresponding source/relinking), safety and no file exfiltration. Production indexing requires a verified domain, canonical/sitemap, genuine content, correct contacts, and functional acceptance. Ads require separate isolation and consent review. Monthly CI checks only; no untested automatic release. Research status remains PENDING_NEW_ENTRANT_VALIDATION.
+
+## Studio UI redesign (2026-12-04)
+Task-specific conversion-first and viewport-first layouts; compact searchable tool library, real input/output format state, collapsed advanced settings, in-memory handoff, original animated CAD blueprint empty state, responsive drawer and light/dark themes. Design references: Shapr3D contextual tools (October 2026 update), Convert3D quickstart and PrintNexus tool catalog. Existing 43 preview routes and 64-candidate registry are unchanged. No new runtime dependencies or advertising; preview remains noindex.
