@@ -26,7 +26,20 @@ jobs:
           tar -tjf pcre2-10.46.tar.bz2 > pcre2-members.txt
           grep -E '/(LICENCE|COPYING)$' pcre2-members.txt
           unzip -t pcre2_10.46-1_patch.zip
-          tar -xOf pcre2-10.46.tar.bz2 pcre2-10.46/LICENCE > pcre2-LICENCE.txt
+          # Use the real archive member names, including any leading ./ prefix.
+          python3 - <<'PY'
+          import pathlib,tarfile,zipfile
+          with tarfile.open('pcre2-10.46.tar.bz2','r:bz2') as t:
+              members=[m for m in t if m.isfile() and pathlib.PurePosixPath(m.name).name in ('LICENCE','COPYING','LICENSE','LICENSE.txt')]
+              assert members
+              for i,m in enumerate(members):
+                  data=t.extractfile(m).read()
+                  pathlib.Path('pcre2-notice-'+str(i)+'-'+pathlib.PurePosixPath(m.name).name+'.txt').write_bytes(data)
+                  print('EXACT_PCRE2_NOTICE',m.name,len(data))
+          with zipfile.ZipFile('pcre2_10.46-1_patch.zip') as z:
+              name=next(n for n in z.namelist() if n.endswith('/LICENSE.build'))
+              pathlib.Path('pcre2-meson-LICENSE.build.txt').write_bytes(z.read(name))
+          PY
       - name: Preserve actual SDK and OpenSCAD audit evidence
         run: |
           set -euo pipefail
