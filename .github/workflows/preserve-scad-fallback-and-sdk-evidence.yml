@@ -1,0 +1,95 @@
+name: Preserve verified PCRE2 fallback source and exact SDK notice evidence
+on:
+  push:
+    branches: [audit/preserve-scad-fallback-and-sdk-evidence]
+    paths: [.github/workflows/preserve-scad-fallback-and-sdk-evidence.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: garrison2025/MeshCAD
+    steps:
+      - name: Verify missing GLib fallback archive and exact Meson patch
+        run: |
+          set -euo pipefail
+          mkdir -p supplement
+          cd supplement
+          curl -fLsS --retry 2 https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.46/pcre2-10.46.tar.bz2 -o pcre2-10.46.tar.bz2
+          curl -fLsS --retry 2 https://wrapdb.mesonbuild.com/v2/pcre2_10.46-1/get_patch -o pcre2_10.46-1_patch.zip
+          printf '%s\n' '15fbc5aba6beee0b17aecb04602ae39432393aba1ebd8e39b7cabf7db883299f  pcre2-10.46.tar.bz2' '761d16c89b9c13812842916b7ee970650ee7c1810f83bc567351faf7365b66be  pcre2_10.46-1_patch.zip' > pcre2-SHA256SUMS
+          sha256sum --check pcre2-SHA256SUMS
+          tar -tjf pcre2-10.46.tar.bz2 > pcre2-members.txt
+          grep -E '/(LICENCE|COPYING)$' pcre2-members.txt
+          unzip -t pcre2_10.46-1_patch.zip
+          tar -xOf pcre2-10.46.tar.bz2 pcre2-10.46/LICENCE > pcre2-LICENCE.txt
+      - name: Preserve actual SDK and OpenSCAD audit evidence
+        run: |
+          set -euo pipefail
+          gh api repos/$GH_REPO/actions/artifacts/15900797997 > supplement/sdk-artifact.json
+          jq -e '.workflow_run.head_sha == "c9661b5363ea20f511d184d996d3dea6444af577" and .digest == "sha256:a968129bde193df2e48d0ee476d5d04ed535b168ac87c3f80440b417c689a943" and .expired == false' supplement/sdk-artifact.json
+          gh api repos/$GH_REPO/actions/artifacts/15900797997/zip > supplement/sdk-runtime-evidence.zip
+          gh api repos/$GH_REPO/actions/artifacts/15902355446 > supplement/scad-crosswalk-artifact.json
+          jq -e '.workflow_run.head_sha == "dfbbea7113a236b15393e6b4a6b885c96af5709e" and .digest == "sha256:d42f06f290ea74c3667196364e44f91381daf4feb7105786985c89a88e821856" and .expired == false' supplement/scad-crosswalk-artifact.json
+          gh api repos/$GH_REPO/actions/artifacts/15902355446/zip > supplement/scad-link-source-crosswalk.zip
+          cd supplement
+          printf '%s\n' 'a968129bde193df2e48d0ee476d5d04ed535b168ac87c3f80440b417c689a943  sdk-runtime-evidence.zip' 'd42f06f290ea74c3667196364e44f91381daf4feb7105786985c89a88e821856  scad-link-source-crosswalk.zip' | sha256sum --check
+          unzip -p sdk-runtime-evidence.zip runtime-source-evidence.json > sdk-runtime-source-evidence.json
+          unzip -p scad-link-source-crosswalk.zip scad-link-source-crosswalk.json > scad-link-source-crosswalk.json
+          python3 - <<'PY'
+          import json,pathlib
+          d=json.load(open('scad-link-source-crosswalk.json'))
+          r=next(x for x in d['linkedStaticArchiveInputs'] if x['linkInput']=='libdouble-conversion.a')
+          assert 'libs/doubleconversion' in d['roots'] and d['roots']['libs/doubleconversion']['files']==70
+          r['candidateSourceRoots']=['libs/doubleconversion']
+          r['noticeCandidates']=len(d['roots']['libs/doubleconversion']['notices'])
+          assert r['noticeCandidates']==2
+          assert all(x['candidateSourceRoots'] for x in d['linkedStaticArchiveInputs'])
+          d['pcre2Supplement']={'version':'10.46','sourceSha256':'15fbc5aba6beee0b17aecb04602ae39432393aba1ebd8e39b7cabf7db883299f','patchSha256':'761d16c89b9c13812842916b7ee970650ee7c1810f83bc567351faf7365b66be','verifiedArchiveAndPatch':True,'actualLinkedMembershipVerified':False}
+          d['distributionApproved']=False
+          pathlib.Path('scad-link-source-crosswalk-corrected.json').write_text(json.dumps(d,indent=2))
+          print('ALL_18_LINK_ARCHIVE_SOURCE_CANDIDATES_MAPPED')
+          PY
+      - name: Collect notices from actual compiler-reported LLVM revision
+        run: |
+          set -euo pipefail
+          cd supplement
+          rev=50866e84d1da8462aeb96607bf6d9e5bbd5869c5
+          for name in LICENSE.TXT compiler-rt/LICENSE.TXT libcxx/LICENSE.TXT libcxxabi/LICENSE.TXT; do
+            dest="llvm-${name//\//-}"
+            curl -fLsS --retry 2 "https://raw.githubusercontent.com/llvm/llvm-project/$rev/$name" -o "$dest"
+            grep -F 'Apache License' "$dest" > /dev/null
+          done
+          sha256sum llvm-* > llvm-notice-SHA256SUMS
+          printf '%s\n' 'LLVM actual compiler-reported revision 50866e84d1da8462aeb96607bf6d9e5bbd5869c5; SDK DEPS nominal LLVM revision 16c8056ca9d3c28ca5e409162a0c82d5726ea655. Candidate notices only; actual final linked runtime objects and complete licensing remain unverified.' > SDK-REVIEW-SCOPE.txt
+      - name: Preserve supplemental source and evidence without publishing engines
+        run: |
+          set -euo pipefail
+          tag=engine-source-audit-2026-12-05
+          gh api repos/$GH_REPO/releases/469837119 > draft.json
+          jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"' draft.json
+          (cd supplement && sha256sum * > supplement-SHA256SUMS && sha256sum --check supplement-SHA256SUMS)
+          gh release upload "$tag" supplement/*
+          gh release view "$tag" --json isDraft,assets,url > supplement-receipt.json
+          jq -e '.isDraft == true' supplement-receipt.json
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          assets={a['name']:a for a in json.load(open('supplement-receipt.json'))['assets']}
+          for p in pathlib.Path('supplement').iterdir():
+              assert p.name in assets and assets[p.name]['size']==p.stat().st_size,p.name
+              print('PRESERVED_SUPPLEMENT',p.name,p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: source-supplement-verification
+          path: |
+            supplement-receipt.json
+            supplement/supplement-SHA256SUMS
+            supplement/scad-link-source-crosswalk-corrected.json
+            supplement/llvm-notice-SHA256SUMS
+          retention-days: 7
