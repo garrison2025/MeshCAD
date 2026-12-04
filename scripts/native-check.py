@@ -28,7 +28,7 @@ for row in rows:
     assert not shape.IsNull(),row["file"]
     assert BRepCheck_Analyzer(shape,True).IsValid(),row["file"]+" invalid B-rep"
     solids,shells,faces=(count(shape,k) for k in (TopAbs_SOLID,TopAbs_SHELL,TopAbs_FACE))
-    assert solids==1 and shells==1 and faces==row["faces"],(row["file"],solids,shells,faces)
+    assert solids==row.get("solids",1) and shells==solids and faces==row["faces"],(row["file"],solids,shells,faces)
     props=GProp_GProps()
     BRepGProp.VolumeProperties_s(shape,props)
     volume=props.Mass()
