@@ -5,7 +5,7 @@ on:
     branches: [meshcad-release-integrity]
     paths: ['.github/workflows/scad-source-rebuild.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   source-build:
     runs-on: ubuntu-24.04
@@ -60,12 +60,34 @@ jobs:
           docker cp meshcad-scad-audit:/home/build/openscad.js "$GITHUB_WORKSPACE/test-artifacts/scad-rebuild/engine/openscad.js"
           docker cp meshcad-scad-audit:/home/build/openscad.wasm "$GITHUB_WORKSPACE/test-artifacts/scad-rebuild/engine/openscad.wasm"
           docker rm meshcad-scad-audit
+          docker build --progress plain libs -f Dockerfile.base --target glib -t meshcad-scad-glib:audit --build-arg EMSCRIPTEN_SDK_TAG="$sdk" --build-arg CMAKE_BUILD_TYPE=Release --build-arg MESON_BUILD_TYPE=release --build-arg EMSCRIPTEN_FLAGS="-fexceptions -O3"
+          docker create --name meshcad-scad-glib-audit meshcad-scad-glib:audit
+          mkdir -p "$GITHUB_WORKSPACE/test-artifacts/scad-rebuild/extra-sources"
+          docker cp meshcad-scad-glib-audit:/home/ubuntu/subprojects "$GITHUB_WORKSPACE/test-artifacts/scad-rebuild/extra-sources/glib-subprojects"
+          docker rm meshcad-scad-glib-audit
+          cp "$GITHUB_WORKSPACE/.github/workflows/scad-source-rebuild.yml" MeshCAD-build-recipe.yml
+          tar --exclude=.git -czf "$GITHUB_WORKSPACE/test-artifacts/scad-rebuild/recipe-and-native-sources.tar.gz" -C "$RUNNER_TEMP/openscad-wasm" Makefile Dockerfile Dockerfile.base emscripten-crossfile.meson patches libs MeshCAD-build-recipe.yml
           cd "$GITHUB_WORKSPACE"
+          tar --exclude=.git -czf test-artifacts/scad-rebuild/glib-fallback-sources.tar.gz -C test-artifacts/scad-rebuild/extra-sources glib-subprojects
+          rm -rf test-artifacts/scad-rebuild/extra-sources
           sha256sum test-artifacts/scad-rebuild/engine/* > test-artifacts/scad-rebuild/engine-sha256.txt
       - run: npx playwright install --with-deps chromium
       - run: node scripts/scad-candidate.mjs test-artifacts/scad-rebuild/engine
       - run: node scripts/scad-ui-build.mjs test-artifacts/scad-rebuild/engine
       - run: node scripts/scad-ui-test.mjs test-artifacts/scad-rebuild/engine
+      - name: Preserve validated engine and native source archives as a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          cd test-artifacts/scad-rebuild
+          mkdir -p paired-assets
+          cp engine/openscad.js engine/openscad.wasm ./*.txt ./*.json ./*.tar.gz paired-assets/
+          cp ../scad/candidate-results.json paired-assets/
+          cd paired-assets
+          sha256sum * > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          gh release create "openscad-source-audit-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "OpenSCAD paired source and binary — audit draft" --notes "Source-built candidate with actual SCAD compile and workbench readback; native recipe sources and GLib fallback source tree included. Remaining toolchain/runtime dependency and license review, font setup and public corresponding-source availability must pass before publication. Not a production engine replacement." ./*
       - uses: actions/upload-artifact@v4
         if: always()
         with:

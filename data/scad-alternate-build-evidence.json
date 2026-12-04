@@ -1,0 +1,17 @@
+{
+  "sourceCommit": "04834adb1ba3c9a6e4160747c91cbadbce9c37b3",
+  "recipeCommit": "dc2ff913b4193b1ebfef863da3f7e84f8fbc1e11",
+  "sdkDigest": "sha256:76a44fff907397784decc435115d07fcb9587a4f1504977f39f3745e538e3a1e",
+  "version": "2026.12.04",
+  "emscripten": "6.0.5",
+  "nativeBuildEvidence": 47315870478,
+  "metadataArtifact": 15832726840,
+  "actualCompilePassed": true,
+  "threeWorkbenchesPassed": true,
+  "distributionApproved": false,
+  "limitations": [
+    "Prior successful build retained only metadata, not engine binaries and corresponding source.",
+    "Fontconfig default config missing during diagnostic probe; text rendering not qualified.",
+    "Paired source/binary draft workflow must succeed; remaining transitive license review and permanent public source availability must be verified."
+  ]
+}

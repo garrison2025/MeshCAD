@@ -8,7 +8,7 @@
     {
       "id": "scad-distribution",
       "status": "blocked",
-      "reason": "Main source commit and six gitlinks pinned; historical recipes do not establish exact external native dependencies or complete corresponding source"
+      "reason": "Alternate fixed recipe source build 47315870478 passed real compilation and three workbenches; durable paired archive workflow, complete runtime/transitive source and GPL review, font qualification and public source distribution pending"
     },
     {
       "id": "occt-distribution",
@@ -18,7 +18,7 @@
     {
       "id": "geometry-coverage",
       "status": "blocked",
-      "reason": "Overlapping shells and a single self-intersecting closed folded shell pass bounded approximate reconstruction; broader geometry and independent accuracy acceptance pending"
+      "reason": "70 unit tests and 16 independent native BRepCheck cases passed, including planar and faceted spherical remesh. Unrestricted curved isotropic remeshing and broad real-world geometry accuracy not certified"
     },
     {
       "id": "keyword-ownership",
@@ -28,7 +28,7 @@
     {
       "id": "device-acceptance",
       "status": "blocked",
-      "reason": "Chromium, WebKit and Firefox processing passed; Firefox headless WebGL unavailable; physical device qualification incomplete"
+      "reason": "Chromium, Firefox and WebKit automated qualification passed including isolated GLB/3MF; Windows/macOS and touch-emulated qualification initiated; no physical device evidence."
     },
     {
       "id": "domain",
