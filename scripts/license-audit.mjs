@@ -6,7 +6,7 @@ const declared={
  "occt-import-js":{license:"LGPL-2.1",source:"https://github.com/kovacsv/occt-import-js/tree/0.0.23",paths:["vendor/occt"],status:"BLOCKED: exact corresponding source, OCCT submodule, exception and replacement/rebuild acceptance not verified"},
  meshoptimizer:{license:"MIT",source:"https://github.com/zeux/meshoptimizer",paths:["vendor/meshopt-simplifier.mjs"],status:"notice inventory"},
  "manifold-3d":{license:"Apache-2.0",source:"https://github.com/elalish/manifold",paths:["vendor/manifold"],status:"notice inventory; linked WASM dependencies require review"},
- rhino3dm:{license:"MIT",source:"https://github.com/mcneel/rhino3dm",paths:["vendor/rhino"],status:"notice inventory; linked OpenNURBS and other WASM dependencies require review"}
+ rhino3dm:{license:"MIT",source:"https://github.com/mcneel/rhino3dm/tree/1e0c80e6b9cf7ff3c1579d287e178b21634a2a6d",paths:["vendor/rhino"],status:"notice inventory; linked OpenNURBS and other WASM dependencies require review"}
 };
 const lock=JSON.parse(await readFile("package-lock.json","utf8")),pkg=JSON.parse(await readFile("package.json","utf8"));
 const paths=await readdir("dist/licenses");const walk=async p=>{if(!(await stat(p)).isDirectory())return [p];return (await Promise.all((await readdir(p)).sort().map(x=>walk(join(p,x))))).flat()};
