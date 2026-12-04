@@ -27,7 +27,7 @@ jobs:
           tar -xJf sdk.tar.xz -C sdk --strip-components=1
           find sdk -maxdepth 3 -name emcc -print
           test -x sdk/emscripten/emcc
-          EM_CONFIG="$PWD/sdk-out/em-config" python3 -c 'import pathlib; p=pathlib.Path("sdk").resolve(); pathlib.Path("sdk-out/em-config").write_text("LLVM_ROOT = "+repr(str(p/"bin"))+"\\nBINARYEN_ROOT = "+repr(str(p))+"\\nNODE_JS = "+repr("/usr/bin/node")+"\\n")'
+          printf "LLVM_ROOT = '%s/bin'\nBINARYEN_ROOT = '%s'\nNODE_JS = '/usr/bin/node'\n" "$PWD/sdk" "$PWD/sdk" > sdk-out/em-config
           EM_CONFIG="$PWD/sdk-out/em-config" sdk/emscripten/emcc --version > sdk-out/emcc-version.txt
           grep -F "$EM_COMMIT" sdk-out/emcc-version.txt
           sdk/bin/clang --version > sdk-out/clang-version.txt
