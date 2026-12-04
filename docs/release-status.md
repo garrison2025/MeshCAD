@@ -33,3 +33,6 @@ Simple planar 3–128 edge loops only; topology check rejects invalid fills, doe
 
 ## 3MF display color scope
 Uniform per-face base-material/colorgroup display colors, viewer color attribute and optional export of preserved supported colors or palette by exact edge-connected component. Core base material display colors are not physical materials or slicer configuration; mixed vertex colors, textures, proprietary assignments, edit-time preservation and independent slicer validation remain open. Mirrored component winding corrected.
+
+## STEP conversion modes candidate
+Original faceted, optimized connected coplanar patches (outer and hole boundary loops), lightweight meshoptimizer preparation, explicit cleanup/winding repair. Local OCCT tessellation readback checks dimensions and relative volume against prepared geometry before file delivery. Single closed shell only; no formal CAD solid validity, curved surface recovery, global Hausdorff error, complex assemblies, or nested shell acceptance.
