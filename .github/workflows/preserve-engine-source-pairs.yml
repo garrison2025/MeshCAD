@@ -1,0 +1,71 @@
+name: Preserve verified engine source pairs in unpublished audit release
+on:
+  push:
+    branches: [audit/preserve-engine-source-pairs]
+    paths: [.github/workflows/preserve-engine-source-pairs.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: engine-source-audit-2026-12-05
+      GH_REPO: garrison2025/MeshCAD
+    steps:
+      - name: Download and verify exact previously reviewed source and binary pairs
+        run: |
+          set -euo pipefail
+          mkdir -p pairs/occt pairs/scad
+          gh api repos/$GH_REPO/actions/artifacts/15895523416 > pairs/occt-artifact.json
+          jq -e '.workflow_run.head_sha == "5b1f07b094a92ac2df8b7d247e6c0a67b6d326c9" and .digest == "sha256:148c6ed1f88359f438b525be03aa8d53206cc1562b097ebdc3d6ae21f5671a8c" and .expired == false' pairs/occt-artifact.json
+          gh api repos/$GH_REPO/actions/artifacts/15895523416/zip > pairs/occt-paired-audit.zip
+          gh api repos/$GH_REPO/actions/artifacts/15838715690 > pairs/scad-artifact.json
+          jq -e '.workflow_run.head_sha == "1331eaa321f578d9298f8a008204701b7495f68f" and .digest == "sha256:db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea" and .expired == false' pairs/scad-artifact.json
+          gh api repos/$GH_REPO/actions/artifacts/15838715690/zip > pairs/openscad-paired-audit.zip
+          cd pairs
+          printf '%s\n' '148c6ed1f88359f438b525be03aa8d53206cc1562b097ebdc3d6ae21f5671a8c  occt-paired-audit.zip' 'db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea  openscad-paired-audit.zip' > SHA256SUMS
+          sha256sum --check SHA256SUMS
+          unzip -q occt-paired-audit.zip -d occt
+          unzip -q openscad-paired-audit.zip -d scad
+          (cd occt && sha256sum --check SHA256SUMS)
+          (cd scad && sha256sum --check SHA256SUMS)
+      - name: Preserve exact archives in a draft only
+        run: |
+          set -euo pipefail
+          # Never modify or publish an existing release, and never serve these binaries.
+          if gh release view "$TAG" --repo "$GH_REPO" > /dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite it"; exit 1
+          fi
+          cat > notes.md <<'EOF'
+          UNPUBLISHED ENGINEERING AUDIT — NOT APPROVED FOR DISTRIBUTION
+          
+          Preserves the exact OCCT and alternate OpenSCAD paired source/binary archives reviewed in Actions, with original archive metadata and SHA-256. The alternate OpenSCAD source and OCCT rebuilt binaries are not assumed identical to historical npm/vendor distributions. This draft must remain unpublished pending final corresponding-source, transitive runtime license, notice, relinking and font packaging review. No production switch or source distribution approval is implied.
+          
+          OCCT: run 47429863200, artifact 15895523416. Link input coverage audit 47444469235.
+          OpenSCAD: run 47325653251, artifact 15838715690. Exact archive inventory audit 47445975686.
+          EOF
+          gh release create "$TAG" --repo "$GH_REPO" --target 074a6595d5af21eeeece4ee3d7e343f67db808a8 --draft --title "ENGINE AUDIT ONLY — paired source archives (do not publish)" --notes-file notes.md
+          gh release upload "$TAG" --repo "$GH_REPO" pairs/occt-paired-audit.zip pairs/openscad-paired-audit.zip pairs/occt-artifact.json pairs/scad-artifact.json pairs/SHA256SUMS
+          gh release view "$TAG" --repo "$GH_REPO" --json isDraft,assets,url,tagName > draft-evidence.json
+          jq -e '.isDraft == true and (.assets | length) == 5' draft-evidence.json
+          python3 - <<'PY'
+          import json,pathlib
+          d=json.load(open('draft-evidence.json'))
+          for a in d['assets']:
+              p=pathlib.Path('pairs')/a['name']
+              assert p.stat().st_size==a['size'],a['name']
+          print('DRAFT_ONLY_PRESERVED',d['url'],[(x['name'],x['size']) for x in d['assets']])
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: draft-preservation-receipt
+          path: |
+            draft-evidence.json
+            pairs/occt-artifact.json
+            pairs/scad-artifact.json
+            pairs/SHA256SUMS
+          retention-days: 7
