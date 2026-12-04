@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const sha=(buffer)=>createHash('sha256').update(buffer).digest('hex');
+export function previewOrigin(s){
+ const u=new URL(s);
+ assert.ok(u.protocol==='https:'&&!u.username&&!u.password&&u.pathname==='/'&&!u.search&&!u.hash,'Supply the approved HTTPS preview origin only');
+ return u.origin;
+}
+
+export function hostedPath(file){
+ const parts=file.split('/');
+ assert.ok(parts.every(x=>/^[A-Za-z0-9_.-]+$/.test(x)&&x!=='.'&&x!=='..'),'Unexpected build path');
+ return parts.at(-1)==='index.html'?'/'+parts.slice(0,-1).map(encodeURIComponent).join('/')+(parts.length>1?'/':''):'/'+parts.map(encodeURIComponent).join('/');
+}
+
+async function responseDigest(response,length){
+ const h=createHash('sha256'),reader=response.body?.getReader();
+ assert.ok(reader,'Deployment response has no body');
+ let n=0;
+ try{
+  while(true){const {value,done}=await reader.read();if(done)break;n+=value.length;if(n>length)throw Error('Response exceeds expected size');h.update(value);}
+ }finally{await reader.cancel();}
+ assert.equal(n,length,'Deployment response has different length');
+ return h.digest('hex');
+}
+
+export async function checkHostedFile(origin,file,bytes,request=fetch){
+ const path=hostedPath(file),url=new URL(path,origin),isPage=file.endsWith('index.html');
+ const r=await request(url,{redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'cache-control':'no-cache'}});
+ try{
+  assert.equal(r.status,200,path+' must return HTTP 200 without redirect');
+  if(isPage){
+   assert.match(r.headers.get('content-type')||'',/^text\/html\b/i,path+' must be HTML');
+   assert.match(r.headers.get('x-robots-tag')||'',/\bnoindex\b/i,path+' must be noindex');
+   assert.match(r.headers.get('content-security-policy')||'',/\bframe-ancestors\s+'none'/i,path+' must prevent framing');
+  }
+  if(file.endsWith('.wasm'))assert.match(r.headers.get('content-type')||'',/^application\/wasm\b/i,path+' must use WASM MIME type');
+  assert.equal(await responseDigest(r,bytes.length),sha(bytes),path+' differs from tested static build');
+ }finally{if(r.body&&!r.body.locked)await r.body.cancel();}
+ return path;
+}
+
+async function list(root,prefix=''){
+ const result=[];
+ for(const e of await readdir(join(root,prefix),{withFileTypes:true})){
+  const relative=prefix?prefix+'/'+e.name:e.name;
+  if(e.isDirectory())result.push(...await list(root,relative));
+  else if(e.isFile()&&!['_headers','_redirects','404.html'].includes(relative))result.push(relative);
+  else if(e.isSymbolicLink())throw Error('Symbolic link in build: '+relative);
+ }
+ return result.sort();
+}
+
+export async function auditHostedPreview(origin,root='dist'){
+ origin=previewOrigin(origin);
+ const entries=await list(root);
+ for(const required of ['index.html','robots.txt','stl-viewer/index.html','samples/original.stl','samples/original.step','samples/original.glb'])assert.ok(entries.includes(required),'Missing local preview fixture: '+required);
+ for(const file of entries)await checkHostedFile(origin,file,await readFile(join(root,file)));
+ const options={redirect:'manual',signal:AbortSignal.timeout(15000)};
+ const missing=await fetch(new URL('/__meshcad_hosted_preview_missing__/',origin),options);
+ try{assert.equal(missing.status,404,'Missing preview path must return a real 404');}finally{await missing.body?.cancel();}
+ const alias=await fetch(new URL('/stp-viewer/',origin),{...options,signal:AbortSignal.timeout(15000)});
+ try{
+  assert.ok([301,308].includes(alias.status),'STEP alias must return a permanent redirect');
+  const location=alias.headers.get('location');
+  assert.ok(location,'STEP alias must include Location');
+  assert.equal(new URL(location,origin).href,new URL('/step-viewer/',origin).href);
+ }finally{await alias.body?.cancel();}
+ return {state:'PASS_HTTP_PARITY',origin,checkedFiles:entries.length,notCovered:['physical devices','hosted rollback','advertising','indexing']};
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const [origin,root='dist']=process.argv.slice(2);
+ assert.ok(origin,'Usage: node scripts/verify-hosted-preview.mjs https://approved-preview-host.example [dist]');
+ console.log(JSON.stringify(await auditHostedPreview(origin,root),null,2));
+}
