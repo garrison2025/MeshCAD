@@ -8,3 +8,7 @@ export function prepareRaster(source,{resolution=90,gamma=1,smoothing=0,crop=0,i
  let out=data;for(let pass=0;pass<smoothing;pass++)out=out.map((v,i)=>{const x=i%nw,y=Math.floor(i/nw);let sum=0,count=0;for(let j=Math.max(0,y-1);j<=Math.min(nh-1,y+1);j++)for(let k=Math.max(0,x-1);k<=Math.min(nw-1,x+1);k++){sum+=out[j*nw+k];count++}return Math.round(sum/count)});
  return {gray:out,w:nw,h:nh};
 }
+
+// RGB comparison uses the retained, white-composited raster, never an external image service.
+export function rasterColorKey(source,hex,tolerance){const {gray,w,h,rgb}=source;if(!/^#[0-9a-f]{6}$/i.test(hex)||!Number.isFinite(tolerance)||tolerance<0||tolerance>255||!Number.isInteger(w)||!Number.isInteger(h)||w<2||h<2||w*h>14400||gray.length!==w*h||gray.some(v=>!Number.isFinite(v)||v<0||v>255)||rgb&&(rgb.length!==w*h*3||rgb.some(v=>!Number.isFinite(v)||v<0||v>255)))throw Error("Invalid local color key");const bg=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));return {w,h,gray:gray.map((v,i)=>Math.max(...bg.map((c,j)=>Math.abs(c-(rgb?rgb[i*3+j]:v))))<=tolerance?255:0)}}
+export function rasterCornerColor(source){const {gray,rgb}=source;const v=rgb?rgb.slice(0,3):[gray[0],gray[0],gray[0]];return "#"+Array.from(v,n=>Math.round(n).toString(16).padStart(2,"0")).join("")}
