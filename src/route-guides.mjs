@@ -245,7 +245,7 @@ export const routeGuides={
     ],
     [
       "Tessellation tolerance",
-      "Chord and angular tolerances affect triangle density and curved-surface approximation. A tighter setting can create more triangles and require more memory."
+      "Adjustable chord and angular tolerances affect triangle density and curved-surface approximation. A tighter setting can create more triangles and require more memory."
     ],
     [
       "STL encoding and error limits",
@@ -347,7 +347,7 @@ export const routeGuides={
     ],
     [
       "Solid validity and geometry deviation",
-      "Closed, eligible meshes can become faceted STEP solids; supported open shells are not solids. Independent CAD tests cover selected fixtures, not every arbitrary input."
+      "Closed eligible single-shell meshes can become faceted STEP solids; open shells, unexpected triangle contacts and incomplete bounded inspections are rejected. Independent CAD tests cover selected fixtures, not every arbitrary input."
     ]
   ],
   "/stl-viewer/": [
