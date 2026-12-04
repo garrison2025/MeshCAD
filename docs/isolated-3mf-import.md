@@ -1,0 +1,2 @@
+# Isolated 3MF import
+Bounded ZIP decompression, restricted XML 1.0 element/attribute parsing and transformed component expansion run in the cancellable import worker. Strict limits apply to XML nodes/depth, archive bytes, object IDs and instance visits; DTD/custom entities/processing instructions rejected. Core model namespace checked. Existing material subset and transforms retained. This intentionally supports a restricted 3MF XML subset, not arbitrary XML or every 3MF extension. DAE and SVG still use native DOM-based adapters.
