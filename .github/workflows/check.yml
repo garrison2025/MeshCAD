@@ -19,6 +19,11 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       - run: npm run build
+      - name: Verify original sample reproducibility across time zones
+        run: |
+          sha256sum dist/samples/manifest.json > /tmp/meshcad-sample.sha256
+          TZ=Pacific/Honolulu node scripts/original-samples.mjs
+          sha256sum --check /tmp/meshcad-sample.sha256
       - run: npm run test:seo
       - run: node scripts/plan-registry-check.mjs
       - run: node scripts/seo-candidate.mjs

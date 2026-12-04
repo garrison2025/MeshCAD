@@ -49,3 +49,11 @@ test('hosted restricted workers must have same-origin network and no nested work
  await assert.rejects(()=>probe(locked.replace("worker-src 'none'","worker-src 'self'")),/worker-src/);
  await assert.rejects(()=>probe(locked+"; connect-src 'self'"),/exactly once/);
 });
+
+test('standalone HTML accepts exactly one same-origin extensionless redirect and checks content',async()=>{
+ const f='licenses/runtime-notice.html',seen=[];
+ await checkHostedFile(origin,f,html,async url=>{seen.push(url.pathname);return url.pathname.endsWith('.html')?new Response(null,{status:308,headers:{location:'/licenses/runtime-notice'}}):new Response(html,{headers})});
+ assert.deepEqual(seen,['/licenses/runtime-notice.html','/licenses/runtime-notice']);
+ for(const location of ['https://elsewhere.example/licenses/runtime-notice','/licenses/wrong','/licenses/runtime-notice?x=1'])await assert.rejects(()=>checkHostedFile(origin,f,html,response(null,{status:308,headers:{location}})),/exact extensionless path/);
+ await assert.rejects(()=>checkHostedFile(origin,f,html,response(null,{status:308,headers:{location:'/licenses/runtime-notice'}})),/without redirect/);
+});
