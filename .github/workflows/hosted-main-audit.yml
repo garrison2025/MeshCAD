@@ -30,6 +30,28 @@ jobs:
           echo "d847886b44bee2edbf889539f3db9c734a24e58bdc74ba2b2f4d48caf790d89f  preview.zip" | sha256sum --check
           unzip -q preview.zip -d verified
           test -f verified/dist/index.html
+      - name: Diagnose sample manifest reproducibility
+        run: |
+          node --input-type=module <<'JS'
+          import {readFile} from 'node:fs/promises';
+          import {createHash} from 'node:crypto';
+          const origin='https://7ebd1804.meshcad.pages.dev';
+          const expected=JSON.parse(await readFile('verified/dist/samples/manifest.json','utf8'));
+          const response=await fetch(origin+'/samples/manifest.json',{redirect:'error',signal:AbortSignal.timeout(15000)});
+          if(!response.ok)throw Error('Manifest HTTP '+response.status);
+          const actual=await response.json(), remote=new Map(actual.samples.map(x=>[x.filename,x]));
+          for(const e of expected.samples){
+            const item=remote.get(e.filename);
+            if(!item||item.sha256!==e.sha256||item.bytes!==e.bytes){
+              console.log('SAMPLE_DIFF '+JSON.stringify({filename:e.filename,local:e.sha256,remote:item?.sha256,localBytes:e.bytes,remoteBytes:item?.bytes}));
+              const raw=await fetch(origin+'/samples/'+encodeURIComponent(e.filename),{redirect:'error',signal:AbortSignal.timeout(15000)});
+              if(!raw.ok)throw Error('Sample HTTP '+raw.status);
+              const bytes=Buffer.from(await raw.arrayBuffer()),sha=createHash('sha256').update(bytes).digest('hex');
+              console.log('REMOTE_MANIFEST_MATCH '+(sha===item?.sha256));
+              if(e.filename==='original.3dm')console.log('PINNED_ORIGINAL_3DM_BASE64 '+(await readFile('verified/dist/samples/original.3dm')).toString('base64'));
+            }
+          }
+          JS
       - name: Compare immutable Cloudflare main deployment
         run: |
           set -o pipefail
