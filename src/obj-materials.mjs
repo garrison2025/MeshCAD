@@ -1,6 +1,6 @@
-import * as THREE from "three";
-import {OBJLoader} from "three/addons/loaders/OBJLoader.js";
-import {GLTFExporter} from "three/addons/exporters/GLTFExporter.js";
+import * as THREE from "/vendor/three/build/three.module.js";
+import {OBJLoader} from "/vendor/three/addons/loaders/OBJLoader.js";
+import {GLTFExporter} from "/vendor/three/addons/exporters/GLTFExporter.js";
 import {collectPackage,textureDimensions} from "./gltf-package.mjs";
 const LIMIT=25*1024*1024;
 function safe(s){if(!s||s.length>240||/[:\\?#\x00-\x1f]/.test(s)||s.startsWith("/")||s.split("/").some(p=>!p||p==="."||p===".."))throw Error("Unsafe OBJ material companion path");return s}
