@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "test:seo": "node scripts/seo-check.mjs"
   },
   "dependencies": {
     "three": "0.180.0",
