@@ -5,6 +5,7 @@ on:
     paths: [.github/workflows/scad-exact-source-notices.yml]
 permissions:
   contents: read
+  actions: read
 jobs:
   source-crosswalk:
     runs-on: ubuntu-24.04
@@ -17,9 +18,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p paired out
-          gh api repos/$GH_REPO/releases/469837119 > draft.json
-          jq -e '.draft == true and (.assets[] | select(.id == 834431605) | .digest == "sha256:db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea")' draft.json
-          gh api -H 'Accept: application/octet-stream' repos/$GH_REPO/releases/assets/834431605 > paired.zip
+          gh api repos/$GH_REPO/actions/artifacts/15838715690 > artifact.json
+          jq -e '.workflow_run.head_sha == "1331eaa321f578d9298f8a008204701b7495f68f" and .digest == "sha256:db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea" and .expired == false' artifact.json
+          gh api repos/$GH_REPO/actions/artifacts/15838715690/zip > paired.zip
           echo 'db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea  paired.zip' | sha256sum --check
           unzip -q paired.zip -d paired
           (cd paired && sha256sum --check SHA256SUMS)
