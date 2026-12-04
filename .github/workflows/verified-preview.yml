@@ -1,0 +1,42 @@
+name: MeshCAD fixed-sample hosted parity
+on:
+  push:
+    branches: [audit/verified-preview-69e85b3]
+    paths: [.github/workflows/verified-preview.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-hosted-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 4c7404241c4245f90595905ba40fe2aa8cd79c01
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Verify and extract exact successful candidate artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15897046953 > artifact.json
+          jq -e '.workflow_run.head_sha == "69e85b3a3fd9f4226fd8e1c6a1d61bdb3a03ec5f" and .digest == "sha256:05d10751c77e90a77312a0b95bd81d6459041403bbcef4046522d184c9b00f40" and .expired == false' artifact.json
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15897046953/zip > preview.zip
+          echo "05d10751c77e90a77312a0b95bd81d6459041403bbcef4046522d184c9b00f40  preview.zip" | sha256sum --check
+          unzip -q preview.zip -d verified
+      - name: Exact byte, MIME, redirect and security policy checks
+        run: |
+          set -o pipefail
+          node scripts/verify-hosted-preview.mjs https://bce8b713.meshcad.pages.dev/ verified/dist | tee parity.json
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: fixed-sample-hosted-parity
+          path: |
+            artifact.json
+            parity.json
+          retention-days: 7
