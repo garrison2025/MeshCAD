@@ -1,15 +1,15 @@
-name: OCCT pinned-source rebuild qualification
+name: OCCT paired binary/source draft distribution qualification
 on:
   workflow_dispatch:
   push:
     branches: [meshcad-release-integrity]
     paths: ['.github/workflows/occt-source-rebuild.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   rebuild:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,16 +38,40 @@ jobs:
           ./emsdk install 3.1.69
           ./emsdk activate 3.1.69
           source ./emsdk_env.sh
-          emcc --version
+          mkdir -p "$GITHUB_WORKSPACE/test-artifacts/occt-pair"
+          emcc --version > "$GITHUB_WORKSPACE/test-artifacts/occt-pair/compiler.txt"
+          git rev-parse HEAD > "$GITHUB_WORKSPACE/test-artifacts/occt-pair/emsdk-commit.txt"
+          cp upstream/emscripten/LICENSE "$GITHUB_WORKSPACE/test-artifacts/occt-pair/emscripten-LICENSE.txt"
           cd "$RUNNER_TEMP/occt-wrapper"
+          test -f LICENSE.md
+          cp "$GITHUB_WORKSPACE/licenses/occt-import-js-SOURCE-AND-REPLACEMENT.txt" MeshCAD-source-and-replacement.txt
+          cp "$GITHUB_WORKSPACE/.github/workflows/occt-source-rebuild.yml" MeshCAD-build-recipe.yml
+          cp "$GITHUB_WORKSPACE/data/occt-source-evidence.json" MeshCAD-source-evidence.json
+          tar --exclude=.git --exclude=./build-linux -czf "$GITHUB_WORKSPACE/test-artifacts/occt-pair/occt-source.tar.gz" -C "$RUNNER_TEMP/occt-wrapper" .
           emcmake cmake -B build-linux -G Ninja -DEMSCRIPTEN=1 -DCMAKE_BUILD_TYPE=Release .
           cmake --build build-linux --parallel 4
           sha256sum build-linux/Release/occt-import-js.{js,wasm}
+          cp build-linux/Release/occt-import-js.{js,wasm} "$GITHUB_WORKSPACE/test-artifacts/occt-pair/"
+          ninja -C build-linux -t commands OcctImportJS > "$GITHUB_WORKSPACE/test-artifacts/occt-pair/build-commands.txt"
+          cp LICENSE.md "$GITHUB_WORKSPACE/test-artifacts/occt-pair/wrapper-LICENSE.md"
+          cp occt/LICENSE_LGPL_21.txt occt/OCCT_LGPL_EXCEPTION.txt "$GITHUB_WORKSPACE/test-artifacts/occt-pair/"
       - run: npx playwright install chromium
       - run: node scripts/occt-replacement.mjs "$RUNNER_TEMP/occt-wrapper/build-linux/Release" --rebuilt
+      - name: Pair actual validated build with sources and prepare durable draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          cp test-artifacts/licenses/occt-replacement.json test-artifacts/occt-pair/replacement-evidence.json
+          cp data/occt-source-evidence.json test-artifacts/occt-pair/upstream-provenance.json
+          python3 scripts/occt-pair-manifest.py
+          cd test-artifacts/occt-pair
+          sha256sum * > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          gh release create "occt-source-audit-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "OCCT paired source and binary — audit draft" --notes "New exact-source Linux/WASM build and actual replacement readback. Draft only: native runtime/transitive license review and formal source availability approval remain pending. No production engine switch or public publication." ./*
       - uses: actions/upload-artifact@v4
-        if: success()
+        if: always()
         with:
           name: occt-source-rebuild-evidence
-          path: test-artifacts/licenses/occt-replacement.json
+          path: test-artifacts/occt-pair/
           retention-days: 7
