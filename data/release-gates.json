@@ -8,12 +8,12 @@
     {
       "id": "scad-distribution",
       "status": "blocked",
-      "reason": "Alternate fixed recipe source build 47315870478 passed real compilation and three workbenches; durable paired archive workflow, complete runtime/transitive source and GPL review, font qualification and public source distribution pending"
+      "reason": "OpenSCAD run 47325653251 passed browser compilation/readback and checksum verification, with temporary paired audit artifact 15838715690. Font qualification, complete runtime/transitive source and GPL review, and durable public source distribution remain pending."
     },
     {
       "id": "occt-distribution",
       "status": "blocked",
-      "reason": "Exact source rebuild and replacement passed; source/exception notices prepared; final distribution and native transitive license review pending"
+      "reason": "OCCT run 47325663567 passed real STEP replacement readback and published temporary paired audit artifact 15837679950. Final distribution and native transitive-license review, and durable public source access remain pending."
     },
     {
       "id": "geometry-coverage",
@@ -28,7 +28,7 @@
     {
       "id": "device-acceptance",
       "status": "blocked",
-      "reason": "Chromium, Firefox and WebKit automated qualification passed including isolated GLB/3MF; Windows/macOS and touch-emulated qualification initiated; no physical device evidence."
+      "reason": "GitHub-hosted Windows/macOS run 47319403443 and Chromium/Firefox/WebKit qualification passed, including isolated local formats. Touch emulation and hosted desktop are not physical mobile evidence."
     },
     {
       "id": "domain",
