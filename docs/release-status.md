@@ -27,3 +27,6 @@ Manifold 3.5.5 (Apache-2.0), local isolated worker, actual union/difference/inte
 
 ## Local drawing and scene previews
 Linear G-code and ASCII DXF path inspection, layer filters and playback; static geometry-only Collada read and OBJ export. No arcs in G-code, no machine simulation, no DXF blocks/bulges, no DAE external textures or animation. DAE export remains specialist gated for full materials/UV support. OpenSCAD requires reproducible GPL corresponding source and a verified distributable WASM build. All pages remain noindex.
+
+## Advanced mesh and lithophane candidate
+Simple planar 3–128 edge loops only; topology check rejects invalid fills, does not establish lack of intersections. Region deletion/refinement by triangle centroid, local smoothing with boundary/region locking, not adaptive quality remeshing. Bounded crossing scan detects proper non-coplanar nonincident crossings; coplanar/grazing/adjacent intersections remain untested. Flat/arc/cylinder closed lithophanes and approximate backlight thumbnail; spheres, accessories and physical optical validation remain open.
