@@ -60,3 +60,6 @@ Length-driven conforming local split of eligible two-sided internal edges; fixed
 
 ## Engineering viewer review candidate
 Actual shared-edge component explosion and isolation; original geometry/export unchanged, not native assembly hierarchy. Separate point-only PLY mode with actual vertex positions and supported RGB colors, bounded point count and no mesh export or false solid metrics.
+
+## Final geometry acceptance candidate
+Bounded floating-point triangle contacts (coplanar area overlap, noncoplanar intersections and unexpected contacts), expected shared edge/vertex contacts ignored. Moderately warped simple projected boundary loops with added-face contact verification; additive fusion of separate individually closed shells using Manifold and output checks. Not exact intersection certification or general self-intersecting single-shell repair. No change to 64-route scope.
