@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts --no-audit --no-fund
@@ -32,7 +32,7 @@ jobs:
         run: for f in src/*.mjs src/*.js scripts/*.mjs; do node --check "$f"; done
       - name: Install test browser
         run: npx playwright install chromium
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Install native acceptance tools and create independent IGES input
@@ -57,8 +57,8 @@ jobs:
           assimp export test-artifacts/native/cube.fbx test-artifacts/native/fbx-independent.obj -fobj
           node scripts/fbx-independent.mjs
       - name: Check dependency security
-        run: npm audit --omit=dev --audit-level=high
-      - uses: actions/upload-artifact@v4
+        run: npm audit --omit=dev --audit-level=moderate
+      - uses: actions/upload-artifact@v5
         with:
           name: meshcad-preview
           path: |
