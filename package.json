@@ -1,0 +1,15 @@
+{
+  "name": "meshcad-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "fflate": "0.8.2",
+    "occt-import-js": "0.0.23"
+  }
+}

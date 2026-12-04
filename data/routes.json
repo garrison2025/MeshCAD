@@ -1,0 +1,1606 @@
+[
+  {
+    "path": "/",
+    "priority": "P0",
+    "title": "3D Model Converter & CAD Tools | MeshCAD",
+    "h1": "3D Model Converter & CAD Tools",
+    "description": "Choose an input and output format in a private browser workspace.",
+    "sections": [
+      "Supported input/output matrix",
+      "batch queue and loss warnings",
+      "format-specific tools",
+      "How to use 3D Model Converter & CAD Tools",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Which file formats can I convert?",
+      "Are my files uploaded?"
+    ],
+    "related": [
+      "/3d-viewer/",
+      "/stl-converter/",
+      "/step-to-stl/",
+      "/stl-to-step/",
+      "/image-to-stl/",
+      "/stl-editor/",
+      "/stl-repair/"
+    ]
+  },
+  {
+    "path": "/3d-viewer/",
+    "priority": "P0",
+    "title": "Online 3D Viewer | MeshCAD",
+    "h1": "Online 3D Viewer",
+    "description": "Inspect supported mesh and CAD files in one workspace, with format-aware measurements.",
+    "sections": [
+      "Format selection and companion files",
+      "scene tree and inspection",
+      "measurement accuracy",
+      "How to use Online 3D Viewer",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Which 3D formats can I open?",
+      "What is the difference between mesh and CAD measurements?"
+    ],
+    "related": [
+      "/step-viewer/",
+      "/stl-viewer/",
+      "/obj-viewer/",
+      "/3mf-viewer/",
+      "/glb-viewer/",
+      "/ply-viewer/"
+    ]
+  },
+  {
+    "path": "/3mf-to-stl/",
+    "priority": "P0",
+    "title": "3MF to STL Converter | MeshCAD",
+    "h1": "3MF to STL Converter",
+    "description": "Extract printable geometry from 3MF build items while applying component transforms and units.",
+    "sections": [
+      "Build items and object selection",
+      "merge or separate meshes",
+      "color and print-setting loss",
+      "How to use 3MF to STL Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Will 3MF colors be preserved in STL?",
+      "How are units and multiple objects handled?"
+    ],
+    "related": [
+      "/stl-to-3mf/",
+      "/3mf-viewer/",
+      "/stl-viewer/",
+      "/stl-repair/"
+    ]
+  },
+  {
+    "path": "/3mf-viewer/",
+    "priority": "P0",
+    "title": "3MF Viewer | MeshCAD",
+    "h1": "3MF Viewer",
+    "description": "Inspect build items, components, units and supported color data in 3MF packages.",
+    "sections": [
+      "Object tree and build transforms",
+      "materials and colors",
+      "geometry and print settings",
+      "How to use 3MF Viewer",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can I view multiple parts?",
+      "Are slicer-specific settings supported?"
+    ],
+    "related": [
+      "/3mf-to-stl/",
+      "/3mf-to-obj/",
+      "/3mf-to-glb/",
+      "/stl-viewer/"
+    ]
+  },
+  {
+    "path": "/glb-to-obj/",
+    "priority": "P0",
+    "title": "GLB to OBJ Converter | MeshCAD",
+    "h1": "GLB to OBJ Converter",
+    "description": "Extract static mesh geometry with supported UVs and materials, using local companion exports.",
+    "sections": [
+      "Scene transforms and mesh selection",
+      "OBJ/MTL and texture export",
+      "animation loss",
+      "How to use GLB to OBJ Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can textures be retained?",
+      "What happens to animation and skinning?"
+    ],
+    "related": [
+      "/glb-viewer/",
+      "/obj-viewer/",
+      "/glb-to-stl/",
+      "/obj-to-glb/"
+    ]
+  },
+  {
+    "path": "/glb-to-stl/",
+    "priority": "P0",
+    "title": "GLB to STL Converter | MeshCAD",
+    "h1": "GLB to STL Converter",
+    "description": "Convert selected GLB mesh instances to printable triangles with explicit units.",
+    "sections": [
+      "Scene transforms and geometry flattening",
+      "scale and binary/ASCII STL",
+      "material loss",
+      "How to use GLB to STL Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Does STL retain GLB textures?",
+      "How do I choose the model size?"
+    ],
+    "related": [
+      "/glb-viewer/",
+      "/stl-viewer/",
+      "/stl-repair/",
+      "/glb-to-obj/"
+    ]
+  },
+  {
+    "path": "/glb-viewer/",
+    "priority": "P0",
+    "title": "GLB Viewer | MeshCAD",
+    "h1": "GLB Viewer",
+    "description": "Inspect binary glTF scenes, supported materials, textures and node transforms.",
+    "sections": [
+      "Scene hierarchy",
+      "material and texture preview",
+      "supported extensions",
+      "How to use GLB Viewer",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can I view a textured GLB?",
+      "What if a required extension is unsupported?"
+    ],
+    "related": [
+      "/glb-to-obj/",
+      "/glb-to-stl/",
+      "/glb-to-gltf/",
+      "/3d-viewer/"
+    ]
+  },
+  {
+    "path": "/image-to-stl/",
+    "priority": "P0",
+    "title": "Image to STL Converter | MeshCAD",
+    "h1": "Image to STL Converter",
+    "description": "Create deterministic heightmap reliefs or extruded outlines from images, not AI-generated full 3D reconstructions.",
+    "sections": [
+      "Choose relief or outline extrusion",
+      "physical dimensions and base thickness",
+      "transparent preview and mesh export",
+      "How to use Image to STL Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can a single photo recreate a complete 3D object?",
+      "How do I choose the relief height?"
+    ],
+    "related": [
+      "/png-to-stl/",
+      "/jpg-to-stl/",
+      "/svg-to-stl/",
+      "/lithophane-maker/",
+      "/stl-viewer/"
+    ]
+  },
+  {
+    "path": "/jpg-to-stl/",
+    "priority": "P0",
+    "title": "JPG to STL Converter | MeshCAD",
+    "h1": "JPG to STL Converter",
+    "description": "Turn JPEG images into reliefs or outlines with controls for compression noise and contrast.",
+    "sections": [
+      "JPEG artifacts and contrast",
+      "smoothing and threshold",
+      "physical dimensions and printable base",
+      "How to use JPG to STL Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "How do JPEG artifacts affect the mesh?",
+      "Can I make a raised logo?"
+    ],
+    "related": [
+      "/image-to-stl/",
+      "/png-to-stl/",
+      "/lithophane-maker/",
+      "/stl-repair/"
+    ]
+  },
+  {
+    "path": "/model-compressor/",
+    "priority": "P0",
+    "title": "3D Model Compressor | MeshCAD",
+    "h1": "3D Model Compressor",
+    "description": "Compare mesh simplification and supported encoding compression with measured geometry and file-size changes.",
+    "sections": [
+      "Simplification versus encoding",
+      "target ratio and deviation",
+      "texture and material preservation",
+      "How to use 3D Model Compressor",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Why is a reduced mesh not always a smaller file?",
+      "How much geometry can I safely simplify?"
+    ],
+    "related": [
+      "/stl-editor/",
+      "/stl-repair/",
+      "/stl-viewer/",
+      "/obj-viewer/",
+      "/glb-viewer/"
+    ]
+  },
+  {
+    "path": "/obj-to-glb/",
+    "priority": "P0",
+    "title": "OBJ to GLB Converter | MeshCAD",
+    "h1": "OBJ to GLB Converter",
+    "description": "Package supported OBJ geometry, local MTL materials and textures into a binary glTF scene.",
+    "sections": [
+      "Companion resources",
+      "normals and UVs",
+      "embedded texture output",
+      "How to use OBJ to GLB Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Do I need an MTL file?",
+      "What if a texture is missing?"
+    ],
+    "related": [
+      "/obj-viewer/",
+      "/glb-viewer/",
+      "/glb-to-obj/",
+      "/obj-converter/"
+    ]
+  },
+  {
+    "path": "/obj-to-stl/",
+    "priority": "P0",
+    "title": "OBJ to STL Converter | MeshCAD",
+    "h1": "OBJ to STL Converter",
+    "description": "Triangulate OBJ meshes, including supported polygon faces, and export scaled STL geometry.",
+    "sections": [
+      "Face triangulation and indices",
+      "axis and unit settings",
+      "material and UV loss",
+      "How to use OBJ to STL Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can OBJ textures be kept in STL?",
+      "Why must polygon faces be triangulated?"
+    ],
+    "related": [
+      "/obj-viewer/",
+      "/stl-viewer/",
+      "/stl-repair/",
+      "/stl-to-obj/"
+    ]
+  },
+  {
+    "path": "/obj-viewer/",
+    "priority": "P0",
+    "title": "OBJ Viewer | MeshCAD",
+    "h1": "OBJ Viewer",
+    "description": "Inspect Wavefront geometry, normals, UVs and local MTL/texture resources.",
+    "sections": [
+      "Local companion files",
+      "object and group selection",
+      "missing texture diagnostics",
+      "How to use OBJ Viewer",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can I open OBJ without MTL?",
+      "How can I inspect normals?"
+    ],
+    "related": [
+      "/obj-converter/",
+      "/obj-to-stl/",
+      "/obj-to-glb/",
+      "/3d-viewer/"
+    ]
+  },
+  {
+    "path": "/openscad-playground/",
+    "priority": "P0",
+    "title": "Online OpenSCAD Playground | MeshCAD",
+    "h1": "Online OpenSCAD Playground",
+    "description": "Edit and compile SCAD code locally, adjust recognized parameters and export verified geometry.",
+    "sections": [
+      "Code editor and compilation",
+      "parameter controls and error locations",
+      "STL output and resource limits",
+      "How to use Online OpenSCAD Playground",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can I change model dimensions without coding?",
+      "Can I use local include files?"
+    ],
+    "related": [
+      "/openscad-viewer/",
+      "/scad-to-stl/",
+      "/stl-viewer/",
+      "/stl-editor/"
+    ]
+  },
+  {
+    "path": "/openscad-viewer/",
+    "priority": "P0",
+    "title": "OpenSCAD File Viewer | MeshCAD",
+    "h1": "OpenSCAD File Viewer",
+    "description": "Open local SCAD source and inspect rendered geometry without confusing viewing with editing.",
+    "sections": [
+      "SCAD file and local includes",
+      "preview and diagnostics",
+      "supported syntax and limits",
+      "How to use OpenSCAD File Viewer",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Why does a SCAD file need compilation?",
+      "How do I edit its parameters?"
+    ],
+    "related": [
+      "/openscad-playground/",
+      "/scad-to-stl/",
+      "/stl-viewer/"
+    ]
+  },
+  {
+    "path": "/ply-viewer/",
+    "priority": "P0",
+    "title": "PLY File Viewer | MeshCAD",
+    "h1": "PLY File Viewer",
+    "description": "Inspect ASCII or binary PLY point clouds and meshes with vertex-color support.",
+    "sections": [
+      "Point cloud versus mesh",
+      "vertex colors and point size",
+      "supported properties and limits",
+      "How to use PLY File Viewer",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can PLY contain only points?",
+      "How can I view vertex colors?"
+    ],
+    "related": [
+      "/ply-to-stl/",
+      "/3d-viewer/",
+      "/stl-viewer/",
+      "/model-compressor/"
+    ]
+  },
+  {
+    "path": "/png-to-stl/",
+    "priority": "P0",
+    "title": "PNG to STL Converter | MeshCAD",
+    "h1": "PNG to STL Converter",
+    "description": "Generate reliefs or extruded shapes using PNG transparency and controllable edge cleanup.",
+    "sections": [
+      "Alpha channel and background",
+      "heightmap versus outline",
+      "base and dimensions",
+      "How to use PNG to STL Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can transparent PNG backgrounds be removed?",
+      "Can I extrude a logo?"
+    ],
+    "related": [
+      "/image-to-stl/",
+      "/jpg-to-stl/",
+      "/svg-to-stl/",
+      "/stl-viewer/"
+    ]
+  },
+  {
+    "path": "/step-to-stl/",
+    "priority": "P0",
+    "title": "STEP to STL Converter | MeshCAD",
+    "h1": "STEP to STL Converter",
+    "description": "Tessellate STEP/STP CAD geometry with controllable chord and angular tolerances.",
+    "sections": [
+      "Assembly selection and units",
+      "tessellation tolerance",
+      "binary/ASCII STL and error limits",
+      "How to use STEP to STL Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "How do tolerances affect accuracy?",
+      "Are STEP and STP the same format?"
+    ],
+    "related": [
+      "/step-viewer/",
+      "/stl-to-step/",
+      "/stl-viewer/",
+      "/stl-repair/",
+      "/step-to-obj/"
+    ]
+  },
+  {
+    "path": "/step-viewer/",
+    "priority": "P0",
+    "title": "STEP & STP File Viewer | MeshCAD",
+    "h1": "STEP & STP File Viewer",
+    "description": "Inspect CAD geometry, assembly hierarchy, sections and measured dimensions.",
+    "sections": [
+      "STEP/STP import and units",
+      "assembly isolation and sections",
+      "exact versus tessellated measurements",
+      "How to use STEP & STP File Viewer",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can I view STEP assemblies?",
+      "Are measurements based on exact CAD or triangles?"
+    ],
+    "related": [
+      "/step-to-stl/",
+      "/step-to-glb/",
+      "/step-to-obj/",
+      "/stl-to-step/",
+      "/3d-viewer/"
+    ]
+  },
+  {
+    "path": "/stl-converter/",
+    "priority": "P0",
+    "title": "STL File Converter | MeshCAD",
+    "h1": "STL File Converter",
+    "description": "Choose a supported source and target involving STL, with explicit input units and output limits.",
+    "sections": [
+      "Conversion direction selector",
+      "supported formats",
+      "file validation and loss summary",
+      "How to use STL File Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Which formats can be converted to STL?",
+      "Does STL store units?"
+    ],
+    "related": [
+      "/obj-to-stl/",
+      "/3mf-to-stl/",
+      "/step-to-stl/",
+      "/stl-to-step/",
+      "/stl-to-obj/",
+      "/stl-to-3mf/"
+    ]
+  },
+  {
+    "path": "/stl-editor/",
+    "priority": "P0",
+    "title": "Online STL Editor | MeshCAD",
+    "h1": "Online STL Editor",
+    "description": "Make real, reversible mesh changes including transforms, selection and supported cutting operations.",
+    "sections": [
+      "Precise transforms and selection",
+      "cutting and boolean operations",
+      "history and export",
+      "How to use Online STL Editor",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can I edit STL geometry rather than just rotate the view?",
+      "Can a cut be undone?"
+    ],
+    "related": [
+      "/stl-repair/",
+      "/model-compressor/",
+      "/stl-viewer/",
+      "/stl-to-step/"
+    ]
+  },
+  {
+    "path": "/stl-repair/",
+    "priority": "P0",
+    "title": "STL Repair & Mesh Fixer | MeshCAD",
+    "h1": "STL Repair & Mesh Fixer",
+    "description": "Detect mesh defects and repair supported problems with a before-and-after health report.",
+    "sections": [
+      "Boundary and non-manifold diagnostics",
+      "repair tolerances and preview",
+      "residual defects and export",
+      "How to use STL Repair & Mesh Fixer",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can all STL files be repaired?",
+      "Does a closed mesh guarantee no self-intersections?"
+    ],
+    "related": [
+      "/stl-editor/",
+      "/stl-viewer/",
+      "/model-compressor/",
+      "/stl-to-step/"
+    ]
+  },
+  {
+    "path": "/stl-to-3mf/",
+    "priority": "P0",
+    "title": "STL to 3MF Converter | MeshCAD",
+    "h1": "STL to 3MF Converter",
+    "description": "Wrap STL geometry into a valid 3MF package using explicit units and build items.",
+    "sections": [
+      "STL input units",
+      "object naming and build placement",
+      "3MF package validation",
+      "How to use STL to 3MF Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Does STL contain unit information?",
+      "Can colors or print settings be recovered?"
+    ],
+    "related": [
+      "/3mf-to-stl/",
+      "/3mf-viewer/",
+      "/stl-viewer/",
+      "/stl-repair/"
+    ]
+  },
+  {
+    "path": "/stl-to-obj/",
+    "priority": "P0",
+    "title": "STL to OBJ Converter | MeshCAD",
+    "h1": "STL to OBJ Converter",
+    "description": "Write OBJ triangle geometry with supported normals from STL meshes.",
+    "sections": [
+      "STL input units and axis",
+      "normals and vertex indexing",
+      "OBJ export and validation",
+      "How to use STL to OBJ Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can STL recover original texture coordinates?",
+      "Will dimensions change?"
+    ],
+    "related": [
+      "/obj-to-stl/",
+      "/obj-viewer/",
+      "/stl-viewer/",
+      "/stl-repair/"
+    ]
+  },
+  {
+    "path": "/stl-to-step/",
+    "priority": "P0",
+    "title": "STL to STEP Converter | MeshCAD",
+    "h1": "STL to STEP Converter",
+    "description": "Convert triangle meshes into STEP/STP B-Rep geometry with explicit repair and accuracy limits.",
+    "sections": [
+      "Original mesh and coplanar merge",
+      "simplification and repair modes",
+      "solid validity and geometry deviation",
+      "How to use STL to STEP Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can STL recover CAD feature history?",
+      "What happens if the mesh is open or self-intersecting?"
+    ],
+    "related": [
+      "/step-to-stl/",
+      "/stl-repair/",
+      "/stl-editor/",
+      "/step-viewer/",
+      "/stl-viewer/"
+    ]
+  },
+  {
+    "path": "/stl-viewer/",
+    "priority": "P0",
+    "title": "STL Viewer & Dimensions | MeshCAD",
+    "h1": "STL Viewer & Dimensions",
+    "description": "Open ASCII or binary STL files and inspect bounds, mesh statistics and supported measurements.",
+    "sections": [
+      "STL encoding and units",
+      "dimensions and topology",
+      "inspection report and image export",
+      "How to use STL Viewer & Dimensions",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "How can I get STL dimensions?",
+      "When is mesh volume reliable?"
+    ],
+    "related": [
+      "/stl-editor/",
+      "/stl-repair/",
+      "/stl-to-step/",
+      "/model-compressor/"
+    ]
+  },
+  {
+    "path": "/svg-to-stl/",
+    "priority": "P0",
+    "title": "SVG to STL Converter | MeshCAD",
+    "h1": "SVG to STL Converter",
+    "description": "Extrude supported SVG vector outlines with proper holes, units and a printable base.",
+    "sections": [
+      "Safe SVG paths and fill rules",
+      "extrusion and base",
+      "outline and hole preview",
+      "How to use SVG to STL Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Will SVG holes be retained?",
+      "Are SVG scripts or remote resources supported?"
+    ],
+    "related": [
+      "/image-to-stl/",
+      "/png-to-stl/",
+      "/svg-to-dxf/",
+      "/stl-viewer/"
+    ]
+  },
+  {
+    "path": "/3mf-to-glb/",
+    "priority": "P1",
+    "title": "3MF to GLB Converter | MeshCAD",
+    "h1": "3MF to GLB Converter",
+    "description": "Export supported 3MF build geometry and colors as a GLB scene.",
+    "sections": [
+      "Component transforms",
+      "color support",
+      "print metadata loss",
+      "How to use 3MF to GLB Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can GLB preserve slicer settings?",
+      "Can multiple objects be retained?"
+    ],
+    "related": [
+      "/3mf-viewer/",
+      "/glb-viewer/",
+      "/3mf-to-obj/",
+      "/glb-to-3mf/"
+    ]
+  },
+  {
+    "path": "/3mf-to-obj/",
+    "priority": "P1",
+    "title": "3MF to OBJ Converter | MeshCAD",
+    "h1": "3MF to OBJ Converter",
+    "description": "Extract 3MF component geometry into OBJ with supported material companions.",
+    "sections": [
+      "Build units and transforms",
+      "mesh grouping and OBJ output",
+      "unsupported printing metadata",
+      "How to use 3MF to OBJ Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Are 3MF build transforms applied?",
+      "Will printing settings survive?"
+    ],
+    "related": [
+      "/3mf-viewer/",
+      "/obj-viewer/",
+      "/3mf-to-stl/",
+      "/obj-to-3mf/"
+    ]
+  },
+  {
+    "path": "/dae-viewer/",
+    "priority": "P1",
+    "title": "DAE & Collada Viewer | MeshCAD",
+    "h1": "DAE & Collada Viewer",
+    "description": "Open supported Collada scenes with local references and coordinate-system diagnostics.",
+    "sections": [
+      "Scene nodes and transforms",
+      "local textures",
+      "supported Collada features",
+      "How to use DAE & Collada Viewer",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can I open DAE with external textures?",
+      "Are animations supported?"
+    ],
+    "related": [
+      "/3d-viewer/",
+      "/dae-to-obj/",
+      "/obj-viewer/"
+    ]
+  },
+  {
+    "path": "/dxf-viewer/",
+    "priority": "P1",
+    "title": "DXF File Viewer | MeshCAD",
+    "h1": "DXF File Viewer",
+    "description": "Inspect supported DXF drawing entities, layers and units without claiming arbitrary DWG support.",
+    "sections": [
+      "Entities and layers",
+      "zoom and measurement",
+      "unsupported objects",
+      "How to use DXF File Viewer",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Which DXF entities are supported?",
+      "Can I open DWG files here?"
+    ],
+    "related": [
+      "/dxf-to-stl/",
+      "/svg-to-dxf/",
+      "/step-to-dxf/"
+    ]
+  },
+  {
+    "path": "/gcode-viewer/",
+    "priority": "P1",
+    "title": "G-code Viewer | MeshCAD",
+    "h1": "G-code Viewer",
+    "description": "Inspect supported 3D-printing toolpaths by layer, movement and extrusion mode.",
+    "sections": [
+      "Layer navigation",
+      "travel versus extrusion",
+      "dialect and material-estimate warnings",
+      "How to use G-code Viewer",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "How are relative extrusion commands handled?",
+      "Is this a full slicer simulation?"
+    ],
+    "related": [
+      "/gcode-to-stl/",
+      "/stl-viewer/",
+      "/3d-viewer/"
+    ]
+  },
+  {
+    "path": "/glb-to-3mf/",
+    "priority": "P1",
+    "title": "GLB to 3MF Converter | MeshCAD",
+    "h1": "GLB to 3MF Converter",
+    "description": "Prepare supported GLB mesh instances as 3MF build items with explicit scale.",
+    "sections": [
+      "Scene transform and scale",
+      "supported color mapping",
+      "print-ready geometry checks",
+      "How to use GLB to 3MF Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can animation be converted to 3MF?",
+      "How are multiple instances handled?"
+    ],
+    "related": [
+      "/glb-viewer/",
+      "/3mf-viewer/",
+      "/3mf-to-glb/",
+      "/glb-to-stl/"
+    ]
+  },
+  {
+    "path": "/glb-to-gltf/",
+    "priority": "P1",
+    "title": "GLB to glTF Converter | MeshCAD",
+    "h1": "GLB to glTF Converter",
+    "description": "Unpack a supported binary glTF container into JSON and local companion assets.",
+    "sections": [
+      "GLB chunks and JSON",
+      "buffer and image extraction",
+      "ZIP export and extension limits",
+      "How to use GLB to glTF Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "What files are needed to open glTF?",
+      "Can all extensions be unpacked?"
+    ],
+    "related": [
+      "/gltf-to-glb/",
+      "/glb-viewer/",
+      "/gltf-to-obj/"
+    ]
+  },
+  {
+    "path": "/gltf-to-glb/",
+    "priority": "P1",
+    "title": "glTF to GLB Converter | MeshCAD",
+    "h1": "glTF to GLB Converter",
+    "description": "Package supported local glTF resources into a binary GLB container.",
+    "sections": [
+      "JSON and buffer validation",
+      "local texture resolution",
+      "binary packaging",
+      "How to use glTF to GLB Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "What if a BIN file is missing?",
+      "Does packaging change geometry?"
+    ],
+    "related": [
+      "/glb-to-gltf/",
+      "/glb-viewer/",
+      "/gltf-to-obj/"
+    ]
+  },
+  {
+    "path": "/gltf-to-obj/",
+    "priority": "P1",
+    "title": "glTF to OBJ Converter | MeshCAD",
+    "h1": "glTF to OBJ Converter",
+    "description": "Export static mesh geometry from supported glTF scenes using local buffers and textures.",
+    "sections": [
+      "Companion file mapping",
+      "scene transforms and UVs",
+      "static OBJ export",
+      "How to use glTF to OBJ Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Are external BIN files required?",
+      "What happens to animations?"
+    ],
+    "related": [
+      "/obj-viewer/",
+      "/glb-viewer/",
+      "/gltf-to-glb/",
+      "/glb-to-obj/"
+    ]
+  },
+  {
+    "path": "/gltf-to-stl/",
+    "priority": "P1",
+    "title": "glTF to STL Converter | MeshCAD",
+    "h1": "glTF to STL Converter",
+    "description": "Convert supported glTF mesh instances into scaled STL triangles.",
+    "sections": [
+      "Local resources and node transforms",
+      "units and triangulation",
+      "material loss",
+      "How to use glTF to STL Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can I convert a glTF scene with several objects?",
+      "Will textures be preserved?"
+    ],
+    "related": [
+      "/gltf-to-glb/",
+      "/glb-to-stl/",
+      "/stl-viewer/",
+      "/stl-repair/"
+    ]
+  },
+  {
+    "path": "/lithophane-maker/",
+    "priority": "P1",
+    "title": "Lithophane Maker & Generator | MeshCAD",
+    "h1": "Lithophane Maker & Generator",
+    "description": "Design backlit photo reliefs with thickness, curve and frame controls.",
+    "sections": [
+      "Photo tone and thickness",
+      "flat or curved shapes",
+      "accessories and backlight preview",
+      "How to use Lithophane Maker & Generator",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "How does thickness change the image?",
+      "Which models require supports?"
+    ],
+    "related": [
+      "/image-to-stl/",
+      "/jpg-to-stl/",
+      "/png-to-stl/",
+      "/stl-viewer/"
+    ]
+  },
+  {
+    "path": "/obj-converter/",
+    "priority": "P1",
+    "title": "OBJ File Converter | MeshCAD",
+    "h1": "OBJ File Converter",
+    "description": "Convert supported OBJ meshes with format-dependent material and geometry handling.",
+    "sections": [
+      "Choose conversion direction",
+      "local MTL and textures",
+      "output compatibility",
+      "How to use OBJ File Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Which OBJ output formats support textures?",
+      "What happens to polygons?"
+    ],
+    "related": [
+      "/obj-to-stl/",
+      "/obj-to-glb/",
+      "/obj-to-3mf/",
+      "/obj-viewer/",
+      "/stl-to-obj/"
+    ]
+  },
+  {
+    "path": "/obj-to-3mf/",
+    "priority": "P1",
+    "title": "OBJ to 3MF Converter | MeshCAD",
+    "h1": "OBJ to 3MF Converter",
+    "description": "Turn supported OBJ mesh groups into 3MF build items with explicit scale.",
+    "sections": [
+      "Triangulation and scale",
+      "supported colors and groups",
+      "build validation",
+      "How to use OBJ to 3MF Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Do OBJ units need to be specified?",
+      "Can materials be converted?"
+    ],
+    "related": [
+      "/obj-viewer/",
+      "/3mf-viewer/",
+      "/3mf-to-obj/",
+      "/obj-to-stl/"
+    ]
+  },
+  {
+    "path": "/ply-to-stl/",
+    "priority": "P1",
+    "title": "PLY to STL Converter | MeshCAD",
+    "h1": "PLY to STL Converter",
+    "description": "Convert PLY face meshes to STL; reject point-only data unless an independently validated reconstruction is supported.",
+    "sections": [
+      "Face properties and mesh detection",
+      "triangulation and units",
+      "point-only limitations",
+      "How to use PLY to STL Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can a point cloud be converted directly?",
+      "Will vertex colors survive?"
+    ],
+    "related": [
+      "/ply-viewer/",
+      "/stl-viewer/",
+      "/stl-repair/",
+      "/model-compressor/"
+    ]
+  },
+  {
+    "path": "/step-to-glb/",
+    "priority": "P1",
+    "title": "STEP to GLB Converter | MeshCAD",
+    "h1": "STEP to GLB Converter",
+    "description": "Tessellate supported CAD components into a GLB scene for viewing and web workflows.",
+    "sections": [
+      "Assembly hierarchy and tessellation",
+      "scale and supported colors",
+      "GLB scene export",
+      "How to use STEP to GLB Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Does GLB preserve exact CAD surfaces?",
+      "Can assembly parts stay separate?"
+    ],
+    "related": [
+      "/step-viewer/",
+      "/glb-viewer/",
+      "/step-to-stl/",
+      "/step-to-obj/"
+    ]
+  },
+  {
+    "path": "/step-to-obj/",
+    "priority": "P1",
+    "title": "STEP to OBJ Converter | MeshCAD",
+    "h1": "STEP to OBJ Converter",
+    "description": "Export tessellated STEP/STP components into OBJ geometry with supported grouping.",
+    "sections": [
+      "Tessellation tolerance",
+      "assembly transforms and groups",
+      "OBJ and unit conventions",
+      "How to use STEP to OBJ Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can OBJ preserve curved CAD surfaces exactly?",
+      "How do tolerances affect triangles?"
+    ],
+    "related": [
+      "/step-viewer/",
+      "/obj-viewer/",
+      "/step-to-stl/",
+      "/step-to-glb/"
+    ]
+  },
+  {
+    "path": "/stl-to-glb/",
+    "priority": "P1",
+    "title": "STL to GLB Converter | MeshCAD",
+    "h1": "STL to GLB Converter",
+    "description": "Package STL triangles into a static GLB scene with explicit scale.",
+    "sections": [
+      "Input units and normals",
+      "GLB scene creation",
+      "absence of original textures",
+      "How to use STL to GLB Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can GLB add missing texture data automatically?",
+      "How are units handled?"
+    ],
+    "related": [
+      "/stl-viewer/",
+      "/glb-viewer/",
+      "/glb-to-stl/",
+      "/stl-to-obj/"
+    ]
+  },
+  {
+    "path": "/3dm-viewer/",
+    "priority": "专项门禁",
+    "title": "3DM File Viewer | MeshCAD",
+    "h1": "3DM File Viewer",
+    "description": "Inspect supported Rhino 3DM geometry after format-specific compatibility tests.",
+    "sections": [
+      "Supported 3DM objects and layers",
+      "tessellation and units",
+      "unsupported geometry warnings",
+      "How to use 3DM File Viewer",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Which 3DM object types can be opened?",
+      "Are NURBS surfaces measured exactly?"
+    ],
+    "related": [
+      "/3d-viewer/",
+      "/step-viewer/",
+      "/stl-viewer/"
+    ]
+  },
+  {
+    "path": "/3mf-to-step/",
+    "priority": "专项门禁",
+    "title": "3MF to STEP Converter | MeshCAD",
+    "h1": "3MF to STEP Converter",
+    "description": "Extract transformed 3MF mesh geometry and convert supported closed components to STEP B-Rep.",
+    "sections": [
+      "Build transforms and units",
+      "mesh health and solid creation",
+      "color and printing metadata loss",
+      "How to use 3MF to STEP Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can 3MF restore original CAD history?",
+      "What happens to open components?"
+    ],
+    "related": [
+      "/3mf-viewer/",
+      "/stl-to-step/",
+      "/3mf-to-stl/",
+      "/step-viewer/"
+    ]
+  },
+  {
+    "path": "/dae-to-obj/",
+    "priority": "专项门禁",
+    "title": "DAE to OBJ Converter | MeshCAD",
+    "h1": "DAE to OBJ Converter",
+    "description": "Export supported Collada mesh instances as static OBJ with local materials.",
+    "sections": [
+      "Scene transforms and local assets",
+      "triangulation and UVs",
+      "animation loss",
+      "How to use DAE to OBJ Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can DAE textures be exported?",
+      "Do animated scenes become static?"
+    ],
+    "related": [
+      "/dae-viewer/",
+      "/obj-viewer/",
+      "/obj-converter/"
+    ]
+  },
+  {
+    "path": "/dxf-to-stl/",
+    "priority": "专项门禁",
+    "title": "DXF to STL Converter | MeshCAD",
+    "h1": "DXF to STL Converter",
+    "description": "Extrude supported closed DXF outlines into 3D geometry with explicit thickness.",
+    "sections": [
+      "DXF entities and closed profiles",
+      "extrusion thickness and units",
+      "open-curve rejection",
+      "How to use DXF to STL Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can open lines be extruded into a solid?",
+      "How are holes handled?"
+    ],
+    "related": [
+      "/dxf-viewer/",
+      "/svg-to-stl/",
+      "/stl-viewer/",
+      "/stl-repair/"
+    ]
+  },
+  {
+    "path": "/fbx-to-glb/",
+    "priority": "专项门禁",
+    "title": "FBX to GLB Converter | MeshCAD",
+    "h1": "FBX to GLB Converter",
+    "description": "Convert supported FBX scenes to GLB with verified transform and material behavior.",
+    "sections": [
+      "FBX version and resources",
+      "mesh and scene conversion",
+      "animation and material limits",
+      "How to use FBX to GLB Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Which FBX versions are supported?",
+      "Are animations preserved?"
+    ],
+    "related": [
+      "/fbx-viewer/",
+      "/glb-viewer/",
+      "/fbx-to-obj/",
+      "/glb-to-fbx/"
+    ]
+  },
+  {
+    "path": "/fbx-to-obj/",
+    "priority": "专项门禁",
+    "title": "FBX to OBJ Converter | MeshCAD",
+    "h1": "FBX to OBJ Converter",
+    "description": "Export supported static FBX geometry as OBJ and local material assets.",
+    "sections": [
+      "FBX scene transforms",
+      "material and UV mapping",
+      "skinning and animation loss",
+      "How to use FBX to OBJ Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can I convert an animated FBX to OBJ?",
+      "Which texture files are included?"
+    ],
+    "related": [
+      "/fbx-viewer/",
+      "/obj-viewer/",
+      "/fbx-to-glb/",
+      "/fbx-to-stl/"
+    ]
+  },
+  {
+    "path": "/fbx-to-stl/",
+    "priority": "专项门禁",
+    "title": "FBX to STL Converter | MeshCAD",
+    "h1": "FBX to STL Converter",
+    "description": "Extract supported FBX mesh instances as scaled STL triangles for inspection or print preparation.",
+    "sections": [
+      "FBX import limits",
+      "axis and scale",
+      "triangulation and color loss",
+      "How to use FBX to STL Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can FBX animations become STL?",
+      "How do I check the size?"
+    ],
+    "related": [
+      "/fbx-viewer/",
+      "/stl-viewer/",
+      "/stl-repair/",
+      "/fbx-to-obj/"
+    ]
+  },
+  {
+    "path": "/fbx-viewer/",
+    "priority": "专项门禁",
+    "title": "FBX File Viewer | MeshCAD",
+    "h1": "FBX File Viewer",
+    "description": "Inspect supported FBX scenes, transforms and local assets after compatibility testing.",
+    "sections": [
+      "Version support and resource handling",
+      "scene nodes and mesh preview",
+      "animation limits",
+      "How to use FBX File Viewer",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can I open binary and ASCII FBX?",
+      "Are skeletal animations supported?"
+    ],
+    "related": [
+      "/fbx-to-glb/",
+      "/fbx-to-obj/",
+      "/fbx-to-stl/",
+      "/3d-viewer/"
+    ]
+  },
+  {
+    "path": "/gcode-to-stl/",
+    "priority": "专项门禁",
+    "title": "G-code to STL Converter | MeshCAD",
+    "h1": "G-code to STL Converter",
+    "description": "Reconstruct approximate deposited geometry from supported extrusion toolpaths, not the original CAD model.",
+    "sections": [
+      "Supported extrusion dialects",
+      "bead geometry assumptions",
+      "reconstructed mesh checks",
+      "How to use G-code to STL Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can G-code recover original STL exactly?",
+      "What commands may prevent reconstruction?"
+    ],
+    "related": [
+      "/gcode-viewer/",
+      "/stl-viewer/",
+      "/stl-repair/",
+      "/model-compressor/"
+    ]
+  },
+  {
+    "path": "/glb-to-fbx/",
+    "priority": "专项门禁",
+    "title": "GLB to FBX Converter | MeshCAD",
+    "h1": "GLB to FBX Converter",
+    "description": "Export a verified subset of GLB scene geometry to FBX with explicit loss reporting.",
+    "sections": [
+      "GLB node transforms",
+      "supported FBX export version",
+      "texture and animation compatibility",
+      "How to use GLB to FBX Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Which FBX export features are supported?",
+      "Can textures be retained?"
+    ],
+    "related": [
+      "/glb-viewer/",
+      "/fbx-viewer/",
+      "/fbx-to-glb/",
+      "/glb-to-obj/"
+    ]
+  },
+  {
+    "path": "/igs-to-stl/",
+    "priority": "专项门禁",
+    "title": "IGES & IGS to STL Converter | MeshCAD",
+    "h1": "IGES & IGS to STL Converter",
+    "description": "Tessellate supported IGES geometry into STL using controlled tolerances.",
+    "sections": [
+      "IGES entities and units",
+      "surface stitching and tessellation",
+      "open-shell diagnostics",
+      "How to use IGES & IGS to STL Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Are IGS and IGES the same format?",
+      "Can disconnected surfaces form a closed mesh?"
+    ],
+    "related": [
+      "/igs-viewer/",
+      "/step-to-stl/",
+      "/stl-viewer/",
+      "/stl-repair/"
+    ]
+  },
+  {
+    "path": "/igs-viewer/",
+    "priority": "专项门禁",
+    "title": "IGES & IGS File Viewer | MeshCAD",
+    "h1": "IGES & IGS File Viewer",
+    "description": "Inspect supported IGES curves and surfaces with clear tessellation and measurement limitations.",
+    "sections": [
+      "Supported IGES entities",
+      "model units and visibility",
+      "curve and surface inspection",
+      "How to use IGES & IGS File Viewer",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can IGES contain open surfaces?",
+      "Are measurements approximate?"
+    ],
+    "related": [
+      "/igs-to-stl/",
+      "/step-viewer/",
+      "/3d-viewer/"
+    ]
+  },
+  {
+    "path": "/jpg-to-dxf/",
+    "priority": "专项门禁",
+    "title": "JPG to DXF Converter | MeshCAD",
+    "h1": "JPG to DXF Converter",
+    "description": "Trace JPEG image contours into editable supported DXF paths with noise and scale controls.",
+    "sections": [
+      "JPEG artifact reduction",
+      "contour tracing and simplification",
+      "drawing units and DXF entities",
+      "How to use JPG to DXF Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Will a photo become an exact CAD drawing?",
+      "How can I reduce tracing noise?"
+    ],
+    "related": [
+      "/png-to-dxf/",
+      "/svg-to-dxf/",
+      "/dxf-viewer/",
+      "/jpg-to-stl/"
+    ]
+  },
+  {
+    "path": "/obj-to-fbx/",
+    "priority": "专项门禁",
+    "title": "OBJ to FBX Converter | MeshCAD",
+    "h1": "OBJ to FBX Converter",
+    "description": "Write supported static OBJ mesh and material data to a tested FBX export subset.",
+    "sections": [
+      "OBJ companions and UVs",
+      "FBX export settings",
+      "supported material data",
+      "How to use OBJ to FBX Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can OBJ recover skeletal animation?",
+      "How are textures packaged?"
+    ],
+    "related": [
+      "/obj-viewer/",
+      "/fbx-viewer/",
+      "/fbx-to-obj/",
+      "/obj-to-glb/"
+    ]
+  },
+  {
+    "path": "/obj-to-step/",
+    "priority": "专项门禁",
+    "title": "OBJ to STEP Converter | MeshCAD",
+    "h1": "OBJ to STEP Converter",
+    "description": "Convert supported closed OBJ meshes into faceted STEP B-Rep geometry with checks.",
+    "sections": [
+      "Triangulation and unit selection",
+      "topology and repair",
+      "STEP solid and geometry deviation",
+      "How to use OBJ to STEP Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can OBJ become parametric CAD?",
+      "What happens to non-manifold edges?"
+    ],
+    "related": [
+      "/obj-viewer/",
+      "/stl-to-step/",
+      "/step-viewer/",
+      "/stl-repair/"
+    ]
+  },
+  {
+    "path": "/png-to-dxf/",
+    "priority": "专项门禁",
+    "title": "PNG to DXF Converter | MeshCAD",
+    "h1": "PNG to DXF Converter",
+    "description": "Trace PNG outlines, including transparency, into supported DXF vector paths.",
+    "sections": [
+      "Alpha and background threshold",
+      "contour cleanup and holes",
+      "scale and editable DXF output",
+      "How to use PNG to DXF Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can transparent backgrounds be ignored?",
+      "Does tracing recover original CAD geometry?"
+    ],
+    "related": [
+      "/jpg-to-dxf/",
+      "/svg-to-dxf/",
+      "/dxf-viewer/",
+      "/png-to-stl/"
+    ]
+  },
+  {
+    "path": "/scad-to-stl/",
+    "priority": "专项门禁",
+    "title": "SCAD to STL Converter | MeshCAD",
+    "h1": "SCAD to STL Converter",
+    "description": "Compile supported OpenSCAD source locally into checked STL geometry.",
+    "sections": [
+      "Local SCAD code and includes",
+      "compilation controls",
+      "STL export and errors",
+      "How to use SCAD to STL Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Does SCAD need to be compiled?",
+      "Can I change parameters before export?"
+    ],
+    "related": [
+      "/openscad-playground/",
+      "/openscad-viewer/",
+      "/stl-viewer/",
+      "/stl-repair/"
+    ]
+  },
+  {
+    "path": "/step-to-dxf/",
+    "priority": "专项门禁",
+    "title": "STEP to DXF Converter | MeshCAD",
+    "h1": "STEP to DXF Converter",
+    "description": "Export an explicitly selected 2D projection or section of supported STEP CAD geometry.",
+    "sections": [
+      "Projection versus cross-section",
+      "plane and units",
+      "2D DXF geometry validation",
+      "How to use STEP to DXF Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can DXF preserve a whole 3D STEP solid?",
+      "How do I select a section plane?"
+    ],
+    "related": [
+      "/step-viewer/",
+      "/dxf-viewer/",
+      "/step-to-stl/",
+      "/svg-to-dxf/"
+    ]
+  },
+  {
+    "path": "/stl-to-fbx/",
+    "priority": "专项门禁",
+    "title": "STL to FBX Converter | MeshCAD",
+    "h1": "STL to FBX Converter",
+    "description": "Export supported STL triangle geometry to tested static FBX output with clear scale.",
+    "sections": [
+      "STL units and normals",
+      "FBX export subset",
+      "missing source materials and animation",
+      "How to use STL to FBX Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Can STL recover original FBX materials?",
+      "Will the exported scale match?"
+    ],
+    "related": [
+      "/stl-viewer/",
+      "/fbx-viewer/",
+      "/fbx-to-stl/",
+      "/stl-to-glb/"
+    ]
+  },
+  {
+    "path": "/svg-to-dxf/",
+    "priority": "专项门禁",
+    "title": "SVG to DXF Converter | MeshCAD",
+    "h1": "SVG to DXF Converter",
+    "description": "Convert supported SVG vector outlines into DXF drawing entities with scale and curve controls.",
+    "sections": [
+      "SVG transforms and viewBox",
+      "curve approximation and closed paths",
+      "DXF units and verification",
+      "How to use SVG to DXF Converter",
+      "Compatibility and limitations",
+      "Frequently asked questions"
+    ],
+    "faq": [
+      "Are Bézier curves preserved exactly?",
+      "How do SVG units map to DXF?"
+    ],
+    "related": [
+      "/dxf-viewer/",
+      "/png-to-dxf/",
+      "/jpg-to-dxf/",
+      "/svg-to-stl/"
+    ]
+  }
+]
