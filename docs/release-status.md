@@ -15,6 +15,6 @@ Engineering preview only. All 64 planned routes are retained as a registry, not 
 - A10 SCAD WASM and GPL compliance.
 - A11 G-code viewer/reconstruction.
 - A12 robust malformed archive/large file/companion file and cancellation tests.
-- A13 persistent in-memory cross-tool workspace; no ads until isolated.
+- A13 explicit in-memory mesh handoff implemented; full multi-file session and advertising isolation remain open.
 - A14 route-specific real input samples and read-back proof.
 - A15–A22 production licenses, deployment, SEO/GEO, content, aliases, conditional keywords and advertisements.
