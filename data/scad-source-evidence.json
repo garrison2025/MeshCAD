@@ -159,6 +159,75 @@
         "packageTtfAndNotice": "CHECKSUMS_MATCH",
         "asciiGlyphDownload": "PASS_SAME_GEOMETRY_AS_PRIOR_FIXTURE"
       }
+    },
+    "linkInputInventory": {
+      "state": "ACTUAL_FINAL_LINK_COMMAND_INVENTORIED_NOT_LICENSE_APPROVAL",
+      "logRun": 47325653251,
+      "logJob": 145016036037,
+      "logTimestamp": "2026-12-04T11:46:54.4457994Z",
+      "metadataArtifact": {
+        "id": 15837648610,
+        "sha256": "d328616029b38d96a084013cab3e34b6e9ec0f525e08a87970faa0500b75ef2b"
+      },
+      "wasmSha256": "0a999bf196d29bc820abfe7e22cb1e90cb9713eb515cc93dc596e5883fcf0c60",
+      "staticArchiveInputs": [
+        "libopenscadinternal.a",
+        "libsvg.a",
+        "libz.a",
+        "libboost_regex.a",
+        "libboost_program_options.a",
+        "libharfbuzz.a",
+        "libfontconfig.a",
+        "libglib-2.0.a",
+        "libdouble-conversion.a",
+        "libgmpxx.a",
+        "libmpfr.a",
+        "libgmp.a",
+        "libzip.a",
+        "lib3mf.a",
+        "libfreetype.a",
+        "libmanifold.a",
+        "libxml2.a",
+        "libClipper2.a"
+      ],
+      "sdkLibraryFlags": [
+        "-lGL-getprocaddr",
+        "-lal",
+        "-lhtml5",
+        "-lstubs",
+        "-lc",
+        "-ldlmalloc",
+        "-lclang_rt.builtins",
+        "-lc++",
+        "-lc++abi",
+        "-lsockets"
+      ],
+      "sdkDigest": "emscripten/emsdk@sha256:76a44fff907397784decc435115d07fcb9587a4f1504977f39f3745e538e3a1e",
+      "sourceNoticeFileHashes": 303,
+      "sourceNoticeTopLevelTrees": 19,
+      "recipeTarballVersions": {
+        "boost": "1.87.0",
+        "gmp": "6.3.0",
+        "mpfr": "4.2.1"
+      },
+      "glibInternalFallbacks": {
+        "recipe": "https://github.com/openscad/openscad-wasm/blob/dc2ff913b4193b1ebfef863da3f7e84f8fbc1e11/Dockerfile.base",
+        "pcre2": {
+          "version": "10.46",
+          "sourceSha256": "15fbc5aba6beee0b17aecb04602ae39432393aba1ebd8e39b7cabf7db883299f",
+          "mesonPatchSha256": "761d16c89b9c13812842916b7ee970650ee7c1810f83bc567351faf7365b66be",
+          "wrap": "https://github.com/kleisauke/glib/blob/3994b22020c9f61121ebbc902f19cfe906dd745b/subprojects/pcre2.wrap"
+        },
+        "gvdbCommit": "2b42fc75f09dbe1cd1057580b5782b08f2dcb400"
+      },
+      "multipleStagesNotRuntimeProof": [
+        "Cairo was built as a stage but neither present in the final link command nor enabled per runtime --info",
+        "Runtime libc/allocator/C++ and internal dependencies still require exact notice and source mapping; linker command inputs are not proof every archive member is retained"
+      ],
+      "rebuildLimitations": [
+        "Official recipe used an unpinned apt full-upgrade even after the Emscripten image digest was resolved",
+        "Existing archive is temporary; no durable public corresponding source or operator distribution approval"
+      ]
     }
   }
 }
