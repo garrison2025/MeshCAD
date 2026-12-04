@@ -8,7 +8,7 @@
     {
       "id": "scad-distribution",
       "status": "blocked",
-      "reason": "Exact project/binary pair and PCRE2 10.46 source + Meson patch hashes verified, all 18 archive inputs have source candidates, corrected crosswalk and supplemental notices persist in draft 469837119 (run 47449826429). Complete corresponding source, actual linked membership, font and final GPL distribution remain blocked."
+      "reason": "Exact project/binary pair and PCRE2 10.46 source + Meson patch hashes verified, all 18 archive inputs have source candidates, corrected crosswalk and supplemental notices persist in draft 469837119 (run 47449826429). Complete corresponding source, actual linked membership, font and final GPL distribution remain blocked. Partial source-only public release 469856783 passed anonymous download and SHA-256 (47450216666); full native dependency tree and SDK review still pending; no SCAD engine distributed."
     },
     {
       "id": "occt-distribution",
