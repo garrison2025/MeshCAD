@@ -1,0 +1,121 @@
+name: OpenSCAD final-link audit from the preserved exact native source tree
+on:
+  push:
+    branches: [audit/scad-final-link-from-preserved-source]
+    paths: [.github/workflows/scad-final-link-from-preserved-source.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual-link:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      DOCKER_BUILDKIT: '1'
+      SDK: emscripten/emsdk@sha256:76a44fff907397784decc435115d07fcb9587a4f1504977f39f3745e538e3a1e
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 590a70a7ad7d8a0577bf1849fef23e271c200086
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Retrieve exact archived source pair and verified GLib fallback inputs
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pair" "$RUNNER_TEMP/recipe" test-artifacts/scad-final-link
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15838715690 > test-artifacts/scad-final-link/pair-artifact.json
+          jq -e '.workflow_run.head_sha == "1331eaa321f578d9298f8a008204701b7495f68f" and .digest == "sha256:db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea" and .expired == false' test-artifacts/scad-final-link/pair-artifact.json
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15838715690/zip > "$RUNNER_TEMP/pair.zip"
+          echo "db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea  $RUNNER_TEMP/pair.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/pair.zip" -d "$RUNNER_TEMP/pair"
+          (cd "$RUNNER_TEMP/pair" && sha256sum --check SHA256SUMS)
+          tar -xzf "$RUNNER_TEMP/pair/recipe-and-native-sources.tar.gz" -C "$RUNNER_TEMP/recipe"
+          mkdir -p "$RUNNER_TEMP/fallback"
+          tar -xzf "$RUNNER_TEMP/pair/glib-fallback-sources.tar.gz" -C "$RUNNER_TEMP/fallback"
+          # Retain original wrap files, package patches and checked-out fallback trees.
+          cp -a "$RUNNER_TEMP/fallback/glib-subprojects/." "$RUNNER_TEMP/recipe/libs/glib/subprojects/"
+          cd "$RUNNER_TEMP/recipe/libs/glib/subprojects"
+          mkdir -p packagecache
+          base=https://github.com/garrison2025/MeshCAD/releases/download/openscad-project-source-audit-2026-12-05
+          curl -fLsS --retry 2 "$base/pcre2-10.46.tar.bz2" -o packagecache/pcre2-10.46.tar.bz2
+          curl -fLsS --retry 2 "$base/pcre2_10.46-1_patch.zip" -o packagecache/pcre2_10.46-1_patch.zip
+          printf '%s\n' '15fbc5aba6beee0b17aecb04602ae39432393aba1ebd8e39b7cabf7db883299f  packagecache/pcre2-10.46.tar.bz2' '761d16c89b9c13812842916b7ee970650ee7c1810f83bc567351faf7365b66be  packagecache/pcre2_10.46-1_patch.zip' | sha256sum --check
+          test -d "$RUNNER_TEMP/recipe/libs/openscad"
+          test -f "$RUNNER_TEMP/recipe/Dockerfile"
+      - name: Inspect digest-pinned SDK and actual compiler before rebuilding
+        run: |
+          set -euo pipefail
+          docker pull "$SDK"
+          docker image inspect "$SDK" > test-artifacts/scad-final-link/sdk-image.json
+          docker run --rm "$SDK" bash -lc 'emcc --version; clang --version; wasm-ld --version; wasm-ld --help' > test-artifacts/scad-final-link/sdk-compiler-and-linker.txt
+          grep -F -- '--why-extract' test-artifacts/scad-final-link/sdk-compiler-and-linker.txt
+          grep -F -- '--Map' test-artifacts/scad-final-link/sdk-compiler-and-linker.txt
+      - name: Rebuild actual native dependencies without fetching alternate git trees
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/recipe"
+          out="$GITHUB_WORKSPACE/test-artifacts/scad-final-link"
+          # The original recipe used apt full-upgrade; preserve package inventories.
+          # Build-system packages remain potentially variable; do not claim reproducibility.
+          docker build --progress plain libs -f Dockerfile.base -t meshcad-scad-base:link-audit --build-arg EMSCRIPTEN_SDK_TAG="$SDK" --build-arg CMAKE_BUILD_TYPE=Release --build-arg MESON_BUILD_TYPE=release --build-arg EMSCRIPTEN_FLAGS="-fexceptions -O3" > "$RUNNER_TEMP/native-build.log" 2>&1 || { tail -120 "$RUNNER_TEMP/native-build.log"; exit 1; }
+          docker run --rm meshcad-scad-base:link-audit dpkg-query -W > "$out/base-packages.txt"
+          tail -15 "$RUNNER_TEMP/native-build.log"
+      - name: Capture actual final linker archive member evidence
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/recipe"
+          out="$GITHUB_WORKSPACE/test-artifacts/scad-final-link"
+          cp Dockerfile "$out/original-Dockerfile"
+          python3 - <<'PY'
+          import pathlib
+          s=pathlib.Path('Dockerfile').read_text()
+          old='ENV CMAKE_EXE_LINKER_FLAGS="${EMSCRIPTEN_FLAGS}"'
+          assert s.count(old)==1
+          s=s.replace(old,'RUN mkdir -p /link-audit\nENV CMAKE_EXE_LINKER_FLAGS="${EMSCRIPTEN_FLAGS} -Wl,--why-extract=/link-audit/extraction.tsv -Wl,-Map=/link-audit/final.map"')
+          pathlib.Path('Dockerfile.link-audit').write_text(s)
+          PY
+          cp Dockerfile.link-audit "$out/"
+          docker build --progress plain libs/openscad -f Dockerfile.link-audit -t meshcad-scad:link-audit --build-arg DOCKER_TAG_BASE=meshcad-scad-base:link-audit --build-arg EMSCRIPTEN_FLAGS="-fexceptions -O3" > "$RUNNER_TEMP/final-build.log" 2>&1 || { tail -160 "$RUNNER_TEMP/final-build.log"; exit 1; }
+          docker create --name meshcad-link-evidence meshcad-scad:link-audit
+          docker cp meshcad-link-evidence:/link-audit/. "$out/"
+          mkdir -p "$out/engine"
+          docker cp meshcad-link-evidence:/home/build/openscad.js "$out/engine/openscad.js"
+          docker cp meshcad-link-evidence:/home/build/openscad.wasm "$out/engine/openscad.wasm"
+          docker rm meshcad-link-evidence
+          test -s "$out/extraction.tsv"
+          test -s "$out/final.map"
+          docker run --rm meshcad-scad:link-audit dpkg-query -W > "$out/final-packages.txt"
+          python3 - "$out" <<'PY'
+          import pathlib,sys,re,collections,json,hashlib,subprocess
+          p=pathlib.Path(sys.argv[1]); rows=collections.defaultdict(set)
+          for line in (p/'extraction.tsv').read_text(errors='replace').splitlines():
+              for archive,member in re.findall(r'([^\t\s()]+\.a)\(([^()]+)\)',line):rows[archive].add(member)
+          assert rows,'Missing actual linker extraction entries'
+          records=[]
+          for name,members in sorted(rows.items()):
+              records.append({'path':name,'members':sorted(members)})
+          report={'archives':records,'archiveCount':len(records),'extractedMemberCount':sum(len(x['members']) for x in records),'engine':{f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in (p/'engine').iterdir()},'originalPairBitIdentical':False,'actualRuntimeSourceMappingVerified':False,'distributionApproved':False}
+          report['originalPairBitIdentical']=report['engine']['openscad.wasm']=='0a999bf196d29bc820abfe7e22cb1e90cb9713eb515cc93dc596e5883fcf0c60'
+          (p/'extraction-evidence.json').write_text(json.dumps(report,indent=2))
+          print('SCAD_ACTUAL_LINK_ARCHIVES',report['archiveCount'],'MEMBERS',report['extractedMemberCount'],'original wasm identical',report['originalPairBitIdentical'])
+          PY
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/scad-candidate.mjs test-artifacts/scad-final-link/engine
+      - name: Record candidate build evidence only
+        run: |
+          set -euo pipefail
+          cd test-artifacts/scad-final-link
+          sha256sum engine/* extraction.tsv final.map extraction-evidence.json > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: scad-actual-link-audit
+          path: |
+            test-artifacts/scad-final-link/
+            test-artifacts/scad/*.json
+          retention-days: 7
