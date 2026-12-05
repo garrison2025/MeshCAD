@@ -1,0 +1,95 @@
+Additional notices for code incorporated into openNURBS.
+ON_MD5 is derived from the RSA Data Security, Inc. MD5 Message-Digest Algorithm.
+These pinned source comments are reproduced verbatim; final linker membership is not inferred.
+
+===== opennurbs_md5.cpp =====
+Original source: https://raw.githubusercontent.com/mcneel/opennurbs/6c91d229ab561fe21c92ffdd97934c77ff945e0a/opennurbs_md5.cpp
+
+/*
+Description:
+  ON_MD5 is a small class for calculating the MD5 hash of a sequence of bytes.
+  It may be use incrementally (the bytes do not have to be in a contiguous
+  array in memory at one time).
+
+Remarks:
+  Copyright (C) 1991-2, RSA Data Security, Inc. Created 1991. All rights reserved.
+ 
+  License to copy and use this software is granted provided that it
+  is identified as the "RSA Data Security, Inc. MD5 Message-Digest
+  Algorithm" in all material mentioning or referencing this software
+  or this function.
+ 
+  License is also granted to make and use derivative works provided
+  that such works are identified as "derived from the RSA Data
+  Security, Inc. MD5 Message-Digest Algorithm" in all material
+  mentioning or referencing the derived work.
+ 
+  RSA Data Security, Inc. makes no representations concerning either
+  the merchantability of this software or the suitability of this
+  software for any particular purpose. It is provided "as is"
+  without express or implied warranty of any kind.
+ 
+  These notices must be retained in any copies of any part of this
+  documentation and/or software.
+*/
+===== END opennurbs_md5.cpp =====
+
+===== opennurbs_sha1.cpp =====
+Original source: https://raw.githubusercontent.com/mcneel/opennurbs/6c91d229ab561fe21c92ffdd97934c77ff945e0a/opennurbs_sha1.cpp
+
+/*
+The ON_SHA1 class is based on code from Code Project
+  http://www.codeproject.com/Articles/2463/CSHA-A-C-Class-Implementation-of-the-SHA-Hash-A
+
+  100% free public domain implementation of the SHA-1 algorithm
+  by Dominik Reichl <dominik.reichl@t-online.de>
+  Web: http://www.dominik-reichl.de/
+*/
+===== END opennurbs_sha1.cpp =====
+
+===== opennurbs_crc.cpp =====
+Original source: https://raw.githubusercontent.com/mcneel/opennurbs/6c91d229ab561fe21c92ffdd97934c77ff945e0a/opennurbs_crc.cpp
+
+/*
+  //////////////////////////////////////////////////////////////////////////////////////////
+  //
+  // ON_CRC32() is a slightly altered version of zlib 1.3.3's crc32()
+  // and the zlib "legal stuff" is reproduced below.
+  //
+  // ON_CRC32() and crc32() compute the same values.  ON_CRC32() was renamed
+  // so it wouldn't clash with the other crc32()'s that are out there and the
+  // argument order was switched to match that used by the legacy ON_CRC16().
+  //
+  //////////////////////////////////////////////////////////////////////////////////////////
+
+  zlib.h -- interface of the 'zlib' general purpose compression library
+  version 1.1.3, July 9th, 1998
+
+  Copyright (C) 1995-1998 Jean-loup Gailly and Mark Adler
+
+  This software is provided 'as-is', without any express or implied
+  warranty.  In no event will the authors be held liable for any damages
+  arising from the use of this software.
+
+  Permission is granted to anyone to use this software for any purpose,
+  including commercial applications, and to alter it and redistribute it
+  freely, subject to the following restrictions:
+
+  1. The origin of this software must not be misrepresented; you must not
+     claim that you wrote the original software. If you use this software
+     in a product, an acknowledgment in the product documentation would be
+     appreciated but is not required.
+  2. Altered source versions must be plainly marked as such, and must not be
+     misrepresented as being the original software.
+  3. This notice may not be removed or altered from any source distribution.
+
+  Jean-loup Gailly        Mark Adler
+  jloup@gzip.org          madler@alumni.caltech.edu
+
+
+  The data format used by the zlib library is described by RFCs (Request for
+  Comments) 1950 to 1952 in the files ftp://ds.internic.net/rfc/rfc1950.txt
+  (zlib format), rfc1951.txt (deflate format) and rfc1952.txt (gzip format).
+
+  */
+===== END opennurbs_crc.cpp =====
