@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:seo": "node scripts/seo-check.mjs"
+    "test:seo": "node scripts/seo-check.mjs",
+    "package:production": "node scripts/release-guard.mjs --production && node scripts/seo-candidate.mjs --production"
   },
   "dependencies": {
     "three": "0.180.0",
