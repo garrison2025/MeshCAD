@@ -126,6 +126,47 @@
     "fullRegressionPassed": true,
     "productionSwitch": false,
     "distributionApproved": false,
-    "scope": "Unique direct object source candidates and exact runtime recipes; not final generated-code, notices or served distribution clearance."
+    "scope": "Unique direct object source candidates and exact runtime recipes; not final generated-code, notices or served distribution clearance.",
+    "directSourcePathMatches": 4775,
+    "directObjectVerificationRun": 47464611949,
+    "publicUpstreamSourceKit": {
+      "releaseId": 469952737,
+      "run": 47467587048,
+      "anonymousDownloadVerified": true,
+      "engineDistributed": false,
+      "distributionApproved": false,
+      "assets": [
+        {
+          "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/occt-final-link-upstream-sources-7.6.1-2026-12-05/occt-emscripten-exact-source.tar.gz",
+          "archiveBytes": 29989196,
+          "archiveSha256": "87253d75a8340361bf46724f44d5147cd3880ff17fde062a6cbab68c357fefd4"
+        },
+        {
+          "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/occt-final-link-upstream-sources-7.6.1-2026-12-05/occt-llvm-runtime-source.tar.gz",
+          "archiveBytes": 12626630,
+          "archiveSha256": "e4fa33c0edb3d4c96f642a18da8112766799e5769615de89946e5773d4968a77"
+        },
+        {
+          "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/occt-final-link-upstream-sources-7.6.1-2026-12-05/occt-project-source.tar.gz",
+          "archiveBytes": 49860371,
+          "archiveSha256": "7c455a65a90cc9d6e4107b480ce39285afa2274df14ab5bad5d451b45a2059fc"
+        },
+        {
+          "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/occt-final-link-upstream-sources-7.6.1-2026-12-05/README.txt",
+          "archiveBytes": 1194,
+          "archiveSha256": "4eb151f7c7fb6e2447f5e50282a43ec78681920a932b153e3b452ab98feb6497"
+        },
+        {
+          "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/occt-final-link-upstream-sources-7.6.1-2026-12-05/SHA256SUMS",
+          "archiveBytes": 458,
+          "archiveSha256": "420b10af02960174254c344df6de62ae8d056710cc03c754171bbfbf95f912b6"
+        },
+        {
+          "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/occt-final-link-upstream-sources-7.6.1-2026-12-05/source-inventory.json",
+          "archiveBytes": 7442,
+          "archiveSha256": "19fd78fa7af6ffa3f9b4e02ba8e96a27e2a676ac253e7a5d25f2f333625491e8"
+        }
+      ]
+    }
   }
 }
