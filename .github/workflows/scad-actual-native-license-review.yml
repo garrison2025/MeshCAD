@@ -1,0 +1,125 @@
+name: Review actual OpenSCAD native and generated source licenses
+on:
+  push:
+    branches: [audit/scad-final-link-from-preserved-source]
+    paths: [.github/workflows/scad-actual-native-license-review.yml]
+permissions: {}
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    steps:
+      - name: Verify exact private pair and native source inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p inputs pair old evidence
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir inputs --pattern scad-final-link-pair.zip --pattern openscad-paired-audit.zip --pattern scad-sdk-emscripten-source.tar.gz --pattern scad-sdk-llvm-runtime-source.tar.gz --pattern sdk-recipe-members.json
+          (cd inputs; cat <<'EOF' | sha256sum --check
+          2442c865c23246c42cd5a7b4a5dec00250a241fdea17072e2c81a126e9660844  scad-final-link-pair.zip
+          db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea  openscad-paired-audit.zip
+          c2d4653a6d4e6fbec5a187597176fd2fd83fc496e305e04c4d9da2e6a3b97be6  scad-sdk-emscripten-source.tar.gz
+          1b15a09c5b35853d1df87d416ffeff5af5ab7f432acb88b849467ee9ef73acc0  scad-sdk-llvm-runtime-source.tar.gz
+          4c9dae18db86f7e339b61ee662dcc073a3d792af1203c63c2626eb347e36be8c  sdk-recipe-members.json
+          EOF
+          )
+          unzip -q inputs/scad-final-link-pair.zip -d pair
+          unzip -q inputs/openscad-paired-audit.zip -d old
+          (cd old && sha256sum --check SHA256SUMS)
+          p=$(find pair -name extraction-evidence.json -type f)
+          (cd "$(dirname "$p")" && sha256sum --check SHA256SUMS)
+          cp "$p" evidence/extraction.json
+          cp "$(dirname "$p")/ninja-commands.txt" evidence/ninja-commands.txt
+          cp "$(dirname "$p")/Dockerfile.link-audit" evidence/Dockerfile.link-audit
+      - name: Read actual native root notices and resolve generated compiler inputs
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib,tarfile,json,collections,hashlib,re,shlex,posixpath
+          root=pathlib.Path('evidence')
+          actual=json.loads((root/'extraction.json').read_text())
+          assert actual['archiveCount']==23 and actual['extractedMemberCount']==1205
+          sdk=json.load(open('inputs/sdk-recipe-members.json'))
+          assert sdk['counts']['PINNED_RECIPE_SOURCE_BYTES_MATCH']==424
+          expected={'lib3mf.a':'lib3mf','libboost_program_options.a':'boost','libdouble-conversion.a':'doubleconversion','libfontconfig.a':'fontconfig','libfreetype.a':'freetype','libglib-2.0.a':'glib','libgmp.a':'gmp','libharfbuzz.a':'harfbuzz','libmpfr.a':'mpfr','libxml2.a':'libxml2','libz.a':'zlib','libzip.a':'libzip','libopenscadinternal.a':'openscad','libsvg.a':'openscad','libClipper2.a':'openscad','libmanifold.a':'openscad'}
+          source_names=set();notices=[];rootfiles=collections.defaultdict(list)
+          for archive in ['old/recipe-and-native-sources.tar.gz','old/glib-fallback-sources.tar.gz','inputs/scad-sdk-emscripten-source.tar.gz','inputs/scad-sdk-llvm-runtime-source.tar.gz']:
+              with tarfile.open(archive,'r:gz') as tf:
+                  for m in tf:
+                      if not m.isfile():continue
+                      name=m.name.removeprefix('./');parts=pathlib.PurePosixPath(name).parts
+                      source_names.add(name)
+                      if len(parts)>2 and parts[0]=='libs':rootfiles[parts[1]].append(name)
+                      if not re.match(r'(?i)^(license|licence|copying|copyright|notice|legal|ftl)([._-]|$)',parts[-1]):continue
+                      data=tf.extractfile(m).read()
+                      # Preserve exact original notices; no interpretation or modification.
+                      dest=root/'notices'/pathlib.Path(archive).name/name
+                      dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data)
+                      notices.append({'archive':archive,'path':name,'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
+          print('SCAD_NATIVE_SOURCE_ROOTS',json.dumps({k:len(v) for k,v in rootfiles.items()}))
+          report=[]
+          for a in actual['archives']:
+              n=pathlib.PurePosixPath(a['path']).name
+              if '/wasm32-emscripten/' in a['path']:
+                  matches=[x for x in sdk['archives'] if x['archive']==n]
+                  assert len(matches)==1
+                  report.append({'archive':a['path'],'members':len(a['members']),'sourceRoot':'pinned SDK','recipeRows':len(matches[0]['rows'])})
+                  continue
+              r=expected[n]; files=rootfiles.get(r,[])
+              licensefiles=[x for x in notices if x['path'].startswith('libs/'+r+'/')]
+              primary=[x for x in licensefiles if len(pathlib.PurePosixPath(x['path']).parts)<=4]
+              report.append({'archive':a['path'],'members':len(a['members']),'sourceRoot':r,'sourceFiles':len(files),'rootNoticeCandidates':primary,'allNoticeCount':len(licensefiles)})
+          lines=(root/'ninja-commands.txt').read_text().splitlines()
+          comp=[];generated=[];examples=[]
+          for line in lines:
+              try:t=shlex.split(line)
+              except ValueError:continue
+              if '-c' not in t or '-o' not in t:continue
+              try:src=t[t.index('-c')+1];obj=t[t.index('-o')+1]
+              except IndexError:continue
+              src=src.replace('\\','/');obj=obj.replace('\\','/')
+              # Compiler source absolute prefix in this image is /home/ubuntu or /home/build.
+              # Use longest unique meaningful suffix, not object basename only.
+              parts=[p for p in pathlib.PurePosixPath(src).parts if p not in ('/','..','.')]
+              matches=[]
+              for k in range(min(len(parts),10),1,-1):
+                  suffix='/'.join(parts[-k:]);matches=sorted(n for n in source_names if n==suffix or n.endswith('/'+suffix))
+                  if matches:break
+              row={'object':obj,'compilerSource':src,'sourceCandidates':matches,'state':'UNIQUE_SOURCE_PATH' if len(matches)==1 else 'AMBIGUOUS' if matches else 'GENERATED_OR_UNRESOLVED'}
+              comp.append(row)
+              if not matches:generated.append(row)
+              if len(examples)<6:examples.append({'source':src,'object':obj,'matches':matches[:3]})
+          result={'archives':report,'noticeCount':len(notices),'notices':notices,'compileCommandCount':len(comp),'compileStates':dict(collections.Counter(x['state'] for x in comp)),'compileCommands':comp,'generatedOrUnresolvedInputs':generated,'engine':actual['engine'],'distributionApproved':False}
+          (root/'native-license-source-review.json').write_text(json.dumps(result,indent=2))
+          print('SCAD_ACTUAL_ARCHIVE_SOURCE_ROOTS',json.dumps([{k:v for k,v in x.items() if k!='rootNoticeCandidates'} for x in report]))
+          print('SCAD_ACTUAL_COMPILER_SOURCE_STATES',json.dumps(result['compileStates']))
+          print('SCAD_COMPILER_EXAMPLES',json.dumps(examples))
+          print('SCAD_GENERATED_INPUTS',json.dumps(generated[:35]))
+          for x in report:
+              for n in x.get('rootNoticeCandidates',[])[:4]:
+                  p=root/'notices'/pathlib.Path(n['archive']).name/n['path']
+                  print('SCAD_LICENSE_EXCERPT',n['path'],repr(p.read_text(errors='replace')[:500]))
+          PY
+          tar -czf scad-native-original-notices.tar.gz -C evidence notices
+          sha256sum scad-native-original-notices.tar.gz evidence/native-license-source-review.json > scad-native-license-review-SHA256SUMS
+      - name: Retain actual source and notice review evidence privately
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true'
+          gh release upload engine-source-audit-2026-12-05 --repo "$GH_REPO" scad-native-original-notices.tar.gz evidence/native-license-source-review.json scad-native-license-review-SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: scad-native-original-notice-review
+          path: |
+            evidence/native-license-source-review.json
+            scad-native-original-notices.tar.gz
+            scad-native-license-review-SHA256SUMS
+          retention-days: 7
