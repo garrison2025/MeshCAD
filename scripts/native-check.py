@@ -98,3 +98,45 @@ for file,solids_expected,shells_expected,volumes_expected,bounds_expected,area_e
     browser_results.append(dict(file=file,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),bytes=path.stat().st_size,valid=True,solids=solids,shells=shells,solidVolumes=volumes,bounds=bounds,area=area))
     print("Independent browser STEP PASS",file,"solids",solids,"shells",shells,"volumes",volumes)
 (browser_base/"independent-native-results.json").write_text(json.dumps({"scope":"exact browser downloads; independent native OCCT", "step":browser_results},indent=2))
+
+
+# Independently check the exact browser download and the public paired example.
+# Polygonal annulus formulas use the original specified radii and height,
+# not the exporter, tessellation readback, or JavaScript statistics.
+n=64
+angles=[2*math.pi*i/n for i in range(n)]
+outer=[((20+2*math.cos(8*a))*math.cos(a),(20+2*math.cos(8*a))*math.sin(a)) for a in angles]
+inner=[(8*math.cos(a),8*math.sin(a)) for a in angles]
+def polygon_area(points):
+    return abs(sum(x*y2-y*x2 for (x,y),(x2,y2) in zip(points,points[1:]+points[:1])))/2
+def polygon_perimeter(points):
+    return sum(math.dist(p,q) for p,q in zip(points,points[1:]+points[:1]))
+height=8
+cross_section=polygon_area(outer)-polygon_area(inner)
+expected_volume=height*cross_section
+expected_area=2*cross_section+height*(polygon_perimeter(outer)+polygon_perimeter(inner))
+expected_bounds=(min(x for x,y in outer),min(y for x,y in outer),0,max(x for x,y in outer),max(y for x,y in outer),height)
+precision_results=[]
+for path in [pathlib.Path("test-artifacts/precision-flange/converted.step"),pathlib.Path("dist/samples/precision-flange.step")]:
+    assert path.is_file() and path.stat().st_size>0,str(path)
+    reader=STEPControl_Reader()
+    assert reader.ReadFile(str(path))==IFSelect_RetDone,str(path)
+    assert reader.TransferRoots()>0,str(path)
+    shape=reader.OneShape()
+    assert not shape.IsNull() and BRepCheck_Analyzer(shape,True).IsValid(),str(path)+" invalid B-rep"
+    assert count(shape,TopAbs_SOLID)==1 and count(shape,TopAbs_SHELL)==1,str(path)
+    props=GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape,props)
+    volume=props.Mass()
+    props=GProp_GProps()
+    BRepGProp.SurfaceProperties_s(shape,props)
+    area=props.Mass()
+    box=Bnd_Box()
+    BRepBndLib.AddOptimal_s(shape,box,False,False)
+    bounds=box.Get()
+    assert abs(volume-expected_volume)<=expected_volume*1e-5,(str(path),volume,expected_volume)
+    assert abs(area-expected_area)<=expected_area*1e-5,(str(path),area,expected_area)
+    assert max(abs(x-y) for x,y in zip(bounds,expected_bounds))<.001,(str(path),bounds,expected_bounds)
+    precision_results.append(dict(file=str(path),sha256=hashlib.sha256(path.read_bytes()).hexdigest(),valid=True,volume=volume,area=area,bounds=bounds))
+    print("Independent precision flange PASS",str(path),"volume",volume,"area",area)
+pathlib.Path("test-artifacts/precision-flange/independent-native-results.json").write_text(json.dumps({"scope":"Exact browser download and published faceted example; not unrestricted analytic CAD recovery","expected":{"volume":expected_volume,"area":expected_area,"bounds":expected_bounds},"results":precision_results},indent=2))
