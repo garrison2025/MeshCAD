@@ -30,21 +30,21 @@ test('hosts with wrong bytes, missing headers, redirects or wrong MIME fail clos
  await assert.rejects(()=>checkHostedFile(origin,'engine.wasm',html,response()),/WASM MIME/);
 });
 
-test('preview holds check all three SCAD pages, sitemap and ads.txt on the same origin',async()=>{
+test('preview holds check sitemap and ads.txt on the same origin',async()=>{
  const seen=[];
  assert.equal(await checkPreviewHolds(origin,async(url,opts)=>{
   assert.equal(url.origin,origin);assert.equal(opts.redirect,'manual');
   seen.push(url.pathname);return new Response(null,{status:404});
- }),6);
- assert.deepEqual(seen,['/__meshcad_hosted_preview_missing__/','/openscad-playground/','/openscad-viewer/','/scad-to-stl/','/sitemap.xml','/ads.txt']);
- await assert.rejects(()=>checkPreviewHolds(origin,async url=>new Response(null,{status:url.pathname==='/scad-to-stl/'?200:404})),/scad-to-stl/);
+ }),3);
+ assert.deepEqual(seen,['/__meshcad_hosted_preview_missing__/','/sitemap.xml','/ads.txt']);
+ await assert.rejects(()=>checkPreviewHolds(origin,async url=>new Response(null,{status:url.pathname==='/sitemap.xml'?200:404})),/sitemap\.xml/);
  await assert.rejects(()=>checkPreviewHolds(origin,async url=>new Response(null,{status:url.pathname==='/ads.txt'?302:404})),/ads\.txt/);
 });
 
 test('hosted restricted workers must have same-origin network and no nested worker scope',async()=>{
  const locked="default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'self'; worker-src 'none'; object-src 'none'";
  const probe=(csp,path='cad-worker.js')=>checkHostedFile(origin,path,html,response(html,{headers:{...headers,'Content-Security-Policy':csp}}));
- for(const p of ['cad-worker.js','solid-worker.mjs','deposition-worker.mjs','rhino-worker.mjs'])await probe(locked,p);
+ for(const p of ['cad-worker.js','solid-worker.mjs','deposition-worker.mjs','rhino-worker.mjs','scad-studio/worker.mjs'])await probe(locked,p);
  await assert.rejects(()=>probe(locked.replace("connect-src 'self'","connect-src 'self' https:")),/connect-src/);
  await assert.rejects(()=>probe(locked.replace("worker-src 'none'","worker-src 'self'")),/worker-src/);
  await assert.rejects(()=>probe(locked+"; connect-src 'self'"),/exactly once/);
