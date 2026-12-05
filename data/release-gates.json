@@ -2,18 +2,18 @@
   "schema": 1,
   "mode": "engineering-preview",
   "candidateRoutes": 64,
-  "publicPreviewRoutes": 61,
+  "publicPreviewRoutes": 64,
   "approved": false,
   "gates": [
     {
       "id": "scad-distribution",
       "status": "blocked",
-      "reason": "Exact 23-archive/1205-member candidate and three workbench/font tests passed, private preservation verified. SDK 424 pinned recipe source bytes matched 47466416617; native consolidated ledger 47467165480: 154 unique candidates, 408 ambiguous, 219 unresolved; 461 notice candidates. 179 project compiler command parser yielded unresolved results. Full native source/build, generated input and licensing review remains open. Operator explicitly approved GPLv3-only for independent SCAD Studio source copies on 2026-12-05; LICENSE-SCAD-STUDIO.md defines the scoped grant. Source-only release is under qualification; engine distribution remains blocked. Scoped GPLv3 independent application source-only release 469963743 passed extraction/build/three workbenches and five anonymous downloads (47469453196); pinned SDK/build supplement 469965724 passed six downloads (47469884986). Native/generated code and exact binary licensing remain open."
+      "reason": "Scoped GPLv3 application source license approved. Independent public-source rebuild 47475565624 reproduced identical JS/WASM, 23 archives/1205 linked members, nine generated source/headers, three workbenches and font acceptance. Exact public runtime release 470011614 passed original 488 notice checks and nine anonymous asset downloads (47477584285). Integrated build pins the exact pair and offers separate matching application source ZIP and original notices. Integrated/hosted verification and independent legal acceptance remain separate."
     },
     {
       "id": "occt-distribution",
       "status": "blocked",
-      "reason": "Exact source-built OCCT 7.6.1 runtime public release 470001810 qualified and anonymously verified by run 47475668908. All 4775 direct sources, 332 runtime members, 10 archive hashes and 36 original notices verified; public corresponding sources and independent compatible rebuild/replacement available. Current build pins exact JS/WASM and all release assets without npm fallback. Hosted exact-byte verification and final legal acceptance remain open."
+      "reason": "Exact source-built OCCT public runtime release 470001810 passed 47475668908; 4775 direct sources, 332 runtime members, 10 archive hashes, 36 original notices, independent source rebuild/replacement and full regression. PR38 merged 7ae6ff1, main CI 47477411589 passed; hosted exact engine and 36 original notices verified 42/42 (47477669280). Technical distribution/hosted verification complete; independent legal acceptance remains separate."
     },
     {
       "id": "geometry-coverage",

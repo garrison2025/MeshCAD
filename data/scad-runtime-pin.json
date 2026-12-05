@@ -1,0 +1,61 @@
+{
+  "releaseId": 470011614,
+  "releaseUrl": "https://github.com/garrison2025/MeshCAD/releases/tag/scad-runtime-public-source-built-2026-12-05",
+  "qualificationRun": 47477584285,
+  "publicSourceRebuildRun": 47475565624,
+  "url": "https://github.com/garrison2025/MeshCAD/releases/download/scad-runtime-public-source-built-2026-12-05/scad-runtime-source-built.zip",
+  "bytes": 3954122,
+  "sha256": "dc68a90a7073c45205345f8c574e1686b0911c7ac2df436c7769c699491ba03e",
+  "engine": {
+    "openscad.js": "6216e976af1ec0d112f9dee883a7648bf8d8b3eeca0b638ff7ac02b1f018a048",
+    "openscad.wasm": "601d16e6c506e0860a5b368b2447f9e9aaf53a973211e00712957cee145d9865"
+  },
+  "publicAssets": [
+    {
+      "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-runtime-public-source-built-2026-12-05/archive-hashes.json",
+      "archiveBytes": 4281,
+      "archiveSha256": "bf4fd785297260499ba377b3048beb89f181373cb27a76d1cd7865e4286b22b3"
+    },
+    {
+      "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-runtime-public-source-built-2026-12-05/GPL-3.0.txt",
+      "archiveBytes": 34674,
+      "archiveSha256": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0"
+    },
+    {
+      "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-runtime-public-source-built-2026-12-05/manifest.json",
+      "archiveBytes": 113602,
+      "archiveSha256": "7f3721807ba159ef89f57321f07b0fe3e5c0364b01d53225721610ad3bb0ac62"
+    },
+    {
+      "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-runtime-public-source-built-2026-12-05/public-rebuild-result.json",
+      "archiveBytes": 36815,
+      "archiveSha256": "a65f5a0b6e2e98caa567c190f15fd3e275466cdbf5069e09260bcfe6bef63755"
+    },
+    {
+      "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-runtime-public-source-built-2026-12-05/README.txt",
+      "archiveBytes": 1931,
+      "archiveSha256": "2a4af96533f226243b85f316a059e6e285e33c6e1d3db7e210318f18ca40386d"
+    },
+    {
+      "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-runtime-public-source-built-2026-12-05/scad-generated-source-and-link-evidence.tar.gz",
+      "archiveBytes": 1295926,
+      "archiveSha256": "b3e789c8c72a0d00e1aa59d2084015b6d89ec3f83fb14009d7bb993d0f07575e"
+    },
+    {
+      "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-runtime-public-source-built-2026-12-05/scad-runtime-source-built.zip",
+      "archiveBytes": 3954122,
+      "archiveSha256": "dc68a90a7073c45205345f8c574e1686b0911c7ac2df436c7769c699491ba03e"
+    },
+    {
+      "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-runtime-public-source-built-2026-12-05/SHA256SUMS",
+      "archiveBytes": 725,
+      "archiveSha256": "4abe3ab399d9b0d6b97c52ef9b9247623562a5b38725be94326b5dbf00275deb"
+    },
+    {
+      "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-runtime-public-source-built-2026-12-05/source-and-notice-verification.json",
+      "archiveBytes": 2250,
+      "archiveSha256": "72fcc6ca57dc02061d24c4b3dd2bc9b615aa8adedb66b7eba33596b530402f3c"
+    }
+  ],
+  "independentLegalOpinion": false
+}

@@ -4,8 +4,8 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const HELD_PREVIEW_PATHS=['/openscad-playground/','/openscad-viewer/','/scad-to-stl/','/sitemap.xml','/ads.txt'];
-const RESTRICTED_WORKERS=new Set(['cad-worker.js','solid-worker.mjs','deposition-worker.mjs','rhino-worker.mjs']);
+const HELD_PREVIEW_PATHS=['/sitemap.xml','/ads.txt'];
+const RESTRICTED_WORKERS=new Set(['cad-worker.js','solid-worker.mjs','deposition-worker.mjs','rhino-worker.mjs','scad-studio/worker.mjs']);
 const sha=(buffer)=>createHash('sha256').update(buffer).digest('hex');
 export function previewOrigin(s){
  const u=new URL(s);
@@ -94,7 +94,7 @@ export async function checkPreviewHolds(origin,request=fetch){
 export async function auditHostedPreview(origin,root='dist'){
  origin=previewOrigin(origin);
  const entries=await list(root);
- for(const required of ['index.html','robots.txt','stl-viewer/index.html','samples/original.stl','samples/original.step','samples/original.glb'])assert.ok(entries.includes(required),'Missing local preview fixture: '+required);
+ for(const required of ['index.html','robots.txt','stl-viewer/index.html','samples/original.stl','samples/original.step','samples/original.glb','openscad-playground/index.html','openscad-viewer/index.html','scad-to-stl/index.html','scad-studio/source.zip','scad-studio/notices.zip','scad-studio/openscad.wasm'])assert.ok(entries.includes(required),'Missing local preview fixture: '+required);
  for(const file of entries)await checkHostedFile(origin,file,await readFile(join(root,file)));
  const options={redirect:'manual',signal:AbortSignal.timeout(15000)};
  const checkedUnpublishedPaths=await checkPreviewHolds(origin);

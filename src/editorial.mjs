@@ -60,5 +60,20 @@ export const editorial={
 "/dae-to-obj/":["Convert a supported static untextured Collada mesh scene to geometry-only OBJ with applied transforms.","No. DAE image references are rejected; OBJ output contains no UV, texture or material data.","No. Animated and skinned Collada inputs are rejected."],
 "/igs-to-stl/":["Tessellate supported IGS or IGES CAD surfaces into STL using a local CAD adapter.","Yes, IGS and IGES are common extensions for the same format.","Not necessarily. Disconnected or open surfaces may remain open; STL output is not certified printable."],
 "/igs-viewer/":["Inspect supported IGES tessellated surfaces locally with approximate dimensions and topology diagnostics.","Yes. IGES files can contain open surfaces. The viewer does not silently fill them.","Yes. Measurements use tessellated geometry rather than exact analytic surfaces."],
-"/obj-to-step/":["Convert eligible closed OBJ shells into a planar STEP B-rep with local tessellation readback.","No. OBJ geometry cannot reconstruct parametric CAD history.","Non-manifold or open input is rejected. Use supported cleanup and verify in independent CAD software."]
+"/obj-to-step/":["Convert eligible closed OBJ shells into a planar STEP B-rep with local tessellation readback.","No. OBJ geometry cannot reconstruct parametric CAD history.","Non-manifold or open input is rejected. Use supported cleanup and verify in independent CAD software."],
+  "/openscad-playground/": [
+    "Edit and compile supported OpenSCAD code locally, adjust recognized parameters and download checked STL geometry.",
+    "Yes. Recognized unique top-level numeric and boolean parameters can be edited without changing the rest of the source.",
+    "Yes. Choose the main SCAD file and its local companion files; remote includes and external geometry imports are rejected."
+  ],
+  "/openscad-viewer/": [
+    "View a local OpenSCAD file by compiling its supported source and inspecting the generated geometry in your browser.",
+    "SCAD stores source instructions, rather than precomputed triangles. Compile the source to inspect its resulting geometry.",
+    "Recognized unique numeric and boolean parameters can be changed through the controls. Use the playground for direct source editing."
+  ],
+  "/scad-to-stl/": [
+    "Convert supported SCAD source and local companion files into checked binary STL geometry using browser-local OpenSCAD.",
+    "Yes. OpenSCAD must evaluate supported source instructions before a triangle mesh can be exported.",
+    "Yes. Adjust recognized top-level numeric and boolean parameters, compile again, and inspect the resulting geometry before downloading."
+  ]
 };

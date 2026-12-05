@@ -54,6 +54,10 @@ jobs:
         run: |
           node scripts/rhino-fixture.mjs
           node tests/browser.mjs
+      - name: SCAD exact application source rebuild and real browser acceptance
+        run: |
+          node scripts/scad-site-check.mjs --rebuild
+          MESHCAD_GLYPH_FIXTURE=dist/scad-studio/audit-font.ttf node scripts/scad-ui-test.mjs dist
       - name: Separate-origin advertising isolation candidate
         run: node scripts/isolation-candidate.mjs
       - name: Independent CAD and DXF reader acceptance
