@@ -110,5 +110,22 @@
     "publicSourceDownloadsVerified": 5,
     "productionSwitch": false,
     "distributionApproved": false
+  },
+  "exactFinalLinkCandidate": {
+    "run": 47464129068,
+    "job": 145496575127,
+    "pairArtifact": 15904353570,
+    "runtimeRecipeRun": 47461721852,
+    "runtimeRecipeArtifact": 15906843702,
+    "wasmSha256": "9e468f9baddcaa5186107a6f33b5f82f0ecf60dbb8033f1fd114a60ae20fac79",
+    "jsSha256": "8b090be386bc8ffba32222aa19f38742ae8ed35707819beb7f8ab4938a28c97a",
+    "directObjects": 4775,
+    "uniqueSourceCandidates": 4775,
+    "runtimeArchivesHashMatched": 10,
+    "runtimeExtractedMembersMatched": 332,
+    "fullRegressionPassed": true,
+    "productionSwitch": false,
+    "distributionApproved": false,
+    "scope": "Unique direct object source candidates and exact runtime recipes; not final generated-code, notices or served distribution clearance."
   }
 }
