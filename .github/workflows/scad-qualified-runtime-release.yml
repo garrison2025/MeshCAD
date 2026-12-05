@@ -1,0 +1,199 @@
+name: Release exact reproducible OpenSCAD runtime with notices and generated source
+on:
+  push:
+    branches: [audit/scad-final-link-from-preserved-source]
+    paths: [.github/workflows/scad-qualified-runtime-release.yml]
+permissions: {}
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 7ae6ff1118f1ff138c43ee0be11083f920153c4f
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Verify the exact public-source rebuilt pair and original notices
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p inputs rebuilt notices public runtime generated
+          gh api repos/$GH_REPO/actions/runs/47475565624 | jq -e '.head_sha=="3747df79d4b454eb2e53357dd3961d7f81d50207" and .conclusion=="success"'
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft==true and .tag_name=="engine-source-audit-2026-12-05"'
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir inputs --pattern scad-public-source-rebuilt-pair.tar.gz --pattern scad-native-original-notices.tar.gz --pattern native-license-source-review.json --pattern public-rebuild-result.json --pattern archive-hashes.json
+          (cd inputs; cat <<'EOF' | sha256sum --check
+          1f2fe0ee17b9b29815140a9f59befe76f621a96080e3093592ae99a7ca8c2cac  scad-public-source-rebuilt-pair.tar.gz
+          51047eb353d1ad750c022f8dad9ea77afaf5b83bca31e13ded37e9c01ada924b  scad-native-original-notices.tar.gz
+          e196428f6816db410fab195deb346117904e755b9d04865132cd88c3b890b448  native-license-source-review.json
+          a65f5a0b6e2e98caa567c190f15fd3e275466cdbf5069e09260bcfe6bef63755  public-rebuild-result.json
+          bf4fd785297260499ba377b3048beb89f181373cb27a76d1cd7865e4286b22b3  archive-hashes.json
+          EOF
+          )
+          tar -xzf inputs/scad-public-source-rebuilt-pair.tar.gz -C rebuilt
+          (cd rebuilt && sha256sum --check SHA256SUMS)
+          cmp rebuilt/public-rebuild-result.json inputs/public-rebuild-result.json
+          cmp rebuilt/archive-hashes.json inputs/archive-hashes.json
+          jq -e '.archiveCount==23 and .extractedMemberCount==1205 and .publicSourceRebuildPassed and .threeWorkbenchesAndFontPassed and (.generatedInputs|length)==9 and .engine["openscad.js"]=="6216e976af1ec0d112f9dee883a7648bf8d8b3eeca0b638ff7ac02b1f018a048" and .engine["openscad.wasm"]=="601d16e6c506e0860a5b368b2447f9e9aaf53a973211e00712957cee145d9865"' rebuilt/public-rebuild-result.json
+          (cd rebuilt/engine; printf '%s\n' '6216e976af1ec0d112f9dee883a7648bf8d8b3eeca0b638ff7ac02b1f018a048  openscad.js' '601d16e6c506e0860a5b368b2447f9e9aaf53a973211e00712957cee145d9865  openscad.wasm' | sha256sum --check)
+          tar -xzf inputs/scad-native-original-notices.tar.gz -C notices
+          cp licenses/scad-studio-GPL-3.0-only.txt runtime/COPYING
+          cp rebuilt/engine/openscad.{js,wasm} runtime/
+          cp -a notices/notices runtime/
+          cp rebuilt/{public-rebuild-result.json,archive-hashes.json} public/
+          cp -a rebuilt/generated generated/
+          cp rebuilt/{extraction.tsv,final.map,ninja-commands.txt,tool-versions.txt,base-packages.txt,final-packages.txt,public-rebuild-result.json,archive-hashes.json} generated/
+      - name: Verify all current public source inputs and applicable original notice inventory
+        run: |
+          set -euo pipefail
+          node scripts/verify-public-source.mjs
+          base=https://github.com/garrison2025/MeshCAD/releases/download/openscad-project-source-audit-2026-12-05
+          curl -fLsS --retry 3 "$base/openscad-project-source.tar.gz" -o inputs/project.tar.gz
+          echo '53ef900394a4d4e98caa8b014d367b1bc0b31f245393cd734c6692408248a0de  inputs/project.tar.gz' | sha256sum --check
+          python3 - <<'PY'
+          import json,pathlib,hashlib,tarfile,re,collections
+          review=json.load(open('inputs/native-license-source-review.json'))
+          result=json.load(open('rebuilt/public-rebuild-result.json'))
+          actual=json.load(open('rebuilt/archive-hashes.json'))
+          assert len(actual)==23 and sum(x['memberCount'] for x in actual)==1205
+          assert {x['path']:x['memberCount'] for x in actual}=={x['path']:len(x['members']) for x in result['archives']}
+          assert all(re.fullmatch('[a-f0-9]{64}',x['sha256']) for x in actual)
+          for r in review['notices']:
+              f=pathlib.Path('runtime/notices')/pathlib.Path(r['archive']).name/r['path']
+              b=f.read_bytes()
+              assert len(b)==r['bytes'] and hashlib.sha256(b).hexdigest()==r['sha256'],str(f)
+          native=pathlib.Path('runtime/notices/recipe-and-native-sources.tar.gz/libs')
+          roots=['openscad','lib3mf','boost','doubleconversion','fontconfig','freetype','glib','gmp','harfbuzz','mpfr','libxml2','zlib','libzip','cgal','eigen']
+          assert all((native/r).is_dir() and any(p.is_file() for p in (native/r).rglob('*')) for r in roots)
+          def content(root):
+              return '\n'.join(p.read_text(errors='replace') for p in root.rglob('*') if p.is_file())
+          checks=[
+              ('openscad',r'GNU GENERAL PUBLIC LICENSE'),
+              ('openscad',r'CGAL library'),
+              ('lib3mf',r'Redistribution and use in source and binary forms'),
+              ('boost',r'Boost Software License'),
+              ('doubleconversion',r'Redistribution and use in source and binary forms'),
+              ('fontconfig',r'Permission to use, copy, modify'),
+              ('freetype',r'FreeType Project LICENSE'),
+              ('glib',r'GNU LESSER GENERAL PUBLIC LICENSE'),
+              ('gmp',r'GNU LESSER GENERAL PUBLIC LICENSE'),
+              ('harfbuzz',r'Old MIT'),
+              ('mpfr',r'GNU LESSER GENERAL PUBLIC LICENSE'),
+              ('libxml2',r'Permission is hereby granted'),
+              ('zlib',r'commercial applications'),
+              ('libzip',r'Redistribution and use in source and binary forms'),
+              ('cgal',r'GNU (?:LESSER )?GENERAL PUBLIC LICENSE'),
+              ('eigen',r'Mozilla Public License')
+          ]
+          for root,pat in checks:assert re.search(pat,content(native/root),re.I),root
+          # Check actual submodule notices rather than attributing all project code to GPL alone.
+          for sub,pat in [('Clipper2',r'Boost Software License'),('manifold',r'Apache License')]:
+              p=native/'openscad'/'submodules'/sub
+              assert p.is_dir() and re.search(pat,content(p),re.I),sub
+          with tarfile.open('inputs/project.tar.gz') as t:
+              files={m.name.removeprefix('./'):m for m in t if m.isfile()}
+              required=['src/version.cc.in','cmake/Modules/openscad_version.cmake','src/core/lexer.l','src/core/parser.y','src/core/customizer/comment_lexer.l','src/core/customizer/comment_parser.y','CMakeLists.txt']
+              hashes={}
+              for n in required:
+                  m=files['libs/openscad/'+n];hashes[n]=hashlib.sha256(t.extractfile(m).read()).hexdigest()
+              cm=t.extractfile(files['libs/openscad/CMakeLists.txt']).read().decode()
+              for n in ['version.cc.in','FLEX_TARGET(openscad_lexer','BISON_TARGET(openscad_parser','FLEX_TARGET(comment_lexer','BISON_TARGET(comment_parser']:
+                  assert n in cm,n
+              # Verify version-upgrade permission in the actual application source.
+              src=t.extractfile(files['libs/openscad/src/core/lexer.l']).read().decode(errors='replace')
+              assert re.search(r'(?:any later version|GPL-2.0-or-later)',src,re.I),'Review actual GPL version permission'
+          for name,hashval in result['generatedInputs'].items():
+              p=pathlib.Path('generated/generated')/name
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==hashval
+          report={'publicRebuildRun':47475565624,'bitIdenticalToPreviouslyQualifiedPair':True,'archiveCount':23,'linkedMembers':1205,'generatedFiles':result['generatedInputs'],'preferredSourceHashes':hashes,'originalNoticeFilesChecked':len(review['notices']),'licenseRootsChecked':roots+['openscad/submodules/Clipper2','openscad/submodules/manifold'],'scope':'Engineering verification of actual source, generated inputs and original notices; not an independent legal opinion.'}
+          pathlib.Path('public/source-and-notice-verification.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('SCAD_ORIGINAL_NOTICES_AND_GENERATOR_INPUTS_VERIFIED',len(review['notices']))
+          PY
+      - name: Assemble distributable runtime and generated source supplement
+        run: |
+          set -euo pipefail
+          cat > runtime/README.txt <<'EOF'
+          OpenSCAD WebAssembly — exact public-source rebuilt runtime for MeshCAD.
+          OpenSCAD source 04834adb1ba3c9a6e4160747c91cbadbce9c37b3.
+          Build recipe dc2ff913b4193b1ebfef863da3f7e84f8fbc1e11.
+          GPLv3 distribution of the combined work; retain original upstream
+          copyright notices, CGAL exception, LGPL and permissive licenses.
+          No additional restrictions on GPL rights. No warranty.
+          The original source notices are included in notices/; notices from
+          nonlinked source files may also be present. See the source archives
+          for per-file license statements and full license terms.
+          Exact corresponding source inputs are offered without charge:
+          https://github.com/garrison2025/MeshCAD/releases/tag/openscad-project-source-audit-2026-12-05
+          https://github.com/garrison2025/MeshCAD/releases/tag/openscad-native-dependency-source-audit-2026-12-05
+          https://github.com/garrison2025/MeshCAD/releases/tag/scad-sdk-build-source-supplement-2026-12-05
+          https://github.com/garrison2025/MeshCAD/releases/tag/scad-studio-source-gplv3-2026-12-05
+          https://github.com/garrison2025/MeshCAD/releases/tag/scad-dejavu-font-source-2.37-8
+          Exact generated source and linker evidence are included as a separate
+          asset in this release. The public-source rebuild passed and produced
+          the identical JS/WASM pair tested with all three independent tools.
+          Build instructions: extract project and native archives to one recipe
+          directory; restore GLib fallback sources and PCRE2 cache; copy the
+          crossfile; use the pinned SDK digest and original Dockerfile.base
+          and Dockerfile.link-audit from the SDK supplement. The full actual
+          reproducible procedure is at:
+          https://github.com/garrison2025/MeshCAD/blob/3747df79d4b454eb2e53357dd3961d7f81d50207/.github/workflows/scad-public-source-rebuild-final.yml
+          The application source package is separately GPLv3-only for the
+          authorized independent application. No repository-wide license grant.
+          This engineering qualification is not a legal opinion.
+          EOF
+          cp public/source-and-notice-verification.json runtime/
+          cp public/public-rebuild-result.json runtime/
+          cp public/archive-hashes.json runtime/
+          cp runtime/README.txt public/README.txt
+          cp runtime/COPYING public/GPL-3.0.txt
+          tar -czf public/scad-generated-source-and-link-evidence.tar.gz -C generated .
+          python3 - <<'PY'
+          import pathlib,hashlib,json,zipfile
+          p=pathlib.Path('runtime')
+          records=[]
+          for f in sorted(p.rglob('*')):
+              if f.is_file():
+                  b=f.read_bytes();records.append({'path':str(f.relative_to(p)),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()})
+          d={'engine':'OpenSCAD','license':'GPLv3 combined-work distribution; upstream terms retained','sourceCommit':'04834adb1ba3c9a6e4160747c91cbadbce9c37b3','recipeCommit':'dc2ff913b4193b1ebfef863da3f7e84f8fbc1e11','publicSourceRebuildRun':47475565624,'bitIdentical':True,'threeWorkbenchesAndFontPassed':True,'sourceAndNoticesEngineeringQualified':True,'independentLegalOpinion':False,'files':records}
+          (p/'manifest.json').write_text(json.dumps(d,indent=2)+'\n')
+          with zipfile.ZipFile('public/scad-runtime-source-built.zip','w',zipfile.ZIP_DEFLATED) as z:
+              for f in sorted(p.rglob('*')):
+                  if f.is_file():z.write(f,str(f.relative_to(p)))
+          pathlib.Path('public/manifest.json').write_bytes((p/'manifest.json').read_bytes())
+          PY
+          (cd public && sha256sum * > SHA256SUMS && sha256sum --check SHA256SUMS)
+      - name: Publish exact runtime and complete source supplement
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          tag=scad-runtime-public-source-built-2026-12-05
+          if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then echo 'Refusing overwrite'; exit 1; fi
+          gh release create "$tag" --repo "$GH_REPO" --target 7ae6ff1118f1ff138c43ee0be11083f920153c4f --title "OpenSCAD exact public-source rebuilt runtime, generated sources and notices" --notes-file public/README.txt --latest=false public/*
+          gh release view "$tag" --repo "$GH_REPO" --json isDraft,assets,url > receipt.json
+          jq -e '.isDraft==false and (.assets|length)==9' receipt.json
+          mkdir downloaded
+          for f in public/*; do
+            n="$(basename "$f")"
+            curl -fLsS --retry 3 "https://github.com/$GH_REPO/releases/download/$tag/$n" -o "downloaded/$n"
+            cmp "$f" "downloaded/$n"
+          done
+          (cd downloaded && sha256sum --check SHA256SUMS)
+          echo SCAD_EXACT_RUNTIME_PUBLIC_RELEASE_VERIFIED
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: scad-qualified-runtime-receipt
+          path: |
+            receipt.json
+            public/manifest.json
+            public/source-and-notice-verification.json
+            public/SHA256SUMS
+          retention-days: 7
