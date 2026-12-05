@@ -30,7 +30,7 @@
     {
       "id": "device-acceptance",
       "status": "blocked",
-      "reason": "Run 47444469235 (22923fa) Windows Chromium and macOS WebKit desktop/touch emulation passed; Linux WebKit passed. Run 47445273921 confirmed actual Firefox WebGL rendered pixels and projection with Xvfb/Mesa llvmpipe. Physical Android/iOS and GPU device-specific acceptance still blocked. Actual hosted Chromium screenshots and interaction checks passed 47462508542; not physical mobile acceptance."
+      "reason": "Run 47444469235 (22923fa) Windows Chromium and macOS WebKit desktop/touch emulation passed; Linux WebKit passed. Run 47445273921 confirmed actual Firefox WebGL rendered pixels and projection with Xvfb/Mesa llvmpipe. Physical Android/iOS and GPU device-specific acceptance still blocked. Actual hosted Chromium screenshots and interaction checks passed 47462508542; not physical mobile acceptance. Final exact runtime revision 8af7cb8 requalified by one-time PR70 run 47583009048: Windows Chromium 141.0.7390.37 desktop and Pixel 7 touch emulation, macOS WebKit 26.0 desktop and iPhone 13 touch emulation, Ubuntu 24.04 Firefox strict software WebGL visible pixels/projection and WebKit; actual local file readback, zero page errors and external requests. Windows Git CRLF transformation of GPL COPYING fixed in audit checkout; original pinned license bytes preserved via .gitattributes in PR71. Physical devices and hardware GPU remain unverified; no physical-device acceptance claimed."
     },
     {
       "id": "domain",
