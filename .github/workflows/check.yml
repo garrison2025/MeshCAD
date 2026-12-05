@@ -24,6 +24,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       - run: npm run build
+        id: build
       - name: Verify original sample reproducibility across time zones
         run: |
           sha256sum dist/samples/manifest.json > /tmp/meshcad-sample.sha256
@@ -81,15 +82,15 @@ jobs:
           npm audit --omit=dev --audit-level=moderate
           npm audit --audit-level=moderate
       - name: Monthly live preview HTTP parity
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         run: |
           set -o pipefail
           node scripts/verify-hosted-preview.mjs https://meshcad.pages.dev/ dist | tee test-artifacts/live-parity.json
       - name: Monthly original native notice verification
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         run: node scripts/native-notice-check.mjs --upstream
       - name: Monthly anonymous engine and source download
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         run: node scripts/verify-public-source.mjs
       - name: Verification status summary
         if: always()

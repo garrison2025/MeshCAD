@@ -2,9 +2,33 @@
 
 Build generates exact SHA-256 inventory of every copied vendor asset, package version, lockfile integrity and local notice links. This records actual distribution, not just dependency declarations. Build fails on an unclassified runtime package, missing notices or unclassified vendor asset. Build/test-only npm dependencies are separately recorded, not claimed to be distributed.
 
-Commercial release remains blocked until exact corresponding LGPL source, native transitive notices, rebuild/replacement evidence and OpenSCAD GPL distribution requirements are independently verified. Upstream reference URLs alone do not establish corresponding-source compliance. OpenSCAD remains unshipped. No paid dependency or new route is introduced.
+Commercial release remains blocked until exact corresponding LGPL source, native transitive notices, rebuild/replacement evidence and OpenSCAD GPL distribution requirements are independently verified. Upstream reference URLs alone do not establish corresponding-source compliance. This historical restriction was superseded by the exact source-built distribution and scoped verification documented below. No paid dependency or new route is introduced.
 
 Workspace replacement clears previous model and export state before loading a supported new selection. A failed replacement cannot export stale geometry; an unsupported selection leaves the existing workspace explicitly unchanged.
 
 ## Native library notices — December 5
 Manifold v3.5.5 publish_npm.yml pins Emscripten 5.0.2, disables parallel TBB, and uses the default Clipper2 cross-section backend (fallback commit 46f639177fe418f9689e8ddb74f08a870c71f5b4). The recipe, not an exact original npm link map, establishes this scope. Rhino3dm commit 1e0c80e6b9cf7ff3c1579d287e178b21634a2a6d uses emscripten/emsdk:3.1.30; CMake directly includes OpenNURBS 6c91d229ab561fe21c92ffdd97934c77ff945e0a, its zlib and UUID files, and links Draco 9036ecd96bfe9746046117607bc17366894ec8e1. Python-only bindings are not represented as WASM dependencies. Original upstream notice texts and exact source URLs are shipped in the two new NATIVE-NOTICES files and recorded by the actual runtime inventory. No version changes; no assertion of exact final linked archive membership or independent legal clearance. Earlier statements that OpenSCAD is unshipped are superseded by main 9407529 and hosted run 47479583750. OCCT and OpenSCAD technical gates are verified as of b17d759.
+
+## Original upstream notice text verification — 2026-12-05
+The 19 blocks in the two shipped notice bundles at main e36bcda were individually retrieved through GitHub's contents API at the references recorded in their Original source fields. Every returned UTF-8 source text matched its bundled block exactly (including whitespace and line endings as represented by the API). This is an upstream-text check, not a native link-map or hosted-byte check.
+
+| Manifold block | Upstream Git blob |
+|---|---|
+| Manifold | 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64 |
+| Clipper2 | 36b7cd93cdfbac762f5be4c6ce276df2ea6305c2 |
+| SDK LICENSE | 70cabe388d27da221bd769c50b427a35354f4f1d |
+| compiler-rt | 5a79a1b9d5cb0af9a779751f07033e44ca3b14d8 |
+| musl | c1628e9ac84f927fe791124ec172fb61c760bb9b |
+| libcxx | e159d283443f92ac78b964d2bccebe8f95d5d445 |
+| libcxxabi | b75c0441bcd5be32b5a07e2a1ffc7e67b6d99f16 |
+| libunwind | 1e3120621caeb62648745a42f7a9a25d1e2731ab |
+
+| Rhino3dm block | Upstream Git blob |
+|---|---|
+| Rhino3dm | 4d7b1e70e8ce7bcc390badb322d5498804f54c5b |
+| openNURBS | 101db5f8f5b99e27d7142bc1074c8159924e68de |
+| UUID | 2f17068367d962ff5dc7a3c1bf213bc0bf6a383d |
+| zlib header | 022817927ce3d6b1abe5ac57bff70e7de5291ae0 |
+| Draco | 30109545483a9b9889532c2bd5254c6fee4eb121 |
+
+The six Rhino3dm SDK blocks at its separately pinned Emscripten commit also matched the six SDK blob IDs above exactly. Result: 8/8 Manifold and 11/11 Rhino3dm original text matches. Exact final linked archive/member membership still requires original build/link records or independently reproducible equivalent runtime evidence; no such result is asserted here.
