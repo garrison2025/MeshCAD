@@ -181,3 +181,5 @@ main[data-home=true] .home-dxf-section>.fineprint,main[data-home=true] .sample-r
 @media(max-width:620px){.personal-nav-heading button{min-height:36px}#diagnosticReport,#conversionReport{min-height:44px}}
 
 .compatibility-matrix{margin:0 0 24px}.compatibility-matrix summary{font-weight:700;cursor:pointer}.compatibility-matrix h3{font-size:16px;line-height:1.4}.matrix-scroll{max-width:100%;overflow:auto;margin:16px 0;border:1px solid var(--line);border-radius:8px}.matrix-scroll table{width:100%;min-width:650px;border-collapse:collapse;font-size:13px;text-align:left}.matrix-scroll th,.matrix-scroll td{padding:12px;vertical-align:top;border-bottom:1px solid var(--line);line-height:1.55}.matrix-scroll thead{background:var(--panel2)}.matrix-scroll tbody tr:last-child>*{border-bottom:0}
+
+.diagnostic-hint{flex:1 0 100%;font-size:12px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}.statusbar:has(#diagnosticHint:not([hidden])){align-items:flex-start;padding-block:8px}
