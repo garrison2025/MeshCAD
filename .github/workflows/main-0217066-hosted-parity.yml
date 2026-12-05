@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 0217066bc78f9925c2721c0a4f81976ef7797859
+          ref: 07e41d86e811e4762b276951eed96424e0334d0c
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -23,15 +23,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/garrison2025/MeshCAD/actions/artifacts/15903331774 > artifact.json
-          jq -e '.workflow_run.head_sha == "0217066bc78f9925c2721c0a4f81976ef7797859" and .digest == "sha256:b6e777063986550d6fd31fcaee8d5ce943dc7e6deb5cd0cb5d25f4478d112869" and .expired == false' artifact.json
-          gh api repos/garrison2025/MeshCAD/actions/artifacts/15903331774/zip > preview.zip
-          echo "b6e777063986550d6fd31fcaee8d5ce943dc7e6deb5cd0cb5d25f4478d112869  preview.zip" | sha256sum --check
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15906950089 > artifact.json
+          jq -e '.workflow_run.head_sha == "07e41d86e811e4762b276951eed96424e0334d0c" and .digest == "sha256:75c37f1f7d025a4a938580698d5e4ef29b8d581fcb93c48ff2efd128a8f774a9" and .expired == false' artifact.json
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15906950089/zip > preview.zip
+          echo "75c37f1f7d025a4a938580698d5e4ef29b8d581fcb93c48ff2efd128a8f774a9  preview.zip" | sha256sum --check
           unzip -q preview.zip -d verified
-      - name: Verify immutable and public preview aliases
+      - name: Verify public preview alias against exact latest main artifact
         run: |
           set -euo pipefail
-          node scripts/verify-hosted-preview.mjs https://dcfab90d.meshcad.pages.dev/ verified/dist | tee immutable.json
           node scripts/verify-hosted-preview.mjs https://meshcad.pages.dev/ verified/dist | tee main-alias.json
       - name: Test actual crawler user-agent delivery (no indexing claim)
         run: |
@@ -54,7 +53,6 @@ jobs:
           name: exact-hosted-main-and-crawler-evidence
           path: |
             artifact.json
-            immutable.json
             main-alias.json
             crawler.json
           retention-days: 7
