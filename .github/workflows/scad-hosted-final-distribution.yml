@@ -1,0 +1,113 @@
+name: Final hosted SCAD distribution and all 64 preview routes
+on:
+  push:
+    branches: [audit/main-0217066-hosted-parity]
+    paths: [.github/workflows/scad-hosted-final-distribution.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  hosted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 94075292976312163769745a8967c212136b4e06
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Verify successful exact website artifact and compare complete source trees
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=garrison2025/MeshCAD
+          test "$(git rev-parse HEAD)" = 94075292976312163769745a8967c212136b4e06
+          gh api repos/$repo/actions/runs/47478626180 | jq -e '.conclusion=="success" and .head_sha=="d269ed7c02c501cbdfb9a3a470b14afe5a4e0568"'
+          gh api repos/$repo/actions/runs/47479259654 | jq -e '.conclusion=="success" and .head_sha=="990e5bb8cc53d8ef9e9e5abc46c3f6557310c150"'
+          gh api repos/$repo/git/trees/d269ed7c02c501cbdfb9a3a470b14afe5a4e0568?recursive=1 > old-tree.json
+          gh api repos/$repo/git/trees/94075292976312163769745a8967c212136b4e06?recursive=1 > main-tree.json
+          python3 - <<'PY'
+          import json
+          def tree(p):
+              d=json.load(open(p));assert not d['truncated']
+              return {x['path']:x['sha'] for x in d['tree'] if x['type']=='blob'}
+          a,b=tree('old-tree.json'),tree('main-tree.json')
+          changes={k for k in a.keys()|b.keys() if a.get(k)!=b.get(k)}
+          assert changes=={'.github/workflows/scad-pinned-font-candidate.yml'},changes
+          print('EXACT_SITE_SOURCE_TREE_MATCH_EXCEPT_VERIFIED_CI_RULE')
+          PY
+          gh api repos/$repo/actions/artifacts/15915088326 > artifact.json
+          jq -e '.workflow_run.head_sha=="d269ed7c02c501cbdfb9a3a470b14afe5a4e0568" and .digest=="sha256:7bde71f367272ef02b8614045ea5f4428161a6cf68227c3f8075e6666209ba81" and .expired==false' artifact.json
+          gh api repos/$repo/actions/artifacts/15915088326/zip > preview.zip
+          echo '7bde71f367272ef02b8614045ea5f4428161a6cf68227c3f8075e6666209ba81  preview.zip' | sha256sum --check
+          unzip -q preview.zip -d verified
+      - name: Verify actual deployed bytes and preview safety
+        run: |
+          set -euo pipefail
+          node scripts/verify-hosted-preview.mjs https://meshcad.pages.dev/ verified/dist | tee hosted-parity.json
+          python3 - <<'PY'
+          import pathlib,json,hashlib,urllib.request
+          root=pathlib.Path('verified/dist')
+          d=json.loads((root/'scad-studio/distribution.json').read_text())
+          assert d['releaseId']==470011614 and d['originalNoticeFilesChecked']==488 and d['bitIdentical']
+          rows=[]
+          for ua in ['Mozilla/5.0','Googlebot','bingbot','OAI-SearchBot','GPTBot','ClaudeBot','PerplexityBot']:
+              for path in ['/','/step-to-stl/','/licenses/','/openscad-playground/','/openscad-viewer/','/scad-to-stl/']:
+                  with urllib.request.urlopen(urllib.request.Request('https://meshcad.pages.dev'+path,headers={'User-Agent':ua}),timeout=30) as r:
+                      assert r.status==200 and 'noindex' in r.headers.get('X-Robots-Tag','').lower()
+                      assert r.read()==(root/path.lstrip('/')/'index.html').read_bytes()
+                      rows.append({'userAgent':ua,'path':path,'status':200,'byteIdentical':True})
+          pathlib.Path('crawler.json').write_text(json.dumps(rows,indent=2))
+          print('HOSTED_CRAWLER_UA_CASES',len(rows))
+          PY
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install chromium
+      - name: Exercise actual hosted SCAD routes and downloaded STL
+        run: |
+          set -euo pipefail
+          cat > hosted-scad-test.mjs <<'JS'
+          import assert from "node:assert/strict";
+          import {readFile,writeFile} from "node:fs/promises";
+          import {chromium} from "playwright";
+          import {readSTL,stats,topology} from "./src/mesh.mjs";
+          const origin="https://meshcad.pages.dev", browser=await chromium.launch({headless:true});
+          try{
+            const page=await browser.newPage({viewport:{width:1366,height:900},acceptDownloads:true});
+            const requests=new Set(),errors=[];
+            page.on("request",r=>requests.add(r.url()));page.on("pageerror",e=>errors.push(e.message));
+            await page.route("**/*",r=>r.request().url().startsWith(origin+"/")?r.continue():r.abort());
+            const results=[];
+            for(const route of ["/openscad-playground/","/openscad-viewer/","/scad-to-stl/"]){
+              const r=await page.goto(origin+route);assert.equal(r.status(),200);
+              await page.locator("#sample").click();
+              const width=page.locator("#parameters label").filter({hasText:"width"}).locator("input");
+              await width.fill("30");await width.dispatchEvent("change");await page.locator("#compile").click();
+              await page.waitForFunction(()=>!document.querySelector("#download").disabled||document.querySelector("#status").dataset.error==="true",null,{timeout:55000});
+              assert.equal(await page.locator("#status").getAttribute("data-error"),"false",await page.locator("#diagnostics").textContent());
+              const [d]=await Promise.all([page.waitForEvent("download"),page.locator("#download").click()]);
+              const bytes=await readFile(await d.path()),mesh=readSTL(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)),s=stats(mesh);
+              assert.deepEqual(s.dimensions,[30,10,10]);assert.ok(Math.abs(s.volume-2910)<.001);assert.ok(topology(mesh).closed);
+              for(const path of ["/scad-studio/source.zip","/scad-studio/notices.zip","/scad-studio/COPYING"])assert.equal(await page.locator('a[href="'+path+'"]').count(),1);
+              await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+              await page.setViewportSize({width:1366,height:900});
+              results.push({route,dimensions:s.dimensions,volume:s.volume,bytes:bytes.length,closed:true,sourceOffer:true,mobileWidth:390});
+            }
+            assert.ok(requests.has(origin+"/scad-studio/openscad.wasm"));assert.ok(requests.has(origin+"/scad-studio/worker.mjs"));assert.ok([...requests].every(x=>x.startsWith(origin+"/")));assert.deepEqual(errors,[]);
+            await writeFile("hosted-scad.json",JSON.stringify({results,engineRelease:470011614,sourceAndNoticeOfferVerified:true,localRequestsOnly:true,independentLegalOpinion:false},null,2));
+            console.log("HOSTED_SCAD_THREE_ROUTE_DOWNLOAD_PASS",results.length);
+          }finally{await browser.close()}
+          JS
+          node hosted-scad-test.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: final-hosted-scad-distribution-evidence
+          path: |
+            artifact.json
+            hosted-parity.json
+            crawler.json
+            hosted-scad.json
+          retention-days: 7
