@@ -1,0 +1,107 @@
+name: OpenSCAD actual project archive compile command and source audit
+on:
+  push:
+    branches: [audit/scad-final-link-from-preserved-source]
+    paths: [.github/workflows/scad-project-compile-recipe-audit.yml]
+permissions: {}
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Retrieve exact link pair and pinned native source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p inputs extracted evidence
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir inputs --pattern scad-final-link-pair.zip
+          echo '2442c865c23246c42cd5a7b4a5dec00250a241fdea17072e2c81a126e9660844  inputs/scad-final-link-pair.zip' | sha256sum --check
+          unzip -q inputs/scad-final-link-pair.zip -d extracted
+          p=$(find extracted -name extraction-evidence.json -type f)
+          test "$(printf '%s\n' "$p" | wc -l)" = 1
+          (cd "$(dirname "$p")" && sha256sum --check SHA256SUMS)
+          cp "$p" inputs/extraction.json
+          cp "$(dirname "$p")/ninja-commands.txt" inputs/commands.txt
+          curl -fLsS --retry 2 https://github.com/garrison2025/MeshCAD/releases/download/openscad-native-dependency-source-audit-2026-12-05/native-dependency-source.tar.gz -o inputs/native.tar.gz
+          echo 'e2f474e7c34969a093311a802851d7d5b95d00f279651272ad7bccf14a43966b  inputs/native.tar.gz' | sha256sum --check
+      - name: Resolve archive membership through actual Ninja commands
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import collections,pathlib,posixpath,shlex,tarfile,hashlib,json
+          inp=pathlib.Path('inputs')
+          actual=json.loads((inp/'extraction.json').read_text())
+          assert actual['archiveCount']==23 and actual['extractedMemberCount']==1205
+          def norm(p):return posixpath.normpath(p)
+          def base(p):return pathlib.PurePosixPath(p).name
+          commands=collections.defaultdict(set);archive_objects=collections.defaultdict(set)
+          for line in (inp/'commands.txt').read_text().splitlines():
+              try:t=shlex.split(line)
+              except ValueError:continue
+              if '-c' in t and '-o' in t:
+                  try:commands[norm(t[t.index('-o')+1])].add(norm(t[t.index('-c')+1]))
+                  except IndexError:pass
+              # Only actual ar invocations with explicit archive and object paths.
+              # Do not infer a member from a path in an rm or compiler command.
+              for i,x in enumerate(t):
+                  if base(x) not in {'ar','emar','llvm-ar','gcc-ar'}:continue
+                  tail=t[i+1:]
+                  for j,a in enumerate(tail):
+                      if not a.endswith('.a'):continue
+                      if j==0 or not all(c in 'crsquvDTUS-' for c in tail[j-1]):continue
+                      for o in tail[j+1:]:
+                          if o in {'&&',';','||'}:break
+                          if o.endswith(('.o','.obj','.bc')):archive_objects[norm(a)].add(norm(o))
+                      break
+          rows=[]
+          with tarfile.open(inp/'native.tar.gz','r:gz') as tf:
+              members={m.name.removeprefix('./'):m for m in tf if m.isfile()}
+              source_index=collections.defaultdict(list)
+              for n in members:source_index[base(n)].append(n)
+              for a in actual['archives']:
+                  if a['path'].startswith('/'):continue
+                  path=norm(a['path'])
+                  for member in a['members']:
+                      objects=sorted(o for o in archive_objects.get(path,set()) if base(o)==base(member))
+                      sources=sorted({s for o in objects for s in commands.get(o,set())})
+                      candidates=set()
+                      for src in sources:
+                          # Require a nontrivial suffix from the actual compiler path.
+                          for n in source_index[base(src)]:
+                              parts=pathlib.PurePosixPath(src).parts
+                              for k in range(min(len(parts),8),2,-1):
+                                  suffix='/'.join(parts[-k:])
+                                  if n==suffix or n.endswith('/'+suffix):
+                                      candidates.add(n);break
+                      row={'archive':path,'member':member,'objects':objects,'compilerSources':sources,'sourceCandidates':sorted(candidates),'state':'UNRESOLVED'}
+                      if len(objects)==len(sources)==len(candidates)==1:
+                          n=next(iter(candidates))
+                          row.update(state='COMPILE_COMMAND_SOURCE_PATH_MATCH',sourceSHA256=hashlib.sha256(tf.extractfile(members[n]).read()).hexdigest())
+                      elif len(candidates)>1 or len(sources)>1 or len(objects)>1:row['state']='AMBIGUOUS'
+                      rows.append(row)
+          assert len(rows)==179
+          counts=dict(collections.Counter(r['state'] for r in rows))
+          result={'engine':actual['engine'],'projectMemberCount':179,'counts':counts,'rows':rows,'scope':'Project archive and compile command path matching only; no original archive byte hashes or generated input proof. All unresolved paths remain gaps.','distributionApproved':False}
+          pathlib.Path('evidence/scad-project-compile-recipe-ledger.json').write_text(json.dumps(result,indent=2))
+          print('SCAD_PROJECT_COMPILE_RECIPE_COUNTS',json.dumps(counts))
+          PY
+      - name: Preserve private evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          (cd evidence && sha256sum scad-project-compile-recipe-ledger.json > scad-project-compile-recipe-SHA256SUMS && sha256sum --check scad-project-compile-recipe-SHA256SUMS)
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true'
+          gh release upload engine-source-audit-2026-12-05 --repo "$GH_REPO" evidence/scad-project-compile-recipe-ledger.json evidence/scad-project-compile-recipe-SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: scad-project-compile-recipe-evidence
+          path: evidence/
+          retention-days: 7
