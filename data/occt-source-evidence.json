@@ -77,6 +77,21 @@
     "compilerReportedEmscriptenCommit": "c55ff404dbe1eb9f263c48b584d5ba627224763a",
     "publicTagCommitDiffers": "40e6b046cf7d3d9d0789196a3e26689ccaec0948",
     "actualLinkedRuntimeNotYetMapped": true,
-    "compilerVersionEvidenceRun": 47448327566
+    "compilerVersionEvidenceRun": 47448327566,
+    "actualSdkInspection": {
+      "run": 47449440563,
+      "artifact": 15900797997,
+      "archiveSha256": "a968129bde193df2e48d0ee476d5d04ed535b168ac87c3f80440b417c689a943",
+      "compilerReportedLlvmCommit": "50866e84d1da8462aeb96607bf6d9e5bbd5869c5",
+      "manifestLlvmCommit": "16c8056ca9d3c28ca5e409162a0c82d5726ea655",
+      "manifestEmscriptenCommit": "40e6b046cf7d3d9d0789196a3e26689ccaec0948",
+      "verifiedSourcePrimaryNoticesMatchSdk": true,
+      "sourceNoticeCandidates": 7,
+      "wasmArchiveCandidates": 302,
+      "actualLinkedRuntimeMembersVerified": false,
+      "distributionApproved": false,
+      "draftEvidenceReleaseId": 469837119,
+      "supplementPreservedRun": 47449826429
+    }
   }
 }

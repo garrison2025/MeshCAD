@@ -1,12 +1,17 @@
 name: MeshCAD preview verification
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '23 3 8 * *'
 permissions:
   contents: read
+concurrency:
+  group: meshcad-verify-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -28,6 +33,7 @@ jobs:
       - run: node scripts/plan-registry-check.mjs
       - run: node scripts/seo-candidate.mjs
       - run: node scripts/occt-provenance.mjs
+      - run: node scripts/source-evidence-check.mjs
       - name: Verify release guard and local rollback
         run: |
           node scripts/release-guard.mjs

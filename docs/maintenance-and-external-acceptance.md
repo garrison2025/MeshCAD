@@ -8,3 +8,6 @@ GitHub-only scheduled verification (monthly main workflow), no external cron, pa
 - Real Android/iOS: physical devices, browser versions, actual model interactions, thermal/crash/recovery and actual downloads needed. Windows/macOS hosted and emulated touch not equivalent.
 - Private keyword assignments: actual 547 rows and 240 qualifying pairs not available in source Markdown; route counts/representatives alone cannot verify every phrase.
 - Production domain, contact mailbox, Search Console/Bing and live advertising/CMP not configured/verified. Keep noindex and no ad scripts until actual final conditions met.
+
+## Verified external constraints, 2026-12-05
+Repository main reports `protected:false`, ruleset list is empty, and the branch-protection administration endpoint returned HTTP 403. These are direct evidence that admin setup is not completed. No account session for Cloudflare administration is available to the current execution context. Do not substitute a preview deploy or local artifact rollback for an actual dashboard rollback. No new paid access or services are assumed.

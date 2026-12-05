@@ -9,3 +9,14 @@ Actual public web search results, not a US-location Google rank export; no searc
 - STL to 3MF: https://shapebench.app/stl-to-3mf ; https://open3d.app/stl-to-3mf ; https://mint.gg/stl-to-3mf
 
 These examples support task-level search intent only. They do not establish organic traffic or market viability. All private 547/240 keyword mappings remain unreconciled until original source rows can be accessed. No new routes or public search metrics; production indexing held.
+
+## Specialist intent supplement (2026-12-05)
+- 3DM viewer: https://3dfiles.app/3dm-viewer/ ; https://kairo3d.com/tools/3dm-viewer ; https://sculpty.ai/3dm-viewer-online — cached/render meshes and document/layer controls; distinguish unmeshed Rhino objects.
+- IGES viewer: https://vecaria.com/viewer/iges/ ; https://www.innerscene.com/tools/iges-viewer — local IGES parsing/visualization.
+- SCAD to STL: https://www.innerscene.com/tools/scad-to-stl — same conversion task; no license/traffic conclusions inferred.
+- G-code to STL: https://shapeweld.com/tools/gcode-to-stl ; https://kairo3d.com/tools/gcode-to-stl ; https://meshshift.app/gcode-to-stl/ — approximate toolpath reconstruction, not recovery of original CAD.
+- DXF to STL: https://tinyjig.com/dxf-to-stl ; https://kairo3d.com/tools/dxf-to-stl — planar profile extrusion.
+- JPG to DXF: https://shapeweld.com/tools/jpg-to-dxf ; https://vecaria.com/converter/jpg-to-dxf/ — tracing with scale/output constraints.
+- PNG to DXF: https://www.3dpea.com/en/convert/png-to-dxf ; https://drawcad.org/image-to-dxf — distinction between outline and centerline and transparency handling.
+- GLB to FBX: https://3dcove.com/tools/3d-converter/glb-to-fbx ; https://supavoxel.com/convert/glb-to-fbx ; https://kairo3d.com/tools/glb-to-fbx — static FBX versus texture/animation preservation claims; do not imply unsupported features.
+Public discovery only; not US-location Google ranks, no search-volume or later-entrant traffic claim. These eight additional specialist intents are not a complete SERP audit.

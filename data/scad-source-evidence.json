@@ -237,6 +237,48 @@
       "draft": true,
       "publicDistribution": false,
       "run": 47447515463
+    },
+    "sourceCrosswalk": {
+      "run": 47449290981,
+      "artifact": 15902355446,
+      "correctedCrosswalkSha256": "546173333a5450bbd1661a1d296c9464ef06da3c2466ad3f80c078472bbb08c9",
+      "candidateLinkInputsMapped": 18,
+      "doubleConversionRoot": "libs/doubleconversion",
+      "pcre2VerifiedSourceAndMesonPatch": true,
+      "supplementPreservedRun": 47449826429,
+      "draftReleaseId": 469837119,
+      "actualLinkedMembershipVerified": false,
+      "distributionApproved": false
+    },
+    "publicPartialProjectSource": {
+      "releaseId": 469856783,
+      "releaseUrl": "https://github.com/garrison2025/MeshCAD/releases/tag/openscad-project-source-audit-2026-12-05",
+      "run": 47450216666,
+      "anonymousDownloadVerified": true,
+      "completeCorrespondingSourceVerified": false,
+      "distributionApproved": false,
+      "assets": [
+        {
+          "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/openscad-project-source-audit-2026-12-05/openscad-project-source.tar.gz",
+          "archiveBytes": 59079406,
+          "archiveSha256": "53ef900394a4d4e98caa8b014d367b1bc0b31f245393cd734c6692408248a0de"
+        },
+        {
+          "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/openscad-project-source-audit-2026-12-05/glib-fallback-source.tar.gz",
+          "archiveBytes": 760546,
+          "archiveSha256": "c6bbf7c4e551cbd20bbd522c47b79edf8723c4b8bd8450dee7f3e23b24b3db52"
+        },
+        {
+          "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/openscad-project-source-audit-2026-12-05/pcre2-10.46.tar.bz2",
+          "archiveBytes": 2035354,
+          "archiveSha256": "15fbc5aba6beee0b17aecb04602ae39432393aba1ebd8e39b7cabf7db883299f"
+        },
+        {
+          "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/openscad-project-source-audit-2026-12-05/pcre2_10.46-1_patch.zip",
+          "archiveBytes": 4003,
+          "archiveSha256": "761d16c89b9c13812842916b7ee970650ee7c1810f83bc567351faf7365b66be"
+        }
+      ]
     }
   }
 }
