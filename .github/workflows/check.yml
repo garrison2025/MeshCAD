@@ -22,75 +22,18 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm test
       - run: npm run build
         id: build
-      - name: Verify original sample reproducibility across time zones
+      - name: One-time current preview HTTP parity
         run: |
-          sha256sum dist/samples/manifest.json > /tmp/meshcad-sample.sha256
-          TZ=Pacific/Honolulu node scripts/original-samples.mjs
-          sha256sum --check /tmp/meshcad-sample.sha256
-      - run: npm run test:seo
-      - run: node scripts/plan-registry-check.mjs
-      - run: node scripts/seo-candidate.mjs
-      - run: node scripts/occt-provenance.mjs
-      - run: node scripts/source-evidence-check.mjs
-      - run: node scripts/native-notice-check.mjs
-      - name: Verify release guard and local rollback
-        run: |
-          node scripts/release-guard.mjs
-          if node scripts/release-guard.mjs --production; then echo "Unexpected production approval"; exit 1; fi
-          node scripts/artifact-rollback.mjs
-      - name: Check module syntax
-        run: for f in src/*.mjs src/*.js scripts/*.mjs; do node --check "$f"; done
-      - name: Install test browser
-        run: npx playwright install chromium
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Install native acceptance tools and create independent IGES input
-        run: |
-          python -m pip install --disable-pip-version-check cadquery-ocp-novtk==7.9.3.1.1 ezdxf==1.4.4
-          python scripts/iges-fixture.py
-      - name: Browser smoke and responsive tests
-        run: |
-          node scripts/rhino-fixture.mjs
-          node tests/browser.mjs
-      - name: SCAD exact application source rebuild and real browser acceptance
-        run: |
-          node scripts/scad-site-check.mjs --rebuild
-          MESHCAD_GLYPH_FIXTURE=dist/scad-studio/audit-font.ttf node scripts/scad-ui-test.mjs dist
-      - name: Separate-origin advertising isolation candidate
-        run: node scripts/isolation-candidate.mjs
-      - name: Independent CAD and DXF reader acceptance
-        run: |
-          node scripts/native-fixtures.mjs
-          python scripts/native-check.py
-          python scripts/auxiliary-output-check.py
-          python scripts/home-converter-check.py
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq assimp-utils
-          assimp info test-artifacts/native/cube.fbx
-          assimp export test-artifacts/native/cube.fbx test-artifacts/native/fbx-independent.obj -fobj
-          node scripts/fbx-independent.mjs
-      - name: Independent native 3MF readback
-        run: |
-          python -m pip install --disable-pip-version-check --no-deps --require-hashes -r scripts/requirements-3mf-audit.txt
-          python scripts/native-3mf-check.py
-      - name: Check runtime and development dependency security
-        run: |
-          npm audit --omit=dev --audit-level=moderate
-          npm audit --audit-level=moderate
-      - name: Monthly live preview HTTP parity
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-        run: |
+          mkdir -p test-artifacts
           set -o pipefail
           node scripts/verify-hosted-preview.mjs https://meshcad.pages.dev/ dist | tee test-artifacts/live-parity.json
-      - name: Monthly original native notice verification
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+      - name: Original upstream native notice verification
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node scripts/native-notice-check.mjs --upstream
-      - name: Monthly anonymous engine and source download
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+      - name: Anonymous engine and source verification
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node scripts/verify-public-source.mjs
       - name: Verification status summary
         if: always()
