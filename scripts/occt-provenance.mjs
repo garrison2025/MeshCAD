@@ -1,6 +1,7 @@
 import {readFile,writeFile,mkdir} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import assert from "node:assert/strict";
+import {archivedEvidenceOnly} from "./occt-source-built-runtime.mjs";
 const pin=JSON.parse(await readFile("data/occt-runtime-pin.json","utf8"));
 const manifest=JSON.parse(await readFile("dist/licenses/occt-import-js-SOURCE-BUILT/manifest.json","utf8"));
 const evidence=[];
@@ -15,6 +16,7 @@ for(const [name,expected] of Object.entries(pin.engine)){
  evidence.push({name,bytes:data.length,sha256,match:"exact-pinned-source-built-release"});
 }
 for(const f of manifest.files.filter(x=>!(x.path in pin.engine))){
+ if(archivedEvidenceOnly.has(f.path)){await assert.rejects(readFile("dist/licenses/occt-import-js-SOURCE-BUILT/"+f.path),{code:"ENOENT"});continue;}
  const b=await readFile("dist/licenses/occt-import-js-SOURCE-BUILT/"+f.path);
  assert.equal(b.length,f.bytes);assert.equal(createHash("sha256").update(b).digest("hex"),f.sha256,f.path);
 }
