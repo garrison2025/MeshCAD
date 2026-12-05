@@ -51,7 +51,7 @@ jobs:
           set -euo pipefail
           docker pull "$SDK"
           docker image inspect "$SDK" > test-artifacts/scad-final-link/sdk-image.json
-          docker run --rm "$SDK" bash -lc 'emcc --version; clang --version; wasm-ld --version; wasm-ld --help' > test-artifacts/scad-final-link/sdk-compiler-and-linker.txt
+          docker run --rm "$SDK" bash -lc 'set -euo pipefail; emcc --version; llvm_root="$(em-config LLVM_ROOT)"; test -x "$llvm_root/clang"; test -x "$llvm_root/wasm-ld"; printf "LLVM_ROOT=%s\n" "$llvm_root"; "$llvm_root/clang" --version; "$llvm_root/wasm-ld" --version; "$llvm_root/wasm-ld" --help' > test-artifacts/scad-final-link/sdk-compiler-and-linker.txt
           grep -F -- '--why-extract' test-artifacts/scad-final-link/sdk-compiler-and-linker.txt
           grep -F -- '--Map' test-artifacts/scad-final-link/sdk-compiler-and-linker.txt
       - name: Rebuild actual native dependencies without fetching alternate git trees
