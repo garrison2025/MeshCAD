@@ -1,0 +1,126 @@
+name: Assemble exact OCCT candidate relink kit and source inventory
+on:
+  push:
+    branches: [audit/occt-final-link-member-evidence]
+    paths: [.github/workflows/occt-relink-kit-audit.yml]
+permissions: {}
+jobs:
+  kit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Retrieve immutable private evidence and verify known checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p prior pair sdk recipe kit
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir prior --pattern occt-final-link-pair.zip --pattern occt-emscripten-exact-source.tar.gz --pattern occt-llvm-runtime-source.tar.gz --pattern occt-direct-object-inventory.json --pattern occt-verified-runtime-recipe.zip --pattern occt-verified-runtime-SHA256SUMS --pattern occt-verified-recipe-artifact.json
+          cd prior
+          cat > pinned.sha256 <<'EOF'
+          8b420218130c7ce3945da90f8296d697040d9e3963ebde1fefe8035a09d2e457  occt-final-link-pair.zip
+          87253d75a8340361bf46724f44d5147cd3880ff17fde062a6cbab68c357fefd4  occt-emscripten-exact-source.tar.gz
+          e4fa33c0edb3d4c96f642a18da8112766799e5769615de89946e5773d4968a77  occt-llvm-runtime-source.tar.gz
+          5c2cdd6eecb11763d7d1e35380675a1cc517bb706c563b22f061a476b74287fc  occt-direct-object-inventory.json
+          2b3270f5b8118425264ac16c8adf700fa06cb603a9567b41dfb8aa6ec80eab83  occt-verified-runtime-recipe.zip
+          EOF
+          sha256sum --check pinned.sha256
+          sha256sum --check occt-verified-runtime-SHA256SUMS
+          cd ..
+          unzip -q prior/occt-final-link-pair.zip -d pair
+          (cd pair && sha256sum --check SHA256SUMS)
+          unzip -q prior/occt-verified-runtime-recipe.zip -d recipe
+          jq -e '.directObjectCount==4775 and .counts.EXACT_PATH_MATCH==4775 and .runtimeMemberCount==332' prior/occt-direct-object-inventory.json
+          jq -e '.archiveCount==10 and .memberCount==332 and .allExtractedMembersMatchRecipeAndArchive' recipe/recipe-verification.json
+      - name: Assemble source-only replacement kit and audit exclusions
+        run: |
+          set -euo pipefail
+          cp prior/occt-emscripten-exact-source.tar.gz prior/occt-llvm-runtime-source.tar.gz prior/occt-direct-object-inventory.json recipe/recipe-verification.json kit/
+          cp pair/{occt-link-inputs.rsp,build-commands.txt,final-link.map,runtime-extraction.tsv,runtime-extraction-evidence.json,compiler.txt,clang-version.txt,wasm-ld-version.txt} kit/
+          python3 - <<'PY'
+          import tarfile,pathlib,json,hashlib,re,collections,copy
+          pair=pathlib.Path('pair')
+          kit=pathlib.Path('kit')
+          objects=json.load(open('prior/occt-direct-object-inventory.json'))
+          required={r['source'] for r in objects['rows']}
+          found=set();notices=[];excluded=[]
+          # Strip bundled prebuilt artifacts from the project source archive. Never
+          # include an unreviewed binary just because upstream tracked it.
+          with tarfile.open(pair/'occt-source.tar.gz','r:gz') as src,tarfile.open(kit/'occt-project-source.tar.gz','w:gz') as dst:
+              for m in src:
+                  name=m.name.removeprefix('./')
+                  p=pathlib.PurePosixPath(name)
+                  if m.isfile() and (p.suffix.lower() in {'.wasm','.o','.obj','.a','.so','.dll','.exe','.bc'} or name in {'dist/occt-import-js.js','dist/occt-import-js.wasm'}):
+                      excluded.append(name);continue
+                  if not (m.isfile() or m.isdir()):
+                      excluded.append(name);continue
+                  if m.isfile():
+                      f=src.extractfile(m)
+                      data=f.read()
+                      if name in required:
+                          expected=next(r['sourceSha256'] for r in objects['rows'] if r['source']==name)
+                          assert hashlib.sha256(data).hexdigest()==expected,name
+                          found.add(name)
+                      if re.match(r'(?i)^(license|copying|copyright|notice)([._-]|$)',p.name):
+                          notices.append({'path':name,'sha256':hashlib.sha256(data).hexdigest()})
+                      import io
+                      dst.addfile(m,io.BytesIO(data))
+                  else:dst.addfile(m)
+          assert found==required,sorted(required-found)[:20]
+          for fn in ['occt-emscripten-exact-source.tar.gz','occt-llvm-runtime-source.tar.gz']:
+              with tarfile.open(kit/fn) as tf:
+                  for m in tf:
+                      if m.isfile() and re.match(r'(?i)^(license|copying|copyright|notice)([._-]|$)',pathlib.PurePosixPath(m.name).name):
+                          notices.append({'archive':fn,'path':m.name,'sha256':hashlib.sha256(tf.extractfile(m).read()).hexdigest()})
+          result={'candidateWasmSHA256':objects['engineSha256']['occt-import-js.wasm'],'directSourceFilesVerified':len(found),'directObjects':4775,'runtimeMembers':332,'excludedEntries':excluded,'noticeCandidates':notices,'scope':'Source-only candidate kit; generated inputs, per-file notices and a clean-room relink remain under review. This kit is not approved for distribution.','distributionApproved':False}
+          (kit/'source-inventory.json').write_text(json.dumps(result,indent=2))
+          print('OCCT_RELINK_KIT_SOURCE_FILES',len(found),'NOTICE_CANDIDATES',len(notices),'EXCLUDED',len(excluded))
+          PY
+          cat > kit/README.txt <<'EOF'
+          MeshCAD OCCT final-link candidate source/replacement audit kit.
+          Exact candidate, not the deployed npm binary. No distribution approval.
+          Wrapper c2148e54b456b571238d35cac037d304053d64b2
+          OCCT kernel d2abb6d844231cb8f29be6894440874a4700e4a5
+          SDK a36df02dc438e8b02f91122a4c62eeecb6784272; Emscripten 3.1.69.
+          Emscripten compiler source c55ff404dbe1eb9f263c48b584d5ba627224763a
+          LLVM runtime source 50866e84d1da8462aeb96607bf6d9e5bbd5869c5.
+          Verify SHA256SUMS. Extract occt-project-source.tar.gz into a clean source directory.
+          Install the pinned SDK, activate 3.1.69, source emsdk_env.sh.
+          emcmake cmake -B build-linux -G Ninja -DEMSCRIPTEN=1 -DCMAKE_BUILD_TYPE=Release .
+          cmake --build build-linux --parallel 4
+          Compare generated JS/WASM and run the unchanged adapter regression.
+          A modified compatible pair may be substituted together into a local MeshCAD
+          static build under vendor/occt/. The source code and licenses remain subject
+          to upstream terms. No claim of bit-identical clean-room rebuilding.
+          Direct compiled source file hashes, runtime recipe, actual link command and
+          link map are included. Review excluded entries and notice candidates.
+          Remaining: generated JS/toolchain inputs, final license notices, clean-room
+          rebuild and precise correspondence to any future distributed binary.
+          EOF
+          (cd kit && sha256sum * > SHA256SUMS && sha256sum --check SHA256SUMS)
+          tar -czf occt-final-link-source-relink-candidate.tar.gz -C kit .
+          sha256sum occt-final-link-source-relink-candidate.tar.gz > occt-final-link-source-relink-candidate.sha256
+      - name: Preserve private kit and verification receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true'
+          gh release upload engine-source-audit-2026-12-05 --repo "$GH_REPO" occt-final-link-source-relink-candidate.tar.gz occt-final-link-source-relink-candidate.sha256
+          gh release view engine-source-audit-2026-12-05 --repo "$GH_REPO" --json isDraft,assets,url > receipt.json
+          jq -e '.isDraft and ([.assets[].name] | index("occt-final-link-source-relink-candidate.tar.gz")!=null)' receipt.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: occt-relink-kit-audit-receipt
+          path: |
+            kit/source-inventory.json
+            occt-final-link-source-relink-candidate.sha256
+            receipt.json
+          retention-days: 7
