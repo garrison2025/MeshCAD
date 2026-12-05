@@ -8,12 +8,12 @@
     {
       "id": "scad-distribution",
       "status": "blocked",
-      "reason": "Exact new linked candidate run 47462660438 passed, 23 archives/1205 extracted members; privately preserved run 47465016636, 204 unique source path candidates, 534 ambiguous, 467 unresolved. Exact same candidate passed three held workbenches and pinned I/O font output in 47465122634. Prior public project/native/font source archives verified; full SDK/generated sources, actual linked notices and GPL corresponding-source review remain incomplete; no engine distributed."
+      "reason": "Exact 23-archive/1205-member candidate and three workbench/font tests passed, private preservation verified. SDK 424 pinned recipe source bytes matched 47466416617; native consolidated ledger 47467165480: 154 unique candidates, 408 ambiguous, 219 unresolved; 461 notice candidates. 179 project compiler command parser yielded unresolved results. Full native source/build, generated input and licensing review remains open. Original application licensing not authorized; no engine or GPL rights grant published."
     },
     {
       "id": "occt-distribution",
       "status": "blocked",
-      "reason": "Exact new candidate 47464129068 passed full route/native regression, 4775/4775 direct source candidates; 47461721852 verified 10/10 runtime archive hashes and 332/332 extracted recipe members. Public project source archive verified. Original npm asset remains served, not this candidate. Final generated inputs, complete notices, exact distribution/relink kit and approval remain pending."
+      "reason": "Exact candidate direct source paths and file hashes 4775/4775 (47464611949), 332/332 runtime recipe members and 10/10 archive hashes (47461721852); complete route regression passed. Candidate relink kit assembled 47466547134. Public upstream source release 469952737: six anonymous downloads verified 47467587048, including actual project and SDK/runtime source. Original npm binary remains served; clean source rebuild, generated inputs, final notices, exact deployed pair switch and legal distribution review remain open."
     },
     {
       "id": "geometry-coverage",
