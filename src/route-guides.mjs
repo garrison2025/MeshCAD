@@ -63,7 +63,7 @@ export const routeGuides={
     ],
     [
       "OBJ material and texture limits",
-      "The current geometry-only OBJ output is not a complete GLB material package. Use an unedited supported GLB/glTF package conversion to preserve compatible scene assets."
+      "The current geometry-only OBJ output is not a complete GLB material package. Use an unedited supported GLB/glTF package conversion to preserve compatible scene assets. For GLB to OBJ with texture images and an MTL file, choose a material-aware converter instead; this tool exports geometry only."
     ],
     [
       "Animation loss",
@@ -137,7 +137,7 @@ export const routeGuides={
     ],
     [
       "Texture and material preservation",
-      "Geometry-only compression does not guarantee original material or texture preservation. An encoded file may be larger and requires a compatible decoder; compare actual bytes."
+      "Geometry-only compression does not guarantee original material or texture preservation. An encoded file may be larger and requires a compatible decoder; compare actual bytes. To compress GLB, use the compatible static GLB encoding or texture optimization when available; do not assume this preserves animated or skinned scenes."
     ]
   ],
   "/obj-to-glb/": [
@@ -347,7 +347,7 @@ export const routeGuides={
     ],
     [
       "Solid validity and geometry deviation",
-      "Eligible closed meshes can become faceted STEP solids, including spatially separated shells with disjoint bounding boxes; open or nested/overlapping shells, mixed winding, unexpected triangle contacts and incomplete bounded inspections are rejected. Independent CAD tests cover selected fixtures, not every arbitrary input."
+      "Eligible closed meshes can become faceted STEP solids, including spatially separated shells with disjoint bounding boxes; open or nested/overlapping shells, mixed winding, unexpected triangle contacts and incomplete bounded inspections are rejected. Independent CAD tests cover selected fixtures, not every arbitrary input. For a FreeCAD STL to STEP workflow, inspect the exported solid in your own CAD application; this is an alternative browser-based faceted conversion, not FreeCAD itself or a tested guarantee of every FreeCAD version."
     ]
   ],
   "/stl-viewer/": [
@@ -525,7 +525,7 @@ export const routeGuides={
     ],
     [
       "Flat or curved shapes",
-      "Choose supported flat, arc, cylindrical or spherical geometry and inspect the surface and seams. The optical preview is an approximation."
+      "Choose supported flat, arc, cylindrical or spherical geometry and inspect the surface and seams. The optical preview is an approximation. For a lithophane ornament or sphere, use the available spherical settings and check the opening and dimensions; hanging hardware and ornament fit are not certified."
     ],
     [
       "Accessories and backlight preview",
@@ -753,7 +753,7 @@ export const routeGuides={
     ],
     [
       "Texture and animation compatibility",
-      "Original PBR textures, skeletal animation and skinning are not reproduced. Verify the static result in your destination application."
+      "Original PBR textures, skeletal animation and skinning are not reproduced. Verify the static result in your destination application. If you need GLB to FBX with textures, this geometry-only conversion is not suitable; retain the original GLB or use a verified material-aware exporter."
     ]
   ],
   "/igs-to-stl/": [
@@ -795,7 +795,7 @@ export const routeGuides={
     ],
     [
       "Drawing units and DXF entities",
-      "Set physical drawing width in millimeters, then inspect the output contour in a DXF reader."
+      "Set physical drawing width in millimeters, then inspect the output contour in a DXF reader. If your goal is to convert JPG to DXF for AutoCAD, check the imported polyline contours, scale and units there; AutoCAD-specific compatibility has not been independently certified."
     ]
   ],
   "/obj-to-fbx/": [
