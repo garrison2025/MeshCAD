@@ -1,0 +1,117 @@
+name: Review OCCT exact deployable engine distribution and original notices
+on:
+  push:
+    branches: [audit/occt-final-link-member-evidence]
+    paths: [.github/workflows/occt-exact-distribution-package-review.yml]
+permissions: {}
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Verify exact binary, source kit, build and runtime evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p inputs pair kit bundle/notices
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft==true and .tag_name=="engine-source-audit-2026-12-05"'
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir inputs --pattern occt-final-link-pair.zip
+          curl -fLsS --retry 2 https://github.com/garrison2025/MeshCAD/releases/download/occt-source-relink-materials-7.6.1-2026-12-05/occt-final-link-source-relink-candidate.tar.gz -o inputs/kit.tar.gz
+          (cd inputs; cat <<'EOF' | sha256sum --check
+          8b420218130c7ce3945da90f8296d697040d9e3963ebde1fefe8035a09d2e457  occt-final-link-pair.zip
+          ba280ac59ba018fbc1aefe0044acfe74d4c73d1ef2de7e433e80ecde0a67c35e  kit.tar.gz
+          EOF
+          )
+          unzip -q inputs/occt-final-link-pair.zip -d pair
+          (cd pair && sha256sum --check SHA256SUMS)
+          tar -xzf inputs/kit.tar.gz -C kit
+          (cd kit && sha256sum --check SHA256SUMS)
+          (cd pair; printf '%s\n' '8b090be386bc8ffba32222aa19f38742ae8ed35707819beb7f8ab4938a28c97a  occt-import-js.js' '9e468f9baddcaa5186107a6f33b5f82f0ecf60dbb8033f1fd114a60ae20fac79  occt-import-js.wasm' | sha256sum --check)
+          jq -e '.directObjectCount==4775 and .counts.EXACT_PATH_MATCH==4775 and .runtimeMemberCount==332' kit/occt-direct-object-inventory.json
+          jq -e '.archiveCount==10 and .memberCount==332 and .allExtractedMembersMatchRecipeAndArchive' kit/recipe-verification.json
+          curl -fLsS --retry 2 https://github.com/garrison2025/MeshCAD/releases/download/occt-source-relink-materials-7.6.1-2026-12-05/relink-result.json -o bundle/relink-result.json
+          echo 'bf903964fa659cd7c17988f612a5fd79eb891a5f3d778f3dc6bf6ef1c0b6861a  bundle/relink-result.json' | sha256sum --check
+          jq -e '.replacementFixturePass and .bitIdentical==false' bundle/relink-result.json
+      - name: Collect original notices for the actual source trees and inspect generated runtime
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib,tarfile,json,re,hashlib,collections
+          p=pathlib.Path('kit'); out=pathlib.Path('bundle')
+          index=[]
+          source_files={}
+          for fn in ['occt-project-source.tar.gz','occt-emscripten-exact-source.tar.gz','occt-llvm-runtime-source.tar.gz']:
+              names=set()
+              with tarfile.open(p/fn,'r:gz') as t:
+                  for m in t:
+                      if not m.isfile():continue
+                      n=m.name.removeprefix('./')
+                      names.add(n)
+                      parts=pathlib.PurePosixPath(n).parts
+                      if not re.match(r'(?i)^(licen[cs]e|copying|copyright|notice)([._-]|$)',parts[-1]):continue
+                      if any(v in ('..','.') for v in parts) or pathlib.PurePosixPath(n).is_absolute():raise RuntimeError(n)
+                      b=t.extractfile(m).read()
+                      f=out/'notices'/fn/n; f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(b)
+                      index.append({'archive':fn,'path':n,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()})
+                      if len(parts)<4: print('OCCT_PRIMARY_NOTICE',fn,n,repr(b[:420].decode(errors='replace')))
+              source_files[fn]=names
+          recipe=json.load(open(p/'recipe-verification.json'))
+          for a in recipe['archives']:
+              print('OCCT_LINKED_ARCHIVE',a['archive'],len(a['rows']),json.dumps(a['rows'][:1])[:1500])
+          # Trace emitted glue to the pinned Emscripten generator and source templates.
+          em=source_files['occt-emscripten-exact-source.tar.gz']
+          names=['emcc.py','tools/emscripten.py','src/preamble.js','src/postamble.js','src/library.js','src/library_embind.js','src/library_emval.js']
+          templates={n:sorted(x for x in em if x==n or x.endswith('/'+n)) for n in names}
+          print('OCCT_GENERATOR_SOURCE_TEMPLATES',json.dumps(templates))
+          cmd=(p/'build-commands.txt').read_text()
+          link=[l for l in cmd.splitlines() if 'occt-import-js.js' in l and ('em++' in l or 'emcc' in l)]
+          print('OCCT_FINAL_COMMAND_PREFIX',repr(link[-1][:3500] if link else 'not found'))
+          # Record generated JS license comments verbatim; the source archives
+          # retain inline notices and original generator inputs.
+          js=pathlib.Path('pair/occt-import-js.js').read_text(errors='replace')
+          comments=[x for x in re.findall(r'/\*[\s\S]*?\*/|//[^\n]*',js[:2000000]) if re.search(r'copyright|license|spdx',x,re.I)]
+          (out/'generated-js-license-comments.txt').write_text('\n\n'.join(comments)+'\n')
+          result={'noticeCount':len(index),'notices':index,'sourceFileCounts':{k:len(v) for k,v in source_files.items()},'generatorSourceTemplates':templates,'jsLicenseCommentCount':len(comments),'directObjects':4775,'runtimeArchiveHashesMatched':10,'runtimeMembers':332,'jsSha256':'8b090be386bc8ffba32222aa19f38742ae8ed35707819beb7f8ab4938a28c97a','wasmSha256':'9e468f9baddcaa5186107a6f33b5f82f0ecf60dbb8033f1fd114a60ae20fac79','scope':'Exact candidate with original source notices and generator inputs; review the actual license terms before approving public binary distribution.','distributionApproved':False}
+          (out/'distribution-review.json').write_text(json.dumps(result,indent=2))
+          print('OCCT_EXACT_NOTICE_COUNT',len(index),'GENERATED_JS_COMMENTS',len(comments))
+          PY
+          cp pair/occt-import-js.{js,wasm} bundle/
+          cp pair/{wrapper-LICENSE.md,LICENSE_LGPL_21.txt,OCCT_LGPL_EXCEPTION.txt} bundle/
+          cat > bundle/REPLACEMENT.txt <<'EOF'
+          This exact pair is the independently source-audited OCCT 7.6.1 candidate.
+          MeshCAD uses Open CASCADE Technology via occt-import-js under LGPL 2.1.
+          Read the original wrapper/kernel license and exception and the upstream
+          notices in notices/. Complete source/rebuild inputs for this candidate:
+          https://github.com/garrison2025/MeshCAD/releases/tag/occt-source-relink-materials-7.6.1-2026-12-05
+          Exact compiler/runtime sources and source inventory:
+          https://github.com/garrison2025/MeshCAD/releases/tag/occt-final-link-upstream-sources-7.6.1-2026-12-05
+          Verify SHA256SUMS, build the upstream source following the included README
+          and replace both JS and WASM in a locally served static copy of MeshCAD.
+          The app uses the separate src/cad-worker.js without requiring a remote
+          service. You may modify and debug the LGPL library under its terms.
+          This private candidate is not yet an approved public binary release.
+          EOF
+          (cd bundle && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum --check SHA256SUMS)
+          tar -czf occt-exact-distribution-review-candidate.tar.gz -C bundle .
+          sha256sum occt-exact-distribution-review-candidate.tar.gz > occt-exact-distribution-review-candidate.sha256
+      - name: Preserve exact candidate, original notices and review privately
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft==true'
+          gh release upload engine-source-audit-2026-12-05 --repo "$GH_REPO" occt-exact-distribution-review-candidate.tar.gz occt-exact-distribution-review-candidate.sha256 bundle/distribution-review.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: occt-exact-distribution-review
+          path: |
+            bundle/distribution-review.json
+            bundle/generated-js-license-comments.txt
+            occt-exact-distribution-review-candidate.sha256
+          retention-days: 7
