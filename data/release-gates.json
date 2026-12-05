@@ -7,13 +7,15 @@
   "gates": [
     {
       "id": "scad-distribution",
-      "status": "blocked",
-      "reason": "Scoped GPLv3 application source license approved. Independent public-source rebuild 47475565624 reproduced identical JS/WASM, 23 archives/1205 linked members, nine generated source/headers, three workbenches and font acceptance. Exact public runtime release 470011614 passed original 488 notice checks and nine anonymous asset downloads (47477584285). Integrated build pins the exact pair and offers separate matching application source ZIP and original notices. Integrated/hosted verification and independent legal acceptance remain separate."
+      "status": "verified",
+      "reason": "Scoped GPLv3 application source license approved. Independent public-source rebuild 47475565624 reproduced identical JS/WASM, 23 archives/1205 linked members, nine generated source/headers, three workbenches and font acceptance. Exact public runtime release 470011614 passed original 488 notice checks and nine anonymous asset downloads (47477584285). Integrated build pins the exact pair and offers separate matching application source ZIP and original notices. Integrated CI 47479259728 and specialist 47479259654 passed, including byte-identical independent site-source ZIP rebuild. Hosted audit 47479583750 verified 237 files, 42 crawler UA cases and actual compiled downloads from all three SCAD routes. No independent legal opinion obtained; this is a technical release decision, not a guarantee of legal compliance.",
+      "scope": "engineering distribution requirements and actual hosted exact-byte verification; not a legal opinion"
     },
     {
       "id": "occt-distribution",
-      "status": "blocked",
-      "reason": "Exact source-built OCCT public runtime release 470001810 passed 47475668908; 4775 direct sources, 332 runtime members, 10 archive hashes, 36 original notices, independent source rebuild/replacement and full regression. PR38 merged 7ae6ff1, main CI 47477411589 passed; hosted exact engine and 36 original notices verified 42/42 (47477669280). Technical distribution/hosted verification complete; independent legal acceptance remains separate."
+      "status": "verified",
+      "reason": "Exact source-built OCCT public runtime release 470001810 passed 47475668908; 4775 direct sources, 332 runtime members, 10 archive hashes, 36 original notices, independent source rebuild/replacement and full regression. PR38 merged 7ae6ff1, main CI 47477411589 passed; hosted exact engine and 36 original notices verified 42/42 (47477669280). Technical distribution and hosted verification complete. No independent legal opinion obtained; this is a technical release decision, not a guarantee of legal compliance.",
+      "scope": "engineering distribution requirements and actual hosted exact-byte verification; not a legal opinion"
     },
     {
       "id": "geometry-coverage",
@@ -55,5 +57,19 @@
       "status": "blocked",
       "reason": "Positive historical non-brand tool-page Positions evidence for PrintNexus and 3DPEA recovered. Public 3DPEA May 2026 domain traffic/authority evidence and PrintNexus reported June 2026 registration support further validation; country header, verified low-authority recent entrant and commercial revenue remain unverified. See docs/market-search-2026-12-05.md."
     }
-  ]
+  ],
+  "openSourceReviewPolicy": {
+    "scope": "OCCT and independently scoped SCAD Studio engineering distribution verification only",
+    "independentLegalOpinionObtained": false,
+    "independentLegalOpinionRequiredByProject": false,
+    "reason": "GPL/LGPL license obligations do not generally require a lawyer opinion. An external opinion is optional risk management, not a substitute for complying with license terms.",
+    "reviewTriggers": [
+      "change of engine or corresponding source",
+      "change of linkage or license scope",
+      "new dependency with unresolved or conflicting terms",
+      "credible rights-holder complaint or concrete jurisdiction-specific uncertainty"
+    ],
+    "unrelatedProductionGatesUnchanged": true,
+    "otherRuntimeNoticeReview": "Manifold and Rhino3dm linked native dependencies are not cleared by the two-engine review."
+  }
 }
