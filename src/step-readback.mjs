@@ -20,3 +20,44 @@ export function verifyStepReadback(expected,actual){
   const paired=owners.map((i,j)=>scores[i][j]),max=k=>Math.max(...paired.map(x=>x[k]));
   return {dimensionError,volumeError,areaError,components:q.components,maxComponentBoundsError:max("bounds"),maxComponentDimensionError:max("dimensions"),maxComponentAreaError:max("area"),maxComponentVolumeError:max("volume")};
 }
+
+// Deterministic sampled bidirectional point-to-triangle distances, in mm.
+// This is not a certified Hausdorff bound. Keep the comparison work bounded
+// independently of model density, and run it in the local mesh worker.
+const minus=(a,b)=>a.map((v,i)=>v-b[i]);
+const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
+const norm2=a=>dot(a,a);
+function segmentDistance2(p,a,b){
+ const u=minus(b,a),v=minus(p,a),d=norm2(u),t=d?Math.max(0,Math.min(1,dot(u,v)/d)):0;
+ return norm2(v.map((x,i)=>x-t*u[i]));
+}
+function triangleDistance2(p,[a,b,c]){
+ const u=minus(b,a),v=minus(c,a),w=minus(p,a),uu=dot(u,u),uv=dot(u,v),vv=dot(v,v),uw=dot(u,w),vw=dot(v,w),det=uu*vv-uv*uv;
+ if(det>Number.EPSILON*uu*vv){
+  const s=(uw*vv-vw*uv)/det,t=(vw*uu-uw*uv)/det;
+  if(s>=0&&t>=0&&s+t<=1)return norm2(w.map((x,i)=>x-s*u[i]-t*v[i]));
+ }
+ return Math.min(segmentDistance2(p,a,b),segmentDistance2(p,b,c),segmentDistance2(p,c,a));
+}
+export function sampledStepDeviation(source,target){
+ validate(source);validate(target);
+ const budget=1000000;
+ function oneWay(from,to){
+  const count=Math.min(64,from.length,Math.floor(budget/(4*to.length)));
+  if(count<1)return {samples:0,maxMm:null};
+  let max2=0;
+  for(let i=0;i<count;i++){
+   const tri=from[Math.floor(i*from.length/count)];
+   const centroid=tri[0].map((_,k)=>(tri[0][k]+tri[1][k]+tri[2][k])/3);
+   for(const p of [...tri,centroid]){
+    let best=Infinity;
+    for(const t of to){best=Math.min(best,triangleDistance2(p,t));if(best===0)break;}
+    if(!Number.isFinite(best))throw Error("STEP sampled deviation is numerically invalid");
+    max2=Math.max(max2,best);
+   }
+  }
+  return {samples:count*4,maxMm:Math.sqrt(max2)};
+ }
+ const forward=oneWay(source,target),reverse=oneWay(target,source);
+ return {method:"Evenly spaced triangle indices; three vertices and centroid per selected face; nearest triangle distance in both directions",unit:"mm",forward,reverse,maxMm:forward.maxMm===null||reverse.maxMm===null?null:Math.max(forward.maxMm,reverse.maxMm),certifiedBound:false,maxPairEvaluations:budget*2};
+}
