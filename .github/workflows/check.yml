@@ -34,6 +34,7 @@ jobs:
       - run: node scripts/seo-candidate.mjs
       - run: node scripts/occt-provenance.mjs
       - run: node scripts/source-evidence-check.mjs
+      - run: node scripts/native-notice-check.mjs
       - name: Verify release guard and local rollback
         run: |
           node scripts/release-guard.mjs
@@ -84,7 +85,10 @@ jobs:
         run: |
           set -o pipefail
           node scripts/verify-hosted-preview.mjs https://meshcad.pages.dev/ dist | tee test-artifacts/live-parity.json
-      - name: Monthly anonymous OCCT project source download
+      - name: Monthly original native notice verification
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: node scripts/native-notice-check.mjs --upstream
+      - name: Monthly anonymous engine and source download
         if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: node scripts/verify-public-source.mjs
       - name: Verification status summary
