@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 07e41d86e811e4762b276951eed96424e0334d0c
+          ref: f69d0e2a44ca51e2ab93076122c344b0be4b356b
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -23,10 +23,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/garrison2025/MeshCAD/actions/artifacts/15906950089 > artifact.json
-          jq -e '.workflow_run.head_sha == "07e41d86e811e4762b276951eed96424e0334d0c" and .digest == "sha256:75c37f1f7d025a4a938580698d5e4ef29b8d581fcb93c48ff2efd128a8f774a9" and .expired == false' artifact.json
-          gh api repos/garrison2025/MeshCAD/actions/artifacts/15906950089/zip > preview.zip
-          echo "75c37f1f7d025a4a938580698d5e4ef29b8d581fcb93c48ff2efd128a8f774a9  preview.zip" | sha256sum --check
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15907212453 > artifact.json
+          jq -e '.workflow_run.head_sha == "f69d0e2a44ca51e2ab93076122c344b0be4b356b" and .digest == "sha256:38e94472cb755a82b99045f424439b813ede95362a642513cd70f4f96685393a" and .expired == false' artifact.json
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15907212453/zip > preview.zip
+          echo "38e94472cb755a82b99045f424439b813ede95362a642513cd70f4f96685393a  preview.zip" | sha256sum --check
           unzip -q preview.zip -d verified
       - name: Verify public preview alias against exact latest main artifact
         run: |
