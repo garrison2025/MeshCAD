@@ -20,3 +20,13 @@ These examples support task-level search intent only. They do not establish orga
 - PNG to DXF: https://www.3dpea.com/en/convert/png-to-dxf ; https://drawcad.org/image-to-dxf — distinction between outline and centerline and transparency handling.
 - GLB to FBX: https://3dcove.com/tools/3d-converter/glb-to-fbx ; https://supavoxel.com/convert/glb-to-fbx ; https://kairo3d.com/tools/glb-to-fbx — static FBX versus texture/animation preservation claims; do not imply unsupported features.
 Public discovery only; not US-location Google ranks, no search-volume or later-entrant traffic claim. These eight additional specialist intents are not a complete SERP audit.
+
+## Additional live public English intent discovery (2026-12-05)
+- 3d model converter: https://modelfilekit.com/ ; https://mint.gg/tools ; https://meshformat.com/ — local conversion workbench claims.
+- stl fixer: https://imagetolayers.org/stl-repair ; https://stlfixer.com/ ; https://3dvalley.com/tools/fix/repair — repair/mesh inspection intent.
+- 3mf to stl: https://shapebench.app/3mf-to-stl ; https://3dfiles.app/3mf-to-stl/ ; https://3dprintsy.com/tools/3mf-to-stl/ — 3MF build-item extraction and geometry conversion.
+- step viewer: https://meshshift.app/step-viewer/ ; https://mint.gg/step-viewer — CAD viewing task.
+- ply viewer: https://mint.gg/ply-viewer ; https://meshwrench.com/ply-viewer/ ; https://meshshift.app/ply-viewer/ — distinguish point-only and surface PLY.
+- stl editor: https://stlmesh.com/stl-editor — transform versus full repair intent.
+- lithophane generator: https://hotend.es/en/tools/lithophane/ — image-to-relief generator with border and physical settings.
+These are retrieved public web results, not location-controlled US Google ranks, independently executed competitor tests, or Semrush traffic evidence. No new rank, traffic, KD or CPC inferred. The five named V2.2 CSV files were searched for in accessible project/library materials and were not found; the original 547/1041 row audit remains incomplete.
