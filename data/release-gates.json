@@ -8,7 +8,7 @@
     {
       "id": "scad-distribution",
       "status": "blocked",
-      "reason": "Exact 23-archive/1205-member candidate and three workbench/font tests passed, private preservation verified. SDK 424 pinned recipe source bytes matched 47466416617; native consolidated ledger 47467165480: 154 unique candidates, 408 ambiguous, 219 unresolved; 461 notice candidates. 179 project compiler command parser yielded unresolved results. Full native source/build, generated input and licensing review remains open. Original application licensing not authorized; no engine or GPL rights grant published."
+      "reason": "Exact 23-archive/1205-member candidate and three workbench/font tests passed, private preservation verified. SDK 424 pinned recipe source bytes matched 47466416617; native consolidated ledger 47467165480: 154 unique candidates, 408 ambiguous, 219 unresolved; 461 notice candidates. 179 project compiler command parser yielded unresolved results. Full native source/build, generated input and licensing review remains open. Operator explicitly approved GPLv3-only for independent SCAD Studio source copies on 2026-12-05; LICENSE-SCAD-STUDIO.md defines the scoped grant. Source-only release is under qualification; engine distribution remains blocked."
     },
     {
       "id": "occt-distribution",
