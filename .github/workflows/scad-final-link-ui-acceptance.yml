@@ -1,0 +1,72 @@
+name: Exact final-link SCAD candidate three-workbench and font acceptance
+on:
+  push:
+    branches: [audit/scad-final-link-from-preserved-source]
+    paths: [.github/workflows/scad-final-link-ui-acceptance.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: e325af2bfa47f310bd28c099a820800e8106520a
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Retrieve exact engine audit pair without publishing it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/scad-candidate" "$RUNNER_TEMP/scad-final-link"
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15908224518 > "$RUNNER_TEMP/artifact.json"
+          jq -e '.workflow_run.head_sha == "d88a2a180b83be01c6a4bcbff26b8d38c0b11310" and .digest == "sha256:2442c865c23246c42cd5a7b4a5dec00250a241fdea17072e2c81a126e9660844" and .expired == false' "$RUNNER_TEMP/artifact.json"
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15908224518/zip > "$RUNNER_TEMP/scad.zip"
+          echo "2442c865c23246c42cd5a7b4a5dec00250a241fdea17072e2c81a126e9660844  $RUNNER_TEMP/scad.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/scad.zip" -d "$RUNNER_TEMP/scad-final-link"
+          p=$(find "$RUNNER_TEMP/scad-final-link" -name extraction-evidence.json -type f)
+          test "$(printf '%s\n' "$p" | wc -l)" = 1
+          (cd "$(dirname "$p")" && sha256sum --check SHA256SUMS)
+          jq -e '.archiveCount==23 and .extractedMemberCount==1205 and .distributionApproved==false' "$p"
+          cp "$(dirname "$p")"/engine/openscad.{js,wasm} "$RUNNER_TEMP/scad-candidate/"
+          sha256sum "$RUNNER_TEMP/scad-candidate"/openscad.{js,wasm}
+          mkdir -p test-artifacts/scad
+          cp "$p" test-artifacts/scad/exact-final-link.json
+      - name: Verify original pinned font and corresponding copyright
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/scad-font"
+          cd "$RUNNER_TEMP/scad-font"
+          curl -fLsS --retry 2 https://github.com/garrison2025/MeshCAD/releases/download/scad-dejavu-font-source-2.37-8/fonts-dejavu-core_2.37-8_all.deb -o source.deb
+          echo '40049660c194f3b8a2541fc7369efebb10e9f94bdac836a2f38fafedd10fa73a  source.deb' | sha256sum --check
+          dpkg-deb -x source.deb extracted
+          font="$PWD/extracted/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+          notice="$PWD/extracted/usr/share/doc/fonts-dejavu-core/copyright"
+          printf '%s  %s\n' ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280 "$font" 63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9 "$notice" | sha256sum --check
+          echo "MESHCAD_GLYPH_FIXTURE=$font" >> "$GITHUB_ENV"
+          echo "MESHCAD_GLYPH_NOTICE=$notice" >> "$GITHUB_ENV"
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/scad-candidate.mjs "$RUNNER_TEMP/scad-candidate" --glyph-audit
+      - run: node scripts/scad-ui-build.mjs "$RUNNER_TEMP/scad-candidate"
+      - run: node scripts/scad-ui-test.mjs "$RUNNER_TEMP/scad-candidate"
+      - name: Prove candidate never enters served static build
+        run: |
+          set -euo pipefail
+          npm run build
+          test ! -e dist/openscad-playground
+          test ! -e dist/openscad-viewer
+          test ! -e dist/scad-to-stl
+          test -z "$(find dist -iname 'openscad.wasm' -o -iname 'audit-font.ttf')"
+          echo SCAD_FINAL_LINK_THREE_WORKBENCHES_AND_PINNED_FONT_PASS_NOT_DISTRIBUTED
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: scad-final-link-three-workbenches-and-font-results
+          path: test-artifacts/scad/
+          retention-days: 7
