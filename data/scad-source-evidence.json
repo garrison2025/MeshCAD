@@ -362,6 +362,38 @@
       "anonymousDownloadVerified": true,
       "completeCorrespondingSourceVerified": false,
       "distributionApproved": false
+    },
+    "exactFinalLinkCandidate": {
+      "run": 47462660438,
+      "artifact": 15908224518,
+      "preservationRun": 47465016636,
+      "privateDraftReleaseId": 469837119,
+      "wasmSha256": "601d16e6c506e0860a5b368b2447f9e9aaf53a973211e00712957cee145d9865",
+      "jsSha256": "6216e976af1ec0d112f9dee883a7648bf8d8b3eeca0b638ff7ac02b1f018a048",
+      "archiveCount": 23,
+      "memberCount": 1205,
+      "sourceCandidateCounts": {
+        "unique": 204,
+        "ambiguous": 534,
+        "unresolved": 467
+      },
+      "uiRun": 47465122634,
+      "uiArtifact": 15909440424,
+      "threeWorkbenchesPassed": true,
+      "glyphCases": [
+        {
+          "glyph": "I",
+          "bytes": 684,
+          "euler": 2
+        },
+        {
+          "glyph": "O",
+          "bytes": 12884,
+          "euler": 0
+        }
+      ],
+      "productionSwitch": false,
+      "distributionApproved": false
     }
   }
 }
