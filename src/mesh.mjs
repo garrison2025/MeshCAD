@@ -45,6 +45,44 @@ function stepConvexContains(outer,inner,s,budget){
  }
  return true;
 }
+// Nonconvex fallback: prove cross-shell triangle separation with a positive
+// projected gap, then classify connected inner shell vertices by solid angle.
+// A missing separating axis, uncertain winding or exhausted budget is a refusal.
+// This is a bounded floating-point check, not an exact geometry predicate.
+function stepSeparatedContains(outer,inner,s,budget){
+ const scale=Math.max(1,...s.lo.map(Math.abs),...s.hi.map(Math.abs),...s.dimensions);
+ const clearance=Math.max(1e-6,scale*Number.EPSILON*2048);
+ const spend=()=>{if(--budget.left<0)throw Error("STEP shell containment inspection incomplete; simplify the mesh")};
+ const row=t=>{const edges=t.map((p,i)=>sub(t[(i+1)%3],p)),normal=cross(edges[0],edges[1]);return {t,edges,normal,lo:[0,1,2].map(k=>Math.min(...t.map(p=>p[k]))),hi:[0,1,2].map(k=>Math.max(...t.map(p=>p[k])))}};
+ const A=outer.map(row),B=inner.map(row);
+ for(const a of A)for(const b of B){
+  spend();
+  if([0,1,2].some(k=>a.hi[k]+clearance<b.lo[k]||b.hi[k]+clearance<a.lo[k]))continue;
+  const origin=a.t[0],av=a.t.map(p=>sub(p,origin)),bv=b.t.map(p=>sub(p,origin));
+  const axes=[a.normal,b.normal,...a.edges.flatMap(e=>b.edges.map(f=>cross(e,f))),...a.edges.map(e=>cross(a.normal,e)),...b.edges.map(e=>cross(b.normal,e))];
+  let separated=false;
+  for(const axis of axes){
+   spend();
+   const len=Math.hypot(...axis);if(!Number.isFinite(len)||len<1e-20)continue;
+   const n=axis.map(v=>v/len),x=av.map(p=>dot(p,n)),y=bv.map(p=>dot(p,n));
+   if(Math.max(...x)+clearance<Math.min(...y)||Math.max(...y)+clearance<Math.min(...x)){separated=true;break}
+  }
+  if(!separated)return false;
+ }
+ for(const p of indexed(inner).vertices){
+  let sum=0,compensation=0;
+  for(const t of outer){
+   spend();
+   const v=t.map(q=>sub(q,p)),l=v.map(q=>Math.hypot(...q));if(l.some(x=>x<=clearance))return false;
+   const [a,b,c]=v.map((q,i)=>q.map(x=>x/l[i]));
+   const omega=2*Math.atan2(dot(a,cross(b,c)),1+dot(a,b)+dot(b,c)+dot(c,a));
+   if(!Number.isFinite(omega))return false;
+   const y=omega-compensation,next=sum+y;compensation=(next-sum)-y;sum=next;
+  }
+  if(Math.abs(sum-Math.sign(s.signedVolume)*4*Math.PI)>1e-6)return false;
+ }
+ return true;
+}
 export function stepSolidParts(m){
  const q=topology(validate(m));if(!q.closed||q.components>64)throw Error("STEP needs closed consistently oriented nondegenerate mesh (1–64 shells)");
  if(q.components===1){if(stats(m).volume<1e-12)throw Error("STEP needs nonzero closed volume");return [{outer:m,voids:[]}]}
@@ -60,7 +98,7 @@ export function stepSolidParts(m){
   if(disjoint(s[i],s[j]))continue;
   const out=contains(s[i],s[j])?i:contains(s[j],s[i])?j:-1,inside=out===i?j:i;
   if(out<0)throw Error("STEP rejects overlapping or nested shell bounds; split or repair before export");
-  if(!stepConvexContains(parts[out],parts[inside],s[out],containmentBudget))throw Error("STEP rejects nested shell bounds without a verified convex outer shell and positive clearance");
+  if(!stepConvexContains(parts[out],parts[inside],s[out],containmentBudget)&&!stepSeparatedContains(parts[out],parts[inside],s[out],containmentBudget))throw Error("STEP rejects nested shell bounds without verified containment and positive clearance");
   containers[inside].push(out);
  }
  // Only a strict containment chain qualifies. Each shell's direct parent is
