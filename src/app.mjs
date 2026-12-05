@@ -107,7 +107,7 @@ function bindSearch(){
   for(const d of sections){if(q){if(!original.has(d))original.set(d,d.open);const visible=[...d.querySelectorAll(".tool-link")].some(a=>!a.hidden);d.hidden=!visible;d.open=visible}else{d.hidden=false;if(original.has(d))d.open=original.get(d)}}
   if(!q)original.clear();$("searchEmpty").hidden=matches>0;
  };
- const visibleTools=()=>allTools().filter(a=>!a.hidden&&!a.closest("[hidden]")&&(!a.closest("details")||a.closest("details").open));
+ const visibleTools=()=>{const q=normalize(search.value),rank=a=>{const path=normalize(a.getAttribute("href")),label=normalize(a.querySelector(".tool-label")?.textContent||a.textContent);return !q?0:path===q?0:label===q?1:label.startsWith(q+" ")?2:path.includes(q)||label.includes(q)?3:4};return allTools().filter(a=>!a.hidden&&!a.closest("[hidden]")&&(!a.closest("details")||a.closest("details").open)).sort((a,b)=>rank(a)-rank(b))};
  const focusTool=a=>{if(!a)return;const group=a.closest("details");if(group)group.open=true;a.tabIndex=0;a.focus();if(document.activeElement!==a)requestAnimationFrame(()=>{if(a.isConnected&&!a.hidden)a.focus()})};
  search.oninput=update;
  search.onkeydown=e=>{if(e.key==="ArrowDown"||e.key==="Enter"&&search.value.trim()){update();const first=visibleTools()[0];if(first){e.preventDefault();e.stopPropagation();if(e.key==="Enter")first.click();else focusTool(first)}}else if(e.key==="Escape"&&search.value){e.preventDefault();search.value="";update()}};
