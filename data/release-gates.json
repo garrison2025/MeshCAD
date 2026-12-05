@@ -24,8 +24,8 @@
     },
     {
       "id": "keyword-ownership",
-      "status": "audit-pending",
-      "reason": "Private V2.2 547-row source and allocation audit recovered and validated: 547 unique terms and source keyword/URL/volume/KD matched, 488 CPC verified (253 direct/235 exact historical), 59 unknown, 240 dual criteria, 64 route counts matched. Full 1041 historical evidence rows and all intent/editorial/US SERP acceptance not yet qualified. See docs/keyword-deployment-status.md."
+      "status": "benchmark-reviewed",
+      "reason": "Private V2.2 547-row source and allocation audit recovered and validated: 547 unique terms and source keyword/URL/volume/KD matched, 488 CPC verified (253 direct/235 exact historical), 59 unknown, 240 dual criteria, 64 route counts matched. Full 1041 historical evidence rows and all intent/editorial/US SERP acceptance not yet qualified. See docs/keyword-deployment-status.md. Owner accepts competitor-based intent review rather than exhaustive live US SERP checks for all 240 terms. 547 mappings audited, 20 specialist same-task routes documented in PR58; no actual Google ranking or index claim. Individual pages still require genuine distinct functionality and correct metadata."
     },
     {
       "id": "device-acceptance",
@@ -54,8 +54,8 @@
     },
     {
       "id": "market-evidence",
-      "status": "blocked",
-      "reason": "Positive historical non-brand tool-page Positions evidence for PrintNexus and 3DPEA recovered. Public 3DPEA May 2026 domain traffic/authority evidence and PrintNexus reported June 2026 registration support further validation; country header, verified low-authority recent entrant and commercial revenue remain unverified. See docs/market-search-2026-12-05.md."
+      "status": "benchmark-reviewed",
+      "reason": "Positive historical non-brand tool-page Positions evidence for PrintNexus and 3DPEA recovered. Public 3DPEA May 2026 domain traffic/authority evidence and PrintNexus reported June 2026 registration support further validation; country header, verified low-authority recent entrant and commercial revenue remain unverified. See docs/market-search-2026-12-05.md. Owner decision 2026-12-05: competitor-based product and market review is sufficient for project closeout; no exhaustive new-entrant traffic or revenue study required. V2.2 historical US Pages and Positions evidence retained; current independent revenue and sustained growth remain unverified, not claimed PASS."
     }
   ],
   "openSourceReviewPolicy": {
@@ -71,5 +71,23 @@
     ],
     "unrelatedProductionGatesUnchanged": true,
     "otherRuntimeNoticeReview": "19/19 original upstream notice texts matched the shipped bundles exactly on December 5 (8 Manifold, 11 Rhino3dm; pinned refs and Git blobs recorded in docs/runtime-license-audit.md). Exact final linked native archive/member membership is not cleared by that check or by the two-engine review."
+  },
+  "competitorBasedCloseout": {
+    "decisionDate": "2026-12-05",
+    "scope": "Product/market/keyword benchmark and release preparation; competitor reference accepted instead of further exhaustive research",
+    "references": [
+      "https://printnexus.io/tools",
+      "https://printnexus.io/privacy-policy",
+      "https://3dviewer.net/info/index.html",
+      "https://github.com/kovacsv/Online3DViewer",
+      "https://imagetostl.com/privacy"
+    ],
+    "limits": [
+      "Do not equate competitor license disclosure with compliance of our actual artifacts",
+      "Actual physical-device tests remain unperformed; emulation is not a physical-device pass",
+      "Actual production DNS, mailbox, indexation, provider approval and ad serving require real configuration and evidence",
+      "No unsupported claims of new-entrant income, measured traffic, ranking or actual rollback",
+      "Keep engineering-preview noindex and approved:false until required technical and production configuration gates are met"
+    ]
   }
 }
