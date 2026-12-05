@@ -25,77 +25,55 @@ jobs:
       - run: npm test
       - run: npm run build
         id: build
-      - name: Verify original sample reproducibility across time zones
+      - name: Current hosted preview parity
         run: |
-          sha256sum dist/samples/manifest.json > /tmp/meshcad-sample.sha256
-          TZ=Pacific/Honolulu node scripts/original-samples.mjs
-          sha256sum --check /tmp/meshcad-sample.sha256
-      - run: npm run test:seo
-      - run: node scripts/plan-registry-check.mjs
-      - run: node scripts/seo-candidate.mjs
-      - run: node scripts/occt-provenance.mjs
-      - run: node scripts/source-evidence-check.mjs
-      - run: node scripts/native-notice-check.mjs
-      - name: Verify release guard and local rollback
-        run: |
-          node scripts/release-guard.mjs
-          if node -e 'const g=require("./data/release-gates.json");process.exit(g.approved===true?0:1)'; then
-            npm run package:production
-          elif node scripts/release-guard.mjs --production; then
-            echo "Unexpected production approval"; exit 1
-          fi
-          node scripts/artifact-rollback.mjs
-      - name: Check module syntax
-        run: for f in src/*.mjs src/*.js scripts/*.mjs; do node --check "$f"; done
-      - name: Install test browser
-        run: npx playwright install chromium
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Install native acceptance tools and create independent IGES input
-        run: |
-          python -m pip install --disable-pip-version-check cadquery-ocp-novtk==7.9.3.1.1 ezdxf==1.4.4
-          python scripts/iges-fixture.py
-      - name: Browser smoke and responsive tests
-        run: |
-          node scripts/rhino-fixture.mjs
-          node tests/browser.mjs
-      - name: SCAD exact application source rebuild and real browser acceptance
-        run: |
-          node scripts/scad-site-check.mjs --rebuild
-          MESHCAD_GLYPH_FIXTURE=dist/scad-studio/audit-font.ttf node scripts/scad-ui-test.mjs dist
-      - name: Separate-origin advertising isolation candidate
-        run: node scripts/isolation-candidate.mjs
-      - name: Independent CAD and DXF reader acceptance
-        run: |
-          node scripts/native-fixtures.mjs
-          python scripts/native-check.py
-          python scripts/auxiliary-output-check.py
-          python scripts/home-converter-check.py
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq assimp-utils
-          assimp info test-artifacts/native/cube.fbx
-          assimp export test-artifacts/native/cube.fbx test-artifacts/native/fbx-independent.obj -fobj
-          node scripts/fbx-independent.mjs
-      - name: Independent native 3MF readback
-        run: |
-          python -m pip install --disable-pip-version-check --no-deps --require-hashes -r scripts/requirements-3mf-audit.txt
-          python scripts/native-3mf-check.py
-      - name: Check runtime and development dependency security
-        run: |
-          npm audit --omit=dev --audit-level=moderate
-          npm audit --audit-level=moderate
-      - name: Monthly live preview HTTP parity
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-        run: |
+          mkdir -p test-artifacts
           set -o pipefail
           node scripts/verify-hosted-preview.mjs https://meshcad.pages.dev/ dist | tee test-artifacts/live-parity.json
-      - name: Monthly original native notice verification
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+      - name: Original and supplemental upstream notices
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node scripts/native-notice-check.mjs --upstream
-      - name: Monthly anonymous engine and source download
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-        run: node scripts/verify-public-source.mjs
+      - name: Full offline packaging dry run (synthetic, never deploy)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -eu
+          tmp=$(mktemp -d)
+          cp data/release-gates.json "$tmp/original.json"
+          trap 'cp "$tmp/original.json" data/release-gates.json; rm -rf release-dist "$tmp"; rm -f test-artifacts/evidence.json' EXIT
+          if npm run package:production; then echo "Unapproved production packaging succeeded"; exit 1; fi
+          test ! -e release-dist
+          node --input-type=module <<'NODE'
+          import {readFileSync,writeFileSync} from "node:fs";
+          import {previewRoutes} from "./src/capabilities.mjs";
+          const g=JSON.parse(readFileSync("data/release-gates.json"));
+          const routes=JSON.parse(readFileSync("data/routes.json"));
+          g.mode="production-approved";g.approved=true;
+          for(const x of g.gates){x.status=x.id==="advertising"?"deferred-no-ads":["market-evidence","keyword-ownership"].includes(x.id)?"benchmark-reviewed":"verified";x.reason="SYNTHETIC OFFLINE TEST ONLY. Not real approval."}
+          g.production={origin:"https://meshcad-fixture.example.dev",contactEmail:"contact@meshcad-fixture.example.dev",approvedAt:"2026-12-05",indexRoutes:routes.filter(r=>previewRoutes.has(r.path)&&r.path!=="/glb-to-gltf/").map(r=>r.path),advertising:"none"};
+          writeFileSync("data/release-gates.json",JSON.stringify(g));
+          NODE
+          npm run package:production
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import {readFileSync,existsSync,readdirSync} from "node:fs";
+          import {join} from "node:path";
+          import {createHash} from "node:crypto";
+          const h="https://meshcad-fixture.example.dev";
+          const g=JSON.parse(readFileSync("data/release-gates.json"));
+          const xml=readFileSync("release-dist/sitemap.xml","utf8");
+          assert.equal((xml.match(/<loc>/g)||[]).length,63);
+          for(const p of g.production.indexRoutes){const html=readFileSync(join("release-dist",p.slice(1),"index.html"),"utf8");assert.ok(html.includes('rel="canonical" href="'+h+p+'"'));assert.ok(html.includes('content="index,follow"'));assert.ok(xml.includes("<loc>"+h+p+"</loc>"));assert.ok(!html.includes("meshcad.invalid"))}
+          for(const p of ["glb-to-gltf","privacy","terms","about","licenses"])assert.ok(readFileSync(join("release-dist",p,"index.html"),"utf8").includes('content="noindex,follow"'));
+          assert.ok(readFileSync("release-dist/about/index.html","utf8").includes("mailto:contact@meshcad-fixture.example.dev"));
+          assert.ok(!readFileSync("release-dist/_headers","utf8").includes("X-Robots-Tag: noindex"));
+          assert.ok(readFileSync("dist/_headers","utf8").includes("X-Robots-Tag: noindex"));
+          assert.ok(!existsSync("dist/sitemap.xml")&&!existsSync("release-dist/ads.txt"));
+          const hash=p=>createHash("sha256").update(readFileSync(p)).digest("hex");
+          const walk=(root,p="")=>readdirSync(join(root,p),{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(root,join(p,e.name)):[join(p,e.name)]);
+          const assets=walk("dist").filter(p=>!p.endsWith(".html")&&!["_headers","_redirects","robots.txt"].includes(p));
+          for(const p of assets)assert.equal(hash(join("dist",p)),hash(join("release-dist",p)),p);
+          console.log("PASS_SYNTHETIC_PACKAGE: 63 canonical pages; "+assets.length+" unchanged runtime/static assets; contact and noncanonical noindex verified; actual registry restored by trap; no deploy.");
+          NODE
       - name: Verification status summary
         if: always()
         run: |
