@@ -11,6 +11,7 @@ import {pathToFileURL} from "node:url";
 import {unzipSync,zipSync,strToU8,strFromU8} from "fflate";
 import {routeGuides} from "../src/route-guides.mjs";
 import {editorial} from "../src/editorial.mjs";
+const relatedLabels={"/stl-viewer/":"STL Viewer & Dimensions","/stl-editor/":"Online STL Editor","/stl-repair/":"STL Repair & Mesh Fixer"};
 const root=resolve("."),prefix="/scad-studio",routePaths=["/openscad-playground/","/openscad-viewer/","/scad-to-stl/"];
 const hash=b=>createHash("sha256").update(b).digest("hex");
 const json=async p=>JSON.parse(await readFile(p,"utf8"));
@@ -123,7 +124,7 @@ export async function buildScadSite(out="dist"){
    html=html.replace("</head>",'<meta name="description" content="'+safe(desc)+'"><script type="application/ld+json">'+ld+'</script></head>');
    // FAQ and related-link ownership is the original route registry, not invented routes.
    const faq='<h2>Frequently asked questions</h2>'+r.faq.map((q,i)=>'<details><summary>'+safe(q)+'</summary><p>'+safe(editorial[r.path][i+1])+'</p></details>').join("");
-   const related='<h2>Related tools</h2><div class="related">'+r.related.map(p=>'<a href="'+safe(p)+'">'+safe(all.find(x=>x.path===p)?.h1||p.replaceAll("/","").replaceAll("-"," "))+'</a>').join("")+'</div>';
+   const related='<h2>Related tools</h2><div class="related">'+r.related.map(p=>'<a href="'+safe(p)+'">'+safe(relatedLabels[p]||routes.find(x=>x.path===p)?.h1||p.replaceAll("/","").replaceAll("-"," "))+'</a>').join("")+'</div>';
    assert.ok(html.includes("</section></article></main></body></html>"));
    html=html.replace("</section></article></main></body></html>","</section>"+faq+related+"</article>"+links+"</main></body></html>");
    await mkdir(join(out,r.path.slice(1)),{recursive:true});await writeFile(join(out,r.path.slice(1),"index.html"),html)
