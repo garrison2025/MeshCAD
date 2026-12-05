@@ -73,13 +73,20 @@ jobs:
           python3 - <<'PY'
           import pathlib
           s=pathlib.Path('Dockerfile').read_text()
-          old='ENV CMAKE_EXE_LINKER_FLAGS="${EMSCRIPTEN_FLAGS}"'
+          # CMake's Emscripten toolchain may overwrite env-only linker flags.
+          # Patch only the candidate source after COPY and require the actual target command.
+          old='COPY . .'
           assert s.count(old)==1
-          s=s.replace(old,'RUN mkdir -p /link-audit\nENV CMAKE_EXE_LINKER_FLAGS="${EMSCRIPTEN_FLAGS} -Wl,--why-extract=/link-audit/extraction.tsv -Wl,-Map=/link-audit/final.map"')
+          patch='RUN mkdir -p /link-audit && printf "\\nif(TARGET OpenSCADExe)\\n  target_link_options(OpenSCADExe PRIVATE -Wl,--why-extract=/link-audit/extraction.tsv -Wl,-Map=/link-audit/final.map)\\nelse()\\n  message(FATAL_ERROR \\"Missing OpenSCADExe target\\")\\nendif()\\n" >> CMakeLists.txt'
+          s=s.replace(old,old+'\n'+patch)
+          old='-G Ninja && \\\n    cmake --build ../build --parallel'
+          assert s.count(old)==1
+          s=s.replace(old,'-G Ninja && \\\n    ninja -C ../build -t commands > /link-audit/ninja-commands.txt && \\\n    grep -F -- "--why-extract=/link-audit/extraction.tsv" /link-audit/ninja-commands.txt && \\\n    cmake --build ../build --parallel --verbose && \\\n    test -s /link-audit/extraction.tsv && test -s /link-audit/final.map')
           pathlib.Path('Dockerfile.link-audit').write_text(s)
           PY
           cp Dockerfile.link-audit "$out/"
-          docker build --progress plain libs/openscad -f Dockerfile.link-audit -t meshcad-scad:link-audit --build-arg DOCKER_TAG_BASE=meshcad-scad-base:link-audit --build-arg EMSCRIPTEN_FLAGS="-fexceptions -O3" > "$RUNNER_TEMP/final-build.log" 2>&1 || { tail -160 "$RUNNER_TEMP/final-build.log"; exit 1; }
+          docker build --progress plain libs/openscad -f Dockerfile.link-audit -t meshcad-scad:link-audit --build-arg DOCKER_TAG_BASE=meshcad-scad-base:link-audit --build-arg EMSCRIPTEN_FLAGS="-fexceptions -O3" > "$RUNNER_TEMP/final-build.log" 2>&1 || { cp "$RUNNER_TEMP/final-build.log" "$out/final-build.log"; tail -160 "$RUNNER_TEMP/final-build.log"; exit 1; }
+          cp "$RUNNER_TEMP/final-build.log" "$out/final-build.log"
           docker create --name meshcad-link-evidence meshcad-scad:link-audit
           docker cp meshcad-link-evidence:/link-audit/. "$out/"
           mkdir -p "$out/engine"
