@@ -1,0 +1,126 @@
+name: Prepare SCAD corresponding-source and independent workbench distribution kit
+on:
+  push:
+    branches: [audit/scad-final-link-from-preserved-source]
+    paths: [.github/workflows/scad-prepare-corresponding-source-kit.yml]
+permissions: {}
+jobs:
+  kit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 679095293c0fd943646c7267299656ce6628a5eb
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Retrieve verified engine source, SDK and link evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p inputs old exact kit/upstream kit/application kit/evidence
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir inputs --pattern openscad-paired-audit.zip --pattern scad-final-link-pair.zip --pattern scad-sdk-emscripten-source.tar.gz --pattern scad-sdk-llvm-runtime-source.tar.gz --pattern sdk-recipe-members.json --pattern scad-consolidated-member-ledger.json
+          (cd inputs; cat <<'EOF' | sha256sum --check
+          db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea  openscad-paired-audit.zip
+          2442c865c23246c42cd5a7b4a5dec00250a241fdea17072e2c81a126e9660844  scad-final-link-pair.zip
+          c2d4653a6d4e6fbec5a187597176fd2fd83fc496e305e04c4d9da2e6a3b97be6  scad-sdk-emscripten-source.tar.gz
+          1b15a09c5b35853d1df87d416ffeff5af5ab7f432acb88b849467ee9ef73acc0  scad-sdk-llvm-runtime-source.tar.gz
+          4c9dae18db86f7e339b61ee662dcc073a3d792af1203c63c2626eb347e36be8c  sdk-recipe-members.json
+          EOF
+          )
+          unzip -q inputs/openscad-paired-audit.zip -d old
+          (cd old && sha256sum --check SHA256SUMS)
+          unzip -q inputs/scad-final-link-pair.zip -d exact
+          p=$(find exact -name extraction-evidence.json -type f)
+          (cd "$(dirname "$p")" && sha256sum --check SHA256SUMS)
+          jq -e '.archiveCount==23 and .extractedMemberCount==1205 and .engine["openscad.wasm"]=="601d16e6c506e0860a5b368b2447f9e9aaf53a973211e00712957cee145d9865"' "$p"
+          cp old/recipe-and-native-sources.tar.gz old/glib-fallback-sources.tar.gz kit/upstream/
+          cp inputs/scad-sdk-emscripten-source.tar.gz inputs/scad-sdk-llvm-runtime-source.tar.gz kit/upstream/
+          cp inputs/sdk-recipe-members.json inputs/scad-consolidated-member-ledger.json kit/evidence/
+          cp "$(dirname "$p")"/{extraction-evidence.json,original-Dockerfile,Dockerfile.link-audit,ninja-commands.txt,sdk-compiler-and-linker.txt,base-packages.txt,final-packages.txt} kit/evidence/
+          base=https://github.com/garrison2025/MeshCAD/releases/download/openscad-project-source-audit-2026-12-05
+          curl -fLsS --retry 2 "$base/pcre2-10.46.tar.bz2" -o kit/upstream/pcre2-10.46.tar.bz2
+          curl -fLsS --retry 2 "$base/pcre2_10.46-1_patch.zip" -o kit/upstream/pcre2_10.46-1_patch.zip
+          (cd kit/upstream; printf '%s\n' '15fbc5aba6beee0b17aecb04602ae39432393aba1ebd8e39b7cabf7db883299f  pcre2-10.46.tar.bz2' '761d16c89b9c13812842916b7ee970650ee7c1810f83bc567351faf7365b66be  pcre2_10.46-1_patch.zip' | sha256sum --check)
+      - name: Prepare exact independent UI source and reproducible font inputs
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          # This is a private license-approval candidate, not a grant of rights.
+          for f in src/scad-workbench.mjs src/scad-workbench.css src/scad-input.mjs src/mesh.mjs src/intersections.mjs src/style.css src/route-guides.mjs scripts/scad-ui-build.mjs scripts/scad-candidate-worker.mjs scripts/scad-ui-test.mjs scripts/scad-candidate.mjs data/routes.json package.json package-lock.json; do
+            mkdir -p "kit/application/$(dirname "$f")"
+            cp "$f" "kit/application/$f"
+          done
+          git rev-parse HEAD > kit/application/SOURCE-COMMIT.txt
+          mkdir -p kit/upstream/font kit/upstream/three
+          cp node_modules/three/LICENSE kit/upstream/three/LICENSE
+          base=https://github.com/garrison2025/MeshCAD/releases/download/scad-dejavu-font-source-2.37-8
+          for f in fonts-dejavu-core_2.37-8_all.deb fonts-dejavu_2.37-8.dsc fonts-dejavu_2.37.orig.tar.bz2 fonts-dejavu_2.37-8.debian.tar.xz FONT-COPYRIGHT.txt DejaVuSans.ttf; do
+            curl -fLsS --retry 2 "$base/$f" -o "kit/upstream/font/$f"
+          done
+          (cd kit/upstream/font; cat <<'EOF' | sha256sum --check
+          40049660c194f3b8a2541fc7369efebb10e9f94bdac836a2f38fafedd10fa73a  fonts-dejavu-core_2.37-8_all.deb
+          219f7f8fba98827caaa296520730171ec230d3090ed8b6d663edb66839b48847  fonts-dejavu_2.37-8.dsc
+          4b21c5203f792343d5e90ab1cb0cf07e99887218abe3d83cd9a98cea9085e799  fonts-dejavu_2.37.orig.tar.bz2
+          2401402245dec8a59fc5f0f8eff76d203a38440797f7f223e1d044e07c2d41fb  fonts-dejavu_2.37-8.debian.tar.xz
+          63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9  FONT-COPYRIGHT.txt
+          ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280  DejaVuSans.ttf
+          EOF
+          )
+          curl -fLsS --retry 2 https://www.gnu.org/licenses/gpl-3.0.txt -o kit/upstream/GPL-3.0.txt
+          grep -q 'GNU GENERAL PUBLIC LICENSE' kit/upstream/GPL-3.0.txt
+          cat > kit/README.txt <<'EOF'
+          MeshCAD SCAD Studio distribution preparation kit — PRIVATE, NO RELEASE APPROVAL.
+          Scope: three independent SCAD workbenches and the exact candidate linked WASM.
+          Candidate WASM SHA-256: 601d16e6c506e0860a5b368b2447f9e9aaf53a973211e00712957cee145d9865.
+          Upstream project and dependency recipe: dc2ff913b4193b1ebfef863da3f7e84f8fbc1e11.
+          Engine source: 04834adb1ba3c9a6e4160747c91cbadbce9c37b3.
+          Pinned SDK: emscripten/emsdk@sha256:76a44fff907397784decc435115d07fcb9587a4f1504977f39f3745e538e3a1e.
+          The original native source and fallback archives are retained, together with
+          the PCRE2 package and patch, compiler source, actual patched Dockerfile,
+          build package lists, link commands, font and UI source/build scripts.
+          General build tools and apt/pip versions can vary; the kit is not yet a
+          verified clean-room rebuild of the exact executable. Some generated source
+          inputs and individual original archive hashes were not captured.
+          No license is granted over MeshCAD original code by this candidate.
+          Owner must explicitly approve licensing the combined SCAD application
+          under GPLv3-compatible terms, including shared code copies and build files.
+          Third-party code remains under its own upstream license terms.
+          Existing main website is not relicensed by this kit.
+          EOF
+          cat > kit/LICENSE-AUTHORIZATION-REQUIRED.txt <<'EOF'
+          PENDING: The owner must confirm rights in the original application source
+          and explicitly authorize the independent SCAD combined work under GPLv3
+          or compatible terms. This file is not a license grant or a release license.
+          Do not publish this kit, or the engine, before that decision and final
+          review of applicable licenses and complete corresponding source.
+          EOF
+          (cd kit && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum --check SHA256SUMS)
+          tar -czf scad-corresponding-source-candidate.tar.gz -C kit .
+          sha256sum scad-corresponding-source-candidate.tar.gz > scad-corresponding-source-candidate.sha256
+      - name: Retain candidate under private draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true'
+          gh release upload engine-source-audit-2026-12-05 --repo "$GH_REPO" scad-corresponding-source-candidate.tar.gz scad-corresponding-source-candidate.sha256
+          gh release view engine-source-audit-2026-12-05 --repo "$GH_REPO" --json isDraft,assets,url > receipt.json
+          jq -e '.isDraft and ([.assets[].name] | index("scad-corresponding-source-candidate.tar.gz")!=null)' receipt.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: scad-corresponding-source-kit-receipt
+          path: |
+            receipt.json
+            scad-corresponding-source-candidate.sha256
+            kit/SHA256SUMS
+          retention-days: 7
