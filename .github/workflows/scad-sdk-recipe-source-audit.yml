@@ -1,0 +1,141 @@
+name: OpenSCAD exact SDK runtime recipe and pinned source audit
+on:
+  push:
+    branches: [audit/scad-final-link-from-preserved-source]
+    paths: [.github/workflows/scad-sdk-recipe-source-audit.yml]
+permissions: {}
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      actions: read
+    env:
+      SDK: emscripten/emsdk@sha256:76a44fff907397784decc435115d07fcb9587a4f1504977f39f3745e538e3a1e
+    steps:
+      - name: Retrieve the exact private final link evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p evidence prior upstream
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir prior --pattern scad-final-link-pair.zip
+          echo '2442c865c23246c42cd5a7b4a5dec00250a241fdea17072e2c81a126e9660844  prior/scad-final-link-pair.zip' | sha256sum --check
+          unzip -q prior/scad-final-link-pair.zip -d prior
+          p=$(find prior -name extraction-evidence.json -type f)
+          test "$(printf '%s\n' "$p" | wc -l)" = 1
+          (cd "$(dirname "$p")" && sha256sum --check SHA256SUMS)
+          cp "$p" evidence/original-extraction.json
+          cp "$(dirname "$p")/sdk-compiler-and-linker.txt" evidence/original-compiler.txt
+          jq -e '.archiveCount==23 and .extractedMemberCount==1205 and .engine["openscad.wasm"]=="601d16e6c506e0860a5b368b2447f9e9aaf53a973211e00712957cee145d9865"' "$p"
+      - name: Inspect the digest-pinned SDK and obtain actual runtime compile recipes
+        run: |
+          set -euo pipefail
+          docker pull "$SDK"
+          docker run --rm "$SDK" bash -lc 'emcc --version; "$(em-config LLVM_ROOT)/clang" --version' > evidence/sdk-versions.txt
+          cat evidence/sdk-versions.txt
+          cat > evidence/sdk-map.py <<'PY'
+          import pathlib,hashlib,json,collections,sys,os
+          root=pathlib.Path('/emsdk/upstream/emscripten').resolve()
+          sys.path.insert(0,str(root))
+          from tools import system_libs, shared
+          variants=system_libs.Library.get_all_variations()
+          original=json.load(open('/evidence/original-extraction.json'))
+          reports=[]
+          for a in original['archives']:
+              path=pathlib.PurePosixPath(a['path'])
+              if '/wasm32-emscripten/' not in str(path):continue
+              variant=variants.get(path.stem)
+              mapping={}
+              if variant is not None:
+                  for src in variant.get_files():
+                      p=pathlib.Path(src).resolve()
+                      name=shared.unsuffixed_basename(str(p))
+                      obj=name+'.o'
+                      i=0
+                      while obj in mapping:
+                          i+=1
+                          obj=f'{name}__{i}.o'
+                      mapping[obj]=p
+              rows=[]
+              for member in a['members']:
+                  p=mapping.get(pathlib.PurePosixPath(member).name)
+                  row={'member':member,'state':'NO_RECIPE_MATCH'}
+                  if p and p.is_file() and p.is_relative_to(root):
+                      row.update(state='SDK_RECIPE_CANDIDATE',path=str(p.relative_to(root)),sha256=hashlib.sha256(p.read_bytes()).hexdigest())
+                  rows.append(row)
+              reports.append({'archive':path.name,'recipeClass':type(variant).__name__ if variant else None,'flags':variant.get_cflags() if variant else [],'rows':rows})
+          out={'archives':reports,'memberCount':sum(len(x['rows']) for x in reports),'scope':'Pinned SDK recipe candidates only; original archive hashes were not captured. No exact archive equivalence or distribution approval.'}
+          pathlib.Path('/evidence/sdk-recipe-members.json').write_text(json.dumps(out,indent=2))
+          PY
+          docker run --rm -v "$PWD/evidence:/evidence" "$SDK" python3 /evidence/sdk-map.py
+      - name: Recover compiler-reported source revisions and verify SDK source bytes
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib,re,json
+          s=pathlib.Path('evidence/sdk-versions.txt').read_text()
+          old=pathlib.Path('evidence/original-compiler.txt').read_text()
+          def rev(pattern):
+              m=re.search(pattern,s,re.M|re.I)
+              if not m:raise RuntimeError('Compiler did not report exact source revision')
+              r=m.group(1)
+              assert r in old, 'Compiler revision differs from original candidate'
+              return r
+          em=rev(r'^emcc[^\n]*?\b([0-9a-f]{40})\b')
+          llvm=rev(r'^clang version[^\n]*?\b([0-9a-f]{40})\b')
+          pathlib.Path('evidence/source-revisions.json').write_text(json.dumps({'emscripten':em,'llvm':llvm},indent=2))
+          print('SCAD_EXACT_SDK_REVISIONS',em,llvm)
+          PY
+          em=$(jq -r .emscripten evidence/source-revisions.json)
+          llvm=$(jq -r .llvm evidence/source-revisions.json)
+          git init upstream/emscripten
+          git -C upstream/emscripten fetch --depth 1 https://github.com/emscripten-core/emscripten.git "$em"
+          git -C upstream/emscripten checkout --detach FETCH_HEAD
+          test "$(git -C upstream/emscripten rev-parse HEAD)" = "$em"
+          git init upstream/llvm
+          git -C upstream/llvm sparse-checkout init --cone
+          git -C upstream/llvm sparse-checkout set compiler-rt libcxx libcxxabi libunwind
+          git -C upstream/llvm fetch --filter=blob:none --depth 1 https://github.com/llvm/llvm-project.git "$llvm"
+          git -C upstream/llvm checkout --detach FETCH_HEAD
+          test "$(git -C upstream/llvm rev-parse HEAD)" = "$llvm"
+          python3 - <<'PY'
+          import pathlib,hashlib,json,collections
+          p=pathlib.Path('evidence/sdk-recipe-members.json')
+          report=json.loads(p.read_text())
+          rows=[r for a in report['archives'] for r in a['rows']]
+          for r in rows:
+              if r['state']!='SDK_RECIPE_CANDIDATE':continue
+              f=pathlib.Path('upstream/emscripten')/r['path']
+              r['state']='PINNED_RECIPE_SOURCE_BYTES_MATCH' if f.is_file() and hashlib.sha256(f.read_bytes()).hexdigest()==r['sha256'] else 'SOURCE_BYTES_UNRESOLVED'
+          report['counts']=dict(collections.Counter(r['state'] for r in rows))
+          report['originalArchiveHashMatches']=None
+          report['distributionApproved']=False
+          p.write_text(json.dumps(report,indent=2))
+          print('SCAD_SDK_RECIPE_MEMBER_COUNTS',json.dumps(report['counts']))
+          PY
+          test -s upstream/emscripten/LICENSE
+          test -s upstream/llvm/LICENSE.TXT
+          tar --exclude=.git -czf evidence/scad-sdk-emscripten-source.tar.gz -C upstream/emscripten .
+          tar --exclude=.git -czf evidence/scad-sdk-llvm-runtime-source.tar.gz -C upstream/llvm LICENSE.TXT compiler-rt libcxx libcxxabi libunwind
+      - name: Preserve SDK sources and scoped evidence privately
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          (cd evidence && sha256sum scad-sdk-emscripten-source.tar.gz scad-sdk-llvm-runtime-source.tar.gz sdk-recipe-members.json source-revisions.json sdk-versions.txt > scad-sdk-source-SHA256SUMS && sha256sum --check scad-sdk-source-SHA256SUMS)
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true'
+          gh release upload engine-source-audit-2026-12-05 --repo "$GH_REPO" evidence/scad-sdk-emscripten-source.tar.gz evidence/scad-sdk-llvm-runtime-source.tar.gz evidence/sdk-recipe-members.json evidence/source-revisions.json evidence/sdk-versions.txt evidence/scad-sdk-source-SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: scad-sdk-recipe-source-audit
+          path: |
+            evidence/*.json
+            evidence/*.txt
+            evidence/*SHA256SUMS
+          retention-days: 7
