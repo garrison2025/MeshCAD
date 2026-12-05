@@ -158,6 +158,17 @@
         "artifact": 15889157898,
         "packageTtfAndNotice": "CHECKSUMS_MATCH",
         "asciiGlyphDownload": "PASS_SAME_GEOMETRY_AS_PRIOR_FIXTURE"
+      },
+      "publicFontPackage": {
+        "releaseId": 469882405,
+        "run": 47454446904,
+        "job": 145464226095,
+        "anonymousDownloadVerified": true,
+        "assets": 9,
+        "exactFontAndNoticeVerified": true,
+        "engineDistributed": false,
+        "engineDistributionApproved": false,
+        "releaseUrl": "https://github.com/garrison2025/MeshCAD/releases/tag/scad-dejavu-font-source-2.37-8"
       }
     },
     "linkInputInventory": {
