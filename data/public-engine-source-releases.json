@@ -1,0 +1,122 @@
+{
+  "occtRelink": {
+    "releaseId": 469964339,
+    "releaseUrl": "https://github.com/garrison2025/MeshCAD/releases/tag/occt-source-relink-materials-7.6.1-2026-12-05",
+    "run": 47469671355,
+    "anonymousDownloadVerified": true,
+    "engineDistributed": false,
+    "distributionApproved": false,
+    "assets": [
+      {
+        "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/occt-source-relink-materials-7.6.1-2026-12-05/occt-final-link-source-relink-candidate.tar.gz",
+        "archiveBytes": 94662374,
+        "archiveSha256": "ba280ac59ba018fbc1aefe0044acfe74d4c73d1ef2de7e433e80ecde0a67c35e"
+      },
+      {
+        "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/occt-source-relink-materials-7.6.1-2026-12-05/README.txt",
+        "archiveBytes": 721,
+        "archiveSha256": "44ee1171df8e6cb76cce9e3aea09a42c011aa1029233ccabeb3fcdfd8008753c"
+      },
+      {
+        "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/occt-source-relink-materials-7.6.1-2026-12-05/relink-result.json",
+        "archiveBytes": 396,
+        "archiveSha256": "bf903964fa659cd7c17988f612a5fd79eb891a5f3d778f3dc6bf6ef1c0b6861a"
+      },
+      {
+        "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/occt-source-relink-materials-7.6.1-2026-12-05/SHA256SUMS",
+        "archiveBytes": 275,
+        "archiveSha256": "93db65028d4ca88c0e420c66f3c2079ec598c2c6251f2a4b6abf41bf16526509"
+      }
+    ],
+    "rebuild": {
+      "run": 47466948033,
+      "artifact": 15910723526,
+      "sourceKitSha256": "ba280ac59ba018fbc1aefe0044acfe74d4c73d1ef2de7e433e80ecde0a67c35e",
+      "rebuiltJsSha256": "8b090be386bc8ffba32222aa19f38742ae8ed35707819beb7f8ab4938a28c97a",
+      "rebuiltWasmSha256": "f2e31b40a5b18514acafbfc11a60edcf83c1ef5d32b3871609dc9b13ca8a3592",
+      "bitIdentical": false,
+      "replacementFixturePass": true
+    }
+  },
+  "scadApp": {
+    "releaseId": 469963743,
+    "releaseUrl": "https://github.com/garrison2025/MeshCAD/releases/tag/scad-studio-source-gplv3-2026-12-05",
+    "run": 47469453196,
+    "anonymousDownloadVerified": true,
+    "engineDistributed": false,
+    "distributionApproved": false,
+    "assets": [
+      {
+        "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-studio-source-gplv3-2026-12-05/GPL-3.0.txt",
+        "archiveBytes": 34674,
+        "archiveSha256": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0"
+      },
+      {
+        "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-studio-source-gplv3-2026-12-05/LICENSE-SCAD-STUDIO.md",
+        "archiveBytes": 2548,
+        "archiveSha256": "74c8c0f927c1ba8801aed16be6b9fbfc2f5797a0dba4b1feea39c0f74352badf"
+      },
+      {
+        "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-studio-source-gplv3-2026-12-05/scad-studio-source.tar.gz",
+        "archiveBytes": 47901,
+        "archiveSha256": "cca9d4235f3b141abedd16de9405148c4c1bfb4a5af79b64f3257ccad91a388b"
+      },
+      {
+        "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-studio-source-gplv3-2026-12-05/SHA256SUMS",
+        "archiveBytes": 346,
+        "archiveSha256": "dda82f6e80e4fe85a8f430b24c88c37a68e6eb6c9a204e0ded5f36c216caee53"
+      },
+      {
+        "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-studio-source-gplv3-2026-12-05/SOURCE-MANIFEST.json",
+        "archiveBytes": 3180,
+        "archiveSha256": "83f8d0c6c9108ce99b077640ae83c3ba079c9f05e218c23bc6acf436a489cd67"
+      }
+    ],
+    "license": "GPL-3.0-only",
+    "sourceFilesVerified": 19,
+    "independentBuildPassed": true,
+    "sourceCommit": "20308b1b81c49a6a90548fef341b62ab3107277c"
+  },
+  "scadSdk": {
+    "releaseId": 469965724,
+    "releaseUrl": "https://github.com/garrison2025/MeshCAD/releases/tag/scad-sdk-build-source-supplement-2026-12-05",
+    "run": 47469884986,
+    "anonymousDownloadVerified": true,
+    "engineDistributed": false,
+    "distributionApproved": false,
+    "assets": [
+      {
+        "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-sdk-build-source-supplement-2026-12-05/README.txt",
+        "archiveBytes": 1103,
+        "archiveSha256": "6f6619ab32d0d3ce68f489775b6f8ed13730f267a055f7112d6b36a63629516b"
+      },
+      {
+        "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-sdk-build-source-supplement-2026-12-05/scad-exact-build-recipe.tar.gz",
+        "archiveBytes": 1220504,
+        "archiveSha256": "ae46eab513e3958216b7a736761d5f6129dec1fbeb84973620f29e914af04401"
+      },
+      {
+        "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-sdk-build-source-supplement-2026-12-05/scad-sdk-emscripten-source.tar.gz",
+        "archiveBytes": 33224871,
+        "archiveSha256": "c2d4653a6d4e6fbec5a187597176fd2fd83fc496e305e04c4d9da2e6a3b97be6"
+      },
+      {
+        "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-sdk-build-source-supplement-2026-12-05/scad-sdk-llvm-runtime-source.tar.gz",
+        "archiveBytes": 14635355,
+        "archiveSha256": "1b15a09c5b35853d1df87d416ffeff5af5ab7f432acb88b849467ee9ef73acc0"
+      },
+      {
+        "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-sdk-build-source-supplement-2026-12-05/sdk-recipe-members.json",
+        "archiveBytes": 125113,
+        "archiveSha256": "4c9dae18db86f7e339b61ee662dcc073a3d792af1203c63c2626eb347e36be8c"
+      },
+      {
+        "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-sdk-build-source-supplement-2026-12-05/SHA256SUMS",
+        "archiveBytes": 466,
+        "archiveSha256": "5f2933db5e5e15797ddc8bf5250716bcfdb8be8083ca2935b8b367be916fff55"
+      }
+    ],
+    "pinnedRecipeMatches": 424,
+    "originalArchiveHashesVerified": false
+  }
+}
