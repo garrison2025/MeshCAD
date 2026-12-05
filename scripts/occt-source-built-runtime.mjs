@@ -8,15 +8,23 @@ import {unzipSync,strFromU8} from "fflate";
 const sha=b=>createHash("sha256").update(b).digest("hex");
 const max=25*1024*1024;
 const engineNames=["occt-import-js.js","occt-import-js.wasm"];
+export const archivedEvidenceOnly=new Set(["build-commands.txt","occt-link-inputs.rsp","recipe-verification.json","runtime-extraction-evidence.json"]);
 export function verifyRuntimeArchive(bytes,pin){
  assert.ok(Number.isSafeInteger(pin.bytes)&&pin.bytes>0&&pin.bytes<=max);
  assert.equal(bytes.length,pin.bytes,"Runtime archive size mismatch");
  assert.match(pin.sha256,/^[0-9a-f]{64}$/);
  assert.equal(sha(bytes),pin.sha256,"Runtime archive checksum mismatch");
+ const members=new Map();
  const files=unzipSync(new Uint8Array(bytes),{filter:f=>{
   assert.match(f.name,/^[A-Za-z0-9_.\/-]+$/,"Unsafe archive name");
   assert.ok(!f.name.startsWith("/")&&f.name.split("/").every(p=>p!==""&&p!=="."&&p!==".."),"Unsafe archive path");
-  assert.ok(f.originalSize<=max,"Archive member too large");
+  assert.ok(!members.has(f.name),"Duplicate archive member: "+f.name);
+  members.set(f.name,f.originalSize);
+  // These large compiler/link audit records remain available in the exact
+  // public ZIP, whose entire SHA-256 is verified before opening it. They
+  // are not site assets, so do not inflate or copy them into Pages.
+  if(archivedEvidenceOnly.has(f.name))return false;
+  assert.ok(f.originalSize<=max,"Site archive member too large: "+f.name);
   return true;
  }});
  const raw=files["manifest.json"];assert.ok(raw,"Missing runtime manifest");
@@ -31,11 +39,14 @@ export function verifyRuntimeArchive(bytes,pin){
  const notices=[];
  for(const r of m.files){
   assert.ok(!seen.has(r.path),"Duplicate manifest path");seen.add(r.path);
+  assert.equal(members.get(r.path),r.bytes,"Archive member size: "+r.path);
+  assert.match(r.sha256,/^[0-9a-f]{64}$/);
+  if(archivedEvidenceOnly.has(r.path))continue;
   const b=files[r.path];assert.ok(b,"Missing archive member: "+r.path);
   assert.equal(b.length,r.bytes,r.path+" size");assert.equal(sha(b),r.sha256,r.path+" digest");
   if(r.path.startsWith("notices/"))notices.push(r.path);
  }
- assert.deepEqual(Object.keys(files).sort(),[...seen,"manifest.json"].sort(),"Unexpected archive members");
+ assert.deepEqual([...members.keys()].sort(),[...seen,"manifest.json"].sort(),"Unexpected archive members");
  assert.equal(notices.length,36,"Unexpected original notice count");
  for(const n of engineNames){
   assert.ok(files[n],"Missing engine: "+n);
