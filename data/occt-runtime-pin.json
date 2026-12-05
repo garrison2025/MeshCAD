@@ -1,0 +1,36 @@
+{
+  "releaseId": 470001810,
+  "releaseUrl": "https://github.com/garrison2025/MeshCAD/releases/tag/occt-runtime-source-built-7.6.1-2026-12-05",
+  "qualificationRun": 47475668908,
+  "url": "https://github.com/garrison2025/MeshCAD/releases/download/occt-runtime-source-built-7.6.1-2026-12-05/occt-runtime-7.6.1-source-built.zip",
+  "bytes": 4403387,
+  "sha256": "4f725c53a662666e7b095fe4414d53de242bd7e40e020949240044e6a70e1e38",
+  "sourceKitSha256": "ba280ac59ba018fbc1aefe0044acfe74d4c73d1ef2de7e433e80ecde0a67c35e",
+  "engine": {
+    "occt-import-js.js": "8b090be386bc8ffba32222aa19f38742ae8ed35707819beb7f8ab4938a28c97a",
+    "occt-import-js.wasm": "9e468f9baddcaa5186107a6f33b5f82f0ecf60dbb8033f1fd114a60ae20fac79"
+  },
+  "publicAssets": [
+    {
+      "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/occt-runtime-source-built-7.6.1-2026-12-05/manifest.json",
+      "archiveBytes": 9522,
+      "archiveSha256": "93a0d8af7682cc849d14539d924e24d7f2f14c9e94ae25051dc13fdb61125c5c"
+    },
+    {
+      "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/occt-runtime-source-built-7.6.1-2026-12-05/occt-runtime-7.6.1-source-built.zip",
+      "archiveBytes": 4403387,
+      "archiveSha256": "4f725c53a662666e7b095fe4414d53de242bd7e40e020949240044e6a70e1e38"
+    },
+    {
+      "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/occt-runtime-source-built-7.6.1-2026-12-05/README.txt",
+      "archiveBytes": 1551,
+      "archiveSha256": "285108ead9057cdcefa10fa5e4306cdd8ef839b7e4c0076a461b935dfd05f915"
+    },
+    {
+      "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/occt-runtime-source-built-7.6.1-2026-12-05/SHA256SUMS",
+      "archiveBytes": 259,
+      "archiveSha256": "30611bd31987faa5175e1d3afce850a3b8ca3798e007e2c1a7e6d371fe7aa1d9"
+    }
+  ],
+  "independentLegalOpinion": false
+}
