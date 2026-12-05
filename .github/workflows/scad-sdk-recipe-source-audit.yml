@@ -79,6 +79,12 @@ jobs:
           pathlib.Path('/evidence/sdk-recipe-members.json').write_text(json.dumps(out,indent=2))
           PY
           docker run --rm -v "$PWD/evidence:/evidence" "$SDK" python3 /evidence/sdk-map.py
+          # Docker runs as root by default. Transfer only the generated evidence
+          # file to the runner account before the host-side verification step.
+          sudo chown "$(id -u):$(id -g)" evidence/sdk-recipe-members.json
+          chmod u+rw,go+r evidence/sdk-recipe-members.json
+          test -w evidence/sdk-recipe-members.json
+          python3 -m json.tool evidence/sdk-recipe-members.json >/dev/null
       - name: Recover compiler-reported source revisions and verify SDK source bytes
         run: |
           set -euo pipefail
