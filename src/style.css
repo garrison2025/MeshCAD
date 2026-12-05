@@ -159,12 +159,12 @@ main[data-home=true] .home-dxf-section>.fineprint,main[data-home=true] .sample-r
 .home-faq .faq-list details{transition:border-color var(--motion-normal),background var(--motion-normal)}.home-faq .faq-list details:hover{border-color:var(--line2)}.home-faq .faq-list details[open] p{animation:studio-panel var(--motion-panel) var(--motion-ease)}
 .precision-art{filter:drop-shadow(0 10px 14px #0003)}
 .precision-art-cap,.precision-art-base,.precision-art-guides{transform-box:fill-box;transform-origin:center}
-.precision-art-cap{animation:precision-assemble 5.8s cubic-bezier(.4,0,.2,1) 1 both}
-.precision-art-guides{animation:precision-guides 5.8s ease-in-out 1 both}
+.precision-art-cap{animation:precision-assemble 4.8s cubic-bezier(.4,0,.2,1) 1 both}
+.precision-art-guides{animation:precision-guides 4.8s ease-in-out 1 both}
 @keyframes precision-assemble{0%,20%,100%{transform:translateY(0)}45%,66%{transform:translateY(-22px)}}
 @keyframes precision-guides{0%,18%,100%{opacity:0}45%,66%{opacity:.65}}
 /* Prefer a quiet static workspace after the one-shot explanatory motion. */
-.blueprint-object{animation:float-model 6s ease-in-out 1 both}
+.blueprint-object{animation:float-model 4.5s ease-in-out 1 both}
 .viewport-wrap{background:radial-gradient(ellipse at 50% 28%,#29434c 0,#182d37 46%,#101b25 100%)}
 .viewport-wrap::before{opacity:.65}
 .tool-link[aria-current=page]{border-radius:7px}.tool-link .tool-label{line-height:1.45}
