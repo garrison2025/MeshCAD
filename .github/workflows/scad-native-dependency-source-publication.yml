@@ -1,0 +1,101 @@
+name: OpenSCAD archived native dependency source-only distribution
+on:
+  push:
+    branches: [audit/scad-native-dependency-source-publication]
+    paths: [.github/workflows/scad-native-dependency-source-publication.yml]
+permissions:
+  contents: write
+jobs:
+  source-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: garrison2025/MeshCAD
+      TAG: openscad-native-dependency-source-audit-2026-12-05
+    steps:
+      - name: Verify exact original source and binary audit archive
+        run: |
+          set -euo pipefail
+          mkdir original public
+          gh api repos/$GH_REPO/releases/469837119 > draft.json
+          jq -e '.draft == true and (.assets[] | select(.id == 834431605) | .digest == "sha256:db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea")' draft.json
+          gh api -H 'Accept: application/octet-stream' repos/$GH_REPO/releases/assets/834431605 > original.zip
+          echo 'db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea  original.zip' | sha256sum --check
+          unzip -q original.zip -d original
+          (cd original && sha256sum --check SHA256SUMS)
+      - name: Extract expanded upstream dependency source trees with original notices
+        run: |
+          python3 - <<'PY'
+          import pathlib,tarfile,hashlib,json,re,collections
+          # These are upstream open-source native dependencies in the archived build
+          # recipe. OpenSCAD and fallback trees were published separately.
+          roots=set('boost cairo cgal doubleconversion eigen fontconfig freetype glib gmp harfbuzz lib3mf libexpat libffi liblzma libxml2 libzip mpfr zlib'.split())
+          counts=collections.Counter(); notices=collections.defaultdict(list); skipped=[]; seen=set()
+          src='original/recipe-and-native-sources.tar.gz'
+          with tarfile.open(src,'r:gz') as t,tarfile.open('public/native-dependency-source.tar.gz','w:gz',compresslevel=6) as out:
+              for m in t:
+                  name=m.name.removeprefix('./')
+                  if not name:continue
+                  p=pathlib.PurePosixPath(name)
+                  assert not p.is_absolute() and '..' not in p.parts,name
+                  if len(p.parts)<2 or p.parts[0]!='libs' or p.parts[1] not in roots:continue
+                  root=p.parts[1]
+                  assert '.git' not in p.parts,name
+                  assert not re.search(r'(^|/)(\.env|id_rsa|id_ed25519|credentials\.json)(/|$)',name),name
+                  if m.isdir():out.addfile(m);continue
+                  if not m.isfile():
+                      skipped.append({'path':name,'reason':'nonregular'});continue
+                  # The audit original remains intact. Exclude compiled and opaque
+                  # nested artifacts from this public expanded-source inventory.
+                  if p.suffix.lower() in ['.wasm','.o','.so','.dll','.exe','.a','.lib','.pdb','.zip','.gz','.bz2','.xz','.tgz','.7z','.jar','.class','.msi','.dylib']:
+                      skipped.append({'path':name,'reason':'prebuilt or nested archive'});continue
+                  f=t.extractfile(m); magic=f.read(8);f.seek(0)
+                  if magic.startswith((b'\x00asm',b'\x7fELF',b'MZ',b'!<arch>\n',b'\xfe\xed\xfa',b'\xcf\xfa\xed\xfe')):
+                      skipped.append({'path':name,'reason':'binary magic'});continue
+                  assert name not in seen,name
+                  seen.add(name)
+                  out.addfile(m,f);counts[root]+=1
+                  if re.match(r'(?i)^(licen[sc]e|copying|notice|copyright)([._-].*|$)',p.name):
+                      f.seek(0);notices[root].append({'path':name,'sha256':hashlib.sha256(f.read()).hexdigest()})
+          assert set(counts)==roots,sorted(roots-set(counts))
+          assert all(notices[r] for r in roots),[r for r in roots if not notices[r]]
+          report={'state':'EXPANDED_UPSTREAM_DEPENDENCY_SOURCE_ONLY_NOT_COMPLETE_CORRESPONDING_SOURCE','originalArchiveSha256':'db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea','selectedRoots':sorted(roots),'sourceFilesByRoot':dict(counts),'noticeCandidates':dict(notices),'excludedEntries':skipped,'engineBinaryPublished':False,'completeCorrespondingSourceVerified':False,'distributionApproved':False}
+          pathlib.Path('public/source-inventory.json').write_text(json.dumps(report,indent=2))
+          print('NATIVE_SOURCE_ROOTS',len(counts),'FILES',sum(counts.values()),'NOTICES',sum(len(x) for x in notices.values()),'EXCLUDED',len(skipped))
+          PY
+          cat > public/README.txt <<'EOF'
+          Expanded upstream native dependency source — OpenSCAD audit only
+
+          This release preserves the expanded upstream native dependency source trees from the previously verified archive, including all regular source notice files selected by the inventory. Upstream terms and attribution apply. Prebuilt binaries, nested archives and nonregular entries are documented as excluded; the complete original archive remains preserved privately for exact comparison. This is supplementary source, not an assurance of a complete or reproducible corresponding-source bundle.
+
+          The separately published project/recipe, GLib fallback, PCRE2 and patch release is:
+          https://github.com/garrison2025/MeshCAD/releases/tag/openscad-project-source-audit-2026-12-05
+
+          The actual SDK runtime membership, excluded build-input review, final font package and complete licensing are not approved. This release distributes no OpenSCAD engine and enables no held route.
+          EOF
+          (cd public && sha256sum * > SHA256SUMS && sha256sum --check SHA256SUMS)
+      - name: Publish expanded source only and verify anonymous access
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then echo 'Existing release; refusing overwrite'; exit 1; fi
+          gh release create "$TAG" public/* --target 0217066bc78f9925c2721c0a4f81976ef7797859 --title "OpenSCAD expanded native dependency source (source only; audit)" --notes-file public/README.txt --prerelease --latest=false
+          gh release view "$TAG" --json isDraft,isPrerelease,assets,url > public-receipt.json
+          jq -e '.isDraft == false and .isPrerelease == true and (.assets | length) == 4' public-receipt.json
+          mkdir downloaded
+          for f in public/*; do
+            n="$(basename "$f")"
+            curl -fLsS --retry 2 "https://github.com/$GH_REPO/releases/download/$TAG/$n" -o "downloaded/$n"
+            cmp "$f" "downloaded/$n"
+          done
+          (cd downloaded && sha256sum --check SHA256SUMS)
+          echo SCAD_NATIVE_SOURCE_ANONYMOUS_HASH_VERIFIED
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: native-source-receipt
+          path: |
+            public-receipt.json
+            public/source-inventory.json
+            public/SHA256SUMS
+          retention-days: 7
