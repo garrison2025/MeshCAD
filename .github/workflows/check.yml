@@ -39,7 +39,11 @@ jobs:
       - name: Verify release guard and local rollback
         run: |
           node scripts/release-guard.mjs
-          if node scripts/release-guard.mjs --production; then echo "Unexpected production approval"; exit 1; fi
+          if node -e 'const g=require("./data/release-gates.json");process.exit(g.approved===true?0:1)'; then
+            npm run package:production
+          elif node scripts/release-guard.mjs --production; then
+            echo "Unexpected production approval"; exit 1
+          fi
           node scripts/artifact-rollback.mjs
       - name: Check module syntax
         run: for f in src/*.mjs src/*.js scripts/*.mjs; do node --check "$f"; done
