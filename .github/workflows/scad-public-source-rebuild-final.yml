@@ -1,0 +1,149 @@
+name: SCAD rebuild exclusively from public corresponding source inputs
+on:
+  push:
+    branches: [audit/scad-final-link-from-preserved-source]
+    paths: [.github/workflows/scad-public-source-rebuild-final.yml]
+permissions: {}
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: write
+    env:
+      DOCKER_BUILDKIT: '1'
+      SDK: emscripten/emsdk@sha256:76a44fff907397784decc435115d07fcb9587a4f1504977f39f3745e538e3a1e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 8c02f91635e33f63500985fb0abc0af82657eea9
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Anonymous download of all actual public build inputs
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/public" "$RUNNER_TEMP/recipe" "$RUNNER_TEMP/fallback" "$RUNNER_TEMP/supplement" "$RUNNER_TEMP/scad-app" test-artifacts/scad-public-rebuild
+          cd "$RUNNER_TEMP/public"
+          download() {
+            local tag="$1" name="$2" hash="$3"
+            curl -fLsS --retry 3 "https://github.com/garrison2025/MeshCAD/releases/download/$tag/$name" -o "$name"
+            echo "$hash  $name" | sha256sum --check
+          }
+          download openscad-project-source-audit-2026-12-05 openscad-project-source.tar.gz 53ef900394a4d4e98caa8b014d367b1bc0b31f245393cd734c6692408248a0de
+          download openscad-native-dependency-source-audit-2026-12-05 native-dependency-source.tar.gz e2f474e7c34969a093311a802851d7d5b95d00f279651272ad7bccf14a43966b
+          download openscad-project-source-audit-2026-12-05 glib-fallback-source.tar.gz c6bbf7c4e551cbd20bbd522c47b79edf8723c4b8bd8450dee7f3e23b24b3db52
+          download openscad-project-source-audit-2026-12-05 pcre2-10.46.tar.bz2 15fbc5aba6beee0b17aecb04602ae39432393aba1ebd8e39b7cabf7db883299f
+          download openscad-project-source-audit-2026-12-05 pcre2_10.46-1_patch.zip 761d16c89b9c13812842916b7ee970650ee7c1810f83bc567351faf7365b66be
+          download scad-sdk-build-source-supplement-2026-12-05 scad-sdk-emscripten-source.tar.gz c2d4653a6d4e6fbec5a187597176fd2fd83fc496e305e04c4d9da2e6a3b97be6
+          download scad-sdk-build-source-supplement-2026-12-05 scad-sdk-llvm-runtime-source.tar.gz 1b15a09c5b35853d1df87d416ffeff5af5ab7f432acb88b849467ee9ef73acc0
+          download scad-sdk-build-source-supplement-2026-12-05 scad-exact-build-recipe.tar.gz ae46eab513e3958216b7a736761d5f6129dec1fbeb84973620f29e914af04401
+          download scad-studio-source-gplv3-2026-12-05 scad-studio-source.tar.gz cca9d4235f3b141abedd16de9405148c4c1bfb4a5af79b64f3257ccad91a388b
+          tar -xzf openscad-project-source.tar.gz -C "$RUNNER_TEMP/recipe"
+          tar -xzf native-dependency-source.tar.gz -C "$RUNNER_TEMP/recipe"
+          tar -xzf glib-fallback-source.tar.gz -C "$RUNNER_TEMP/fallback"
+          tar -xzf scad-exact-build-recipe.tar.gz -C "$RUNNER_TEMP/supplement"
+          tar -xzf scad-studio-source.tar.gz -C "$RUNNER_TEMP/scad-app"
+          cd "$RUNNER_TEMP/recipe"
+          cp -a "$RUNNER_TEMP/fallback/glib-subprojects/." libs/glib/subprojects/
+          mkdir -p libs/glib/subprojects/packagecache
+          cp "$RUNNER_TEMP/public"/pcre2* libs/glib/subprojects/packagecache/
+          cp emscripten-crossfile.meson libs/emscripten-crossfile.meson
+          # CMake is an unmodified general-purpose build tool, not linked into
+          # the distributed application. Obtain the exact upstream tool release.
+          curl -fLsS --retry 3 https://github.com/Kitware/CMake/releases/download/v4.4.2/cmake-4.4.2-linux-x86_64.tar.gz -o libs/cmake.tar.gz
+          curl -fLsS --retry 3 https://github.com/Kitware/CMake/releases/download/v4.4.2/cmake-4.4.2-SHA-256.txt -o "$RUNNER_TEMP/cmake-checksums.txt"
+          awk '$2=="cmake-4.4.2-linux-x86_64.tar.gz" {print $1"  libs/cmake.tar.gz"}' "$RUNNER_TEMP/cmake-checksums.txt" > "$RUNNER_TEMP/cmake-check.sha256"
+          test -s "$RUNNER_TEMP/cmake-check.sha256"
+          sha256sum --check "$RUNNER_TEMP/cmake-check.sha256"
+          cp "$RUNNER_TEMP/supplement/Dockerfile.link-audit" Dockerfile.link-audit
+          echo SCAD_PUBLIC_SOURCE_INPUTS_VERIFIED
+      - name: Build native dependencies from the public source trees
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/recipe"
+          out="$GITHUB_WORKSPACE/test-artifacts/scad-public-rebuild"
+          docker pull "$SDK"
+          docker build --progress plain libs -f Dockerfile.base -t meshcad-scad-public-base:verified --build-arg EMSCRIPTEN_SDK_TAG="$SDK" --build-arg CMAKE_BUILD_TYPE=Release --build-arg MESON_BUILD_TYPE=release --build-arg EMSCRIPTEN_FLAGS="-fexceptions -O3" > "$RUNNER_TEMP/native.log" 2>&1 || { tail -180 "$RUNNER_TEMP/native.log"; exit 1; }
+          docker run --rm meshcad-scad-public-base:verified dpkg-query -W > "$out/base-packages.txt"
+          tail -10 "$RUNNER_TEMP/native.log"
+      - name: Generate, compile and capture exact linked runtime and generated input evidence
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/recipe"
+          out="$GITHUB_WORKSPACE/test-artifacts/scad-public-rebuild"
+          docker build --progress plain libs/openscad -f Dockerfile.link-audit -t meshcad-scad-public:verified --build-arg DOCKER_TAG_BASE=meshcad-scad-public-base:verified --build-arg EMSCRIPTEN_FLAGS="-fexceptions -O3" > "$RUNNER_TEMP/final.log" 2>&1 || { tail -180 "$RUNNER_TEMP/final.log"; exit 1; }
+          mkdir -p "$out/engine" "$out/generated"
+          docker create --name meshcad-public-scad meshcad-scad-public:verified
+          docker cp meshcad-public-scad:/link-audit/. "$out/"
+          docker cp meshcad-public-scad:/home/build/openscad.js "$out/engine/openscad.js"
+          docker cp meshcad-public-scad:/home/build/openscad.wasm "$out/engine/openscad.wasm"
+          for f in version.cc objects/lexer.cxx objects/lexer.hxx objects/parser.cxx objects/parser.hxx objects/comment_lexer.cxx objects/comment_lexer.hxx objects/comment_parser.cxx objects/comment_parser.hxx; do
+            mkdir -p "$out/generated/$(dirname "$f")"
+            docker cp "meshcad-public-scad:/home/build/$f" "$out/generated/$f"
+          done
+          docker rm meshcad-public-scad
+          docker run --rm meshcad-scad-public:verified dpkg-query -W > "$out/final-packages.txt"
+          docker run --rm meshcad-scad-public:verified bash -lc 'emcc --version; flex --version; bison --version; cmake --version; ninja --version' > "$out/tool-versions.txt"
+          python3 - "$out" <<'PY'
+          import pathlib,sys,re,collections,json,hashlib
+          p=pathlib.Path(sys.argv[1]);rows=collections.defaultdict(set)
+          for line in (p/'extraction.tsv').read_text(errors='replace').splitlines():
+              for a,m in re.findall(r'([^\t\s()]+\.a)\(([^()]+)\)',line):rows[a].add(m)
+          assert rows
+          d={'archives':[{'path':a,'members':sorted(v)} for a,v in sorted(rows.items())],'archiveCount':len(rows),'extractedMemberCount':sum(map(len,rows.values())),'engine':{f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in (p/'engine').iterdir()},'generatedInputs':{str(f.relative_to(p/'generated')):hashlib.sha256(f.read_bytes()).hexdigest() for f in (p/'generated').rglob('*') if f.is_file()},'publicSourceRebuildPassed':True,'distributionApproved':False}
+          assert len(d['generatedInputs'])==9
+          (p/'public-rebuild-result.json').write_text(json.dumps(d,indent=2))
+          print('SCAD_PUBLIC_REBUILD_RESULT',json.dumps({k:v for k,v in d.items() if k!='archives'}))
+          PY
+          # Capture the exact archive bytes used by this link, rather than
+          # inferring membership from an earlier build or from file names.
+          docker run --rm -v "$out:/audit" meshcad-scad-public:verified python3 -c 'import pathlib,json,hashlib; p=pathlib.Path("/audit"); d=json.loads((p/"public-rebuild-result.json").read_text()); rows=[]; root=pathlib.Path("/home/build"); exec("for a in d[\"archives\"]:\n q=pathlib.Path(a[\"path\"]);q=q if q.is_absolute() else root/q\n assert q.is_file(),str(q)\n rows.append(dict(path=a[\"path\"],sha256=hashlib.sha256(q.read_bytes()).hexdigest(),memberCount=len(a[\"members\"])))"); (p/"archive-hashes.json").write_text(json.dumps(rows,indent=2))'
+          sudo chown -R "$(id -u):$(id -g)" "$out"
+          echo SCAD_PUBLIC_ENGINE_REBUILD_AND_ARCHIVE_HASHES_VERIFIED
+      - name: Test the independent public application with the newly rebuilt engine
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/scad-app"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          mkdir -p "$RUNNER_TEMP/font"
+          curl -fLsS --retry 3 https://github.com/garrison2025/MeshCAD/releases/download/scad-dejavu-font-source-2.37-8/DejaVuSans.ttf -o "$RUNNER_TEMP/font/DejaVuSans.ttf"
+          curl -fLsS --retry 3 https://github.com/garrison2025/MeshCAD/releases/download/scad-dejavu-font-source-2.37-8/FONT-COPYRIGHT.txt -o "$RUNNER_TEMP/font/FONT-COPYRIGHT.txt"
+          export MESHCAD_GLYPH_FIXTURE="$RUNNER_TEMP/font/DejaVuSans.ttf"
+          export MESHCAD_GLYPH_NOTICE="$RUNNER_TEMP/font/FONT-COPYRIGHT.txt"
+          engine="$GITHUB_WORKSPACE/test-artifacts/scad-public-rebuild/engine"
+          node scripts/scad-candidate.mjs "$engine" --glyph-audit
+          node scripts/scad-ui-build.mjs "$engine"
+          node scripts/scad-ui-test.mjs "$engine"
+          python3 - "$GITHUB_WORKSPACE/test-artifacts/scad-public-rebuild/public-rebuild-result.json" <<'PY'
+          import sys,pathlib,json
+          p=pathlib.Path(sys.argv[1]);d=json.loads(p.read_text());d['threeWorkbenchesAndFontPassed']=True;p.write_text(json.dumps(d,indent=2))
+          PY
+          echo SCAD_PUBLIC_SOURCE_AND_UI_BUILD_PASSED
+      - name: Preserve exact rebuilt engine and evidence privately, no automatic binary release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          cd test-artifacts/scad-public-rebuild
+          mkdir -p "$RUNNER_TEMP/paired"
+          cp -a generated "$RUNNER_TEMP/paired/"
+          mkdir "$RUNNER_TEMP/paired/engine"
+          cp engine/openscad.{js,wasm} "$RUNNER_TEMP/paired/engine/"
+          cp public-rebuild-result.json archive-hashes.json extraction.tsv final.map ninja-commands.txt tool-versions.txt base-packages.txt final-packages.txt "$RUNNER_TEMP/paired/"
+          (cd "$RUNNER_TEMP/paired" && find . -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/paired.sha256" && mv "$RUNNER_TEMP/paired.sha256" SHA256SUMS && sha256sum --check SHA256SUMS)
+          tar -czf "$RUNNER_TEMP/scad-public-source-rebuilt-pair.tar.gz" -C "$RUNNER_TEMP/paired" .
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft==true'
+          gh release upload engine-source-audit-2026-12-05 --repo "$GH_REPO" "$RUNNER_TEMP/scad-public-source-rebuilt-pair.tar.gz" public-rebuild-result.json archive-hashes.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: scad-public-source-rebuild-receipt
+          path: |
+            test-artifacts/scad-public-rebuild/*.json
+            test-artifacts/scad-public-rebuild/*.txt
+            test-artifacts/scad-public-rebuild/generated/
+          retention-days: 7
