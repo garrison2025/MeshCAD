@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkHostedFile, checkPreviewHolds, hostedPath, previewOrigin } from '../scripts/verify-hosted-preview.mjs';
+import { auditHostedPreview, checkHostedFile, checkPreviewHolds, hostedPath, previewOrigin } from '../scripts/verify-hosted-preview.mjs';
 
 const origin='https://preview.example';
 const html=Buffer.from('<title>MeshCAD preview</title>');
@@ -56,4 +56,33 @@ test('standalone HTML accepts exactly one same-origin extensionless redirect and
  assert.deepEqual(seen,['/licenses/runtime-notice.html','/licenses/runtime-notice']);
  for(const location of ['https://elsewhere.example/licenses/runtime-notice','/licenses/wrong','/licenses/runtime-notice?x=1'])await assert.rejects(()=>checkHostedFile(origin,f,html,response(null,{status:308,headers:{location}})),/exact extensionless path/);
  await assert.rejects(()=>checkHostedFile(origin,f,html,response(null,{status:308,headers:{location:'/licenses/runtime-notice'}})),/without redirect/);
+});
+
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+
+test('hosted audit preserves exact verified files and fails closed on three access blocks',async()=>{
+ const root=await mkdtemp(join(tmpdir(),'meshcad-hosted-'));
+ const files=['index.html','robots.txt','stl-viewer/index.html','samples/original.stl','samples/original.step','samples/original.glb','openscad-playground/index.html','openscad-viewer/index.html','scad-to-stl/index.html','scad-studio/source.zip','scad-studio/notices.zip','scad-studio/openscad.wasm'].sort();
+ try{
+  for(const file of files){await mkdir(dirname(join(root,file)),{recursive:true});await writeFile(join(root,file),html);}
+  let calls=0;
+  const r=await auditHostedPreview(origin,root,async()=>{calls++;return calls===1?new Response(html,{headers}):new Response(null,{status:403});});
+  assert.equal(r.state,'FAIL_OR_INCOMPLETE_HTTP_PARITY');
+  assert.equal(r.checkedFiles,1);assert.equal(r.attemptedFiles,4);
+  assert.deepEqual(r.verifiedFiles,[files[0]]);
+  assert.deepEqual(r.unattemptedFiles,files.slice(4));
+  assert.equal(r.failures.length,3);assert.ok(r.failures.every(f=>f.status===403));
+  assert.equal(r.stoppedForAccessBlocks,true);assert.equal(r.aliasVerified,false);
+  assert.equal(calls,4);
+  const paths=new Map(files.map(f=>[hostedPath(f),f]));
+  const ok=await auditHostedPreview(origin,root,async url=>{
+   const p=url.pathname;if(p==='/stp-viewer/')return new Response(null,{status:301,headers:{location:'/step-viewer/'}});
+   if(!paths.has(p))return new Response(null,{status:404});
+   return new Response(html,{headers:{...headers,'Content-Type':p.endsWith('.wasm')?'application/wasm':'text/html'}});
+  });
+  assert.equal(ok.state,'PASS_HTTP_PARITY');assert.equal(ok.checkedFiles,files.length);
+  assert.equal(ok.checkedUnpublishedPaths,3);assert.equal(ok.aliasVerified,true);
+ }finally{await rm(root,{recursive:true,force:true});}
 });

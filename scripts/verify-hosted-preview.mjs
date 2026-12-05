@@ -51,7 +51,7 @@ export async function checkHostedFile(origin,file,bytes,request=fetch){
   r=await request(new URL(path.slice(0,-5),origin),{...options,signal:AbortSignal.timeout(15000)});
  }
  try{
-  assert.equal(r.status,200,path+' must return HTTP 200 without redirect');
+  if(r.status!==200){const e=Error(path+' must return HTTP 200 without redirect (HTTP '+r.status+')');e.httpStatus=r.status;throw e;}
   if(isPage){
    assert.match(r.headers.get('content-type')||'',/^text\/html\b/i,path+' must be HTML');
    assert.match(r.headers.get('x-robots-tag')||'',/\bnoindex\b/i,path+' must be noindex');
@@ -91,25 +91,47 @@ export async function checkPreviewHolds(origin,request=fetch){
  return missingPaths.length;
 }
 
-export async function auditHostedPreview(origin,root='dist'){
+// Keep positive evidence even when an external service denies later requests.
+export async function auditHostedPreview(origin,root='dist',request=fetch){
  origin=previewOrigin(origin);
  const entries=await list(root);
  for(const required of ['index.html','robots.txt','stl-viewer/index.html','samples/original.stl','samples/original.step','samples/original.glb','openscad-playground/index.html','openscad-viewer/index.html','scad-to-stl/index.html','scad-studio/source.zip','scad-studio/notices.zip','scad-studio/openscad.wasm'])assert.ok(entries.includes(required),'Missing local preview fixture: '+required);
- for(const file of entries)await checkHostedFile(origin,file,await readFile(join(root,file)));
- const options={redirect:'manual',signal:AbortSignal.timeout(15000)};
- const checkedUnpublishedPaths=await checkPreviewHolds(origin);
- const alias=await fetch(new URL('/stp-viewer/',origin),{...options,signal:AbortSignal.timeout(15000)});
- try{
-  assert.ok([301,308].includes(alias.status),'STEP alias must return a permanent redirect');
-  const location=alias.headers.get('location');
-  assert.ok(location,'STEP alias must include Location');
-  assert.equal(new URL(location,origin).href,new URL('/step-viewer/',origin).href);
- }finally{await alias.body?.cancel();}
- return {state:'PASS_HTTP_PARITY',origin,checkedFiles:entries.length,checkedUnpublishedPaths,notCovered:['physical devices','hosted rollback','advertising','indexing']};
+ const verifiedFiles=[],failures=[];
+ let consecutiveAccessBlocks=0,attemptedFiles=0,checkedUnpublishedPaths=0,aliasVerified=false;
+ for(const file of entries){
+  const bytes=await readFile(join(root,file));
+  attemptedFiles++;
+  try{await checkHostedFile(origin,file,bytes,request);verifiedFiles.push(file);consecutiveAccessBlocks=0;}
+  catch(e){
+   const status=Number.isInteger(e.httpStatus)?e.httpStatus:null;
+   failures.push({file,status,error:String(e.message||e).slice(0,500)});
+   consecutiveAccessBlocks=[401,403,429,503].includes(status)||e instanceof TypeError||['TimeoutError','AbortError'].includes(e.name)?consecutiveAccessBlocks+1:0;
+   if(consecutiveAccessBlocks>=3)break;
+  }
+ }
+ // Avoid hammering an access-blocked service; an incomplete check is never PASS.
+ if(consecutiveAccessBlocks<3){
+  try{checkedUnpublishedPaths=await checkPreviewHolds(origin,request);}
+  catch(e){failures.push({file:'preview holds',status:null,error:String(e.message||e).slice(0,500)});}
+  try{
+   const alias=await request(new URL('/stp-viewer/',origin),{redirect:'manual',signal:AbortSignal.timeout(15000)});
+   try{
+    assert.ok([301,308].includes(alias.status),'STEP alias must return a permanent redirect');
+    const location=alias.headers.get('location');
+    assert.ok(location,'STEP alias must include Location');
+    assert.equal(new URL(location,origin).href,new URL('/step-viewer/',origin).href);
+    aliasVerified=true;
+   }finally{await alias.body?.cancel();}
+  }catch(e){failures.push({file:'STEP alias',status:null,error:String(e.message||e).slice(0,500)});}
+ }
+ const complete=verifiedFiles.length===entries.length&&checkedUnpublishedPaths===3&&aliasVerified&&!failures.length;
+ return {state:complete?'PASS_HTTP_PARITY':'FAIL_OR_INCOMPLETE_HTTP_PARITY',origin,totalFiles:entries.length,attemptedFiles,checkedFiles:verifiedFiles.length,verifiedFiles,unattemptedFiles:entries.slice(attemptedFiles),failures,checkedUnpublishedPaths,aliasVerified,stoppedForAccessBlocks:consecutiveAccessBlocks>=3,notCovered:['physical devices','hosted rollback','advertising','indexing']};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [origin,root='dist']=process.argv.slice(2);
  assert.ok(origin,'Usage: node scripts/verify-hosted-preview.mjs https://approved-preview-host.example [dist]');
- console.log(JSON.stringify(await auditHostedPreview(origin,root),null,2));
+ const report=await auditHostedPreview(origin,root);
+ console.log(JSON.stringify(report,null,2));
+ if(report.state!=='PASS_HTTP_PARITY')process.exitCode=1;
 }
