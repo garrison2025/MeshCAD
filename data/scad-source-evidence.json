@@ -168,7 +168,64 @@
         "exactFontAndNoticeVerified": true,
         "engineDistributed": false,
         "engineDistributionApproved": false,
-        "releaseUrl": "https://github.com/garrison2025/MeshCAD/releases/tag/scad-dejavu-font-source-2.37-8"
+        "releaseUrl": "https://github.com/garrison2025/MeshCAD/releases/tag/scad-dejavu-font-source-2.37-8",
+        "assetsVerified": [
+          {
+            "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-dejavu-font-source-2.37-8/fonts-dejavu-core_2.37-8_all.deb",
+            "archiveBytes": 835172,
+            "archiveSha256": "40049660c194f3b8a2541fc7369efebb10e9f94bdac836a2f38fafedd10fa73a"
+          },
+          {
+            "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-dejavu-font-source-2.37-8/fonts-dejavu_2.37-8.dsc",
+            "archiveBytes": 2156,
+            "archiveSha256": "219f7f8fba98827caaa296520730171ec230d3090ed8b6d663edb66839b48847"
+          },
+          {
+            "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-dejavu-font-source-2.37-8/fonts-dejavu_2.37.orig.tar.bz2",
+            "archiveBytes": 12050109,
+            "archiveSha256": "4b21c5203f792343d5e90ab1cb0cf07e99887218abe3d83cd9a98cea9085e799"
+          },
+          {
+            "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-dejavu-font-source-2.37-8/fonts-dejavu_2.37-8.debian.tar.xz",
+            "archiveBytes": 13176,
+            "archiveSha256": "2401402245dec8a59fc5f0f8eff76d203a38440797f7f223e1d044e07c2d41fb"
+          },
+          {
+            "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-dejavu-font-source-2.37-8/DejaVuSans.ttf",
+            "archiveBytes": 759720,
+            "archiveSha256": "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280"
+          },
+          {
+            "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/scad-dejavu-font-source-2.37-8/FONT-COPYRIGHT.txt",
+            "archiveBytes": 3859,
+            "archiveSha256": "63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9"
+          }
+        ]
+      },
+      "candidateIntegration": {
+        "run": 47454912446,
+        "job": 145465799433,
+        "commit": "5acafe06e95e32ad236247bab7dc7cc7e0feef3f",
+        "mergedMain": "590a70a7ad7d8a0577bf1849fef23e271c200086",
+        "threeWorkbenchesPassed": true,
+        "glyphCases": [
+          {
+            "glyph": "I",
+            "stlBytes": 684,
+            "thicknessMm": 3,
+            "euler": 2
+          },
+          {
+            "glyph": "O",
+            "stlBytes": 12884,
+            "thicknessMm": 3,
+            "euler": 0
+          }
+        ],
+        "buildFontNoticeChecksumPassed": true,
+        "workerChecksumPassed": true,
+        "candidateNotInDist": true,
+        "distributionApproved": false
       }
     },
     "linkInputInventory": {
