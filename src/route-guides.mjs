@@ -347,7 +347,7 @@ export const routeGuides={
     ],
     [
       "Solid validity and geometry deviation",
-      "Eligible closed meshes can become faceted STEP solids, including spatially separated shells and strictly contained opposite-winding cavities inside verified convex outer shells (subject to bounded clearance checks). Open or ambiguously nested/overlapping shells, inconsistent winding, unexpected triangle contacts and incomplete bounded inspections are rejected. Independent CAD tests cover selected fixtures, not every arbitrary input. For a FreeCAD STL to STEP workflow, inspect the exported solid in your own CAD application; this is an alternative browser-based faceted conversion, not FreeCAD itself or a tested guarantee of every FreeCAD version."
+      "Eligible closed meshes can become faceted STEP solids, including spatially separated shells and strictly contained opposite-winding cavities inside verified convex containing shells, including strictly nested material islands with alternating winding (subject to bounded clearance checks). Open or ambiguously nested/overlapping shells, inconsistent winding, unexpected triangle contacts and incomplete bounded inspections are rejected. Independent CAD tests cover selected fixtures, not every arbitrary input. For a FreeCAD STL to STEP workflow, inspect the exported solid in your own CAD application; this is an alternative browser-based faceted conversion, not FreeCAD itself or a tested guarantee of every FreeCAD version."
     ]
   ],
   "/stl-viewer/": [
