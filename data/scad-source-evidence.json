@@ -393,7 +393,18 @@
         }
       ],
       "productionSwitch": false,
-      "distributionApproved": false
+      "distributionApproved": false,
+      "consolidatedSourceAudit": {
+        "run": 47467165480,
+        "memberCount": 1205,
+        "sdkPinnedRecipeSourceMatches": 424,
+        "nativeUniqueCandidates": 154,
+        "nativeAmbiguous": 408,
+        "nativeUnresolved": 219,
+        "noticeCandidates": 461,
+        "originalArchiveHashesVerified": false,
+        "distributionApproved": false
+      }
     }
   }
 }
