@@ -1,0 +1,92 @@
+name: Publish SCAD pinned SDK source and actual build recipe evidence (source only)
+on:
+  push:
+    branches: [audit/scad-final-link-from-preserved-source]
+    paths: [.github/workflows/scad-publish-sdk-and-build-sources.yml]
+permissions: {}
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Verify pinned source archives and exact candidate link evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p inputs exact public
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir inputs --pattern scad-final-link-pair.zip --pattern scad-sdk-emscripten-source.tar.gz --pattern scad-sdk-llvm-runtime-source.tar.gz --pattern sdk-recipe-members.json
+          (cd inputs; cat <<'EOF' | sha256sum --check
+          2442c865c23246c42cd5a7b4a5dec00250a241fdea17072e2c81a126e9660844  scad-final-link-pair.zip
+          c2d4653a6d4e6fbec5a187597176fd2fd83fc496e305e04c4d9da2e6a3b97be6  scad-sdk-emscripten-source.tar.gz
+          1b15a09c5b35853d1df87d416ffeff5af5ab7f432acb88b849467ee9ef73acc0  scad-sdk-llvm-runtime-source.tar.gz
+          4c9dae18db86f7e339b61ee662dcc073a3d792af1203c63c2626eb347e36be8c  sdk-recipe-members.json
+          EOF
+          )
+          unzip -q inputs/scad-final-link-pair.zip -d exact
+          p=$(find exact -name extraction-evidence.json -type f)
+          (cd "$(dirname "$p")" && sha256sum --check SHA256SUMS)
+          jq -e '.archiveCount==23 and .extractedMemberCount==1205 and .engine["openscad.wasm"]=="601d16e6c506e0860a5b368b2447f9e9aaf53a973211e00712957cee145d9865"' "$p"
+          jq -e '.counts.PINNED_RECIPE_SOURCE_BYTES_MATCH==424 and .distributionApproved==false' inputs/sdk-recipe-members.json
+          cp inputs/scad-sdk-emscripten-source.tar.gz inputs/scad-sdk-llvm-runtime-source.tar.gz inputs/sdk-recipe-members.json public/
+          mkdir build-recipe
+          cp "$(dirname "$p")"/{original-Dockerfile,Dockerfile.link-audit,ninja-commands.txt,extraction-evidence.json,extraction.tsv,final.map,sdk-compiler-and-linker.txt,base-packages.txt,final-packages.txt} build-recipe/
+          tar -czf public/scad-exact-build-recipe.tar.gz -C build-recipe .
+          python3 - <<'PY'
+          import pathlib,tarfile
+          for n in ['scad-sdk-emscripten-source.tar.gz','scad-sdk-llvm-runtime-source.tar.gz']:
+              with tarfile.open(pathlib.Path('public')/n) as t:
+                  assert any(m.isfile() and pathlib.PurePosixPath(m.name).name in {'LICENSE','LICENSE.TXT','LICENSE.txt'} for m in t)
+          with tarfile.open('public/scad-exact-build-recipe.tar.gz') as t:
+              assert all(not m.isfile() or not m.name.endswith(('.js','.wasm','.o','.a','.exe','.dll','.so')) for m in t)
+          PY
+          cat > public/README.txt <<'EOF'
+          OpenSCAD candidate source and actual build recipe supplement.
+          Source only: no engine executable, no production clearance.
+          OpenSCAD source 04834adb1ba3c9a6e4160747c91cbadbce9c37b3.
+          Recipe dc2ff913b4193b1ebfef863da3f7e84f8fbc1e11.
+          SDK Emscripten 1db513782be24469589d7cb8a1f1834e9a33f271.
+          LLVM abd3b3a1445b5a8eeffae5c3912883faa9287fb7.
+          SDK image emscripten/emsdk@sha256:76a44fff907397784decc435115d07fcb9587a4f1504977f39f3745e538e3a1e.
+          The 424 SDK recipe-source matches are not proof that all original
+          archive bytes match, nor complete native/generated-source coverage.
+          Companion public sources:
+          https://github.com/garrison2025/MeshCAD/releases/tag/openscad-project-source-audit-2026-12-05
+          https://github.com/garrison2025/MeshCAD/releases/tag/openscad-native-dependency-source-audit-2026-12-05
+          https://github.com/garrison2025/MeshCAD/releases/tag/scad-dejavu-font-source-2.37-8
+          https://github.com/garrison2025/MeshCAD/releases/tag/scad-studio-source-gplv3-2026-12-05
+          Original upstream licenses remain applicable. Full corresponding-source
+          and generated-input/native-license review remains a separate gate.
+          EOF
+          (cd public && sha256sum * > SHA256SUMS && sha256sum --check SHA256SUMS)
+      - name: Publish only allowlisted source and build evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          tag=scad-sdk-build-source-supplement-2026-12-05
+          if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then echo 'Refuse overwrite'; exit 1; fi
+          gh release create "$tag" --repo "$GH_REPO" --target 4984ec30b880f096a3cf412265ec2dae5f784b17 --title "OpenSCAD pinned SDK and build source supplement" --notes-file public/README.txt --latest=false public/scad-sdk-emscripten-source.tar.gz public/scad-sdk-llvm-runtime-source.tar.gz public/sdk-recipe-members.json public/scad-exact-build-recipe.tar.gz public/README.txt public/SHA256SUMS
+          gh release view "$tag" --repo "$GH_REPO" --json isDraft,assets,url > receipt.json
+          jq -e '.isDraft==false and (.assets|length)==6' receipt.json
+          mkdir downloaded
+          base=https://github.com/garrison2025/MeshCAD/releases/download/$tag
+          for f in scad-sdk-emscripten-source.tar.gz scad-sdk-llvm-runtime-source.tar.gz sdk-recipe-members.json scad-exact-build-recipe.tar.gz README.txt SHA256SUMS; do
+            curl -fLsS --retry 2 "$base/$f" -o "downloaded/$f"
+            cmp "public/$f" "downloaded/$f"
+          done
+          (cd downloaded && sha256sum --check SHA256SUMS)
+          echo SCAD_SDK_BUILD_PUBLIC_DOWNLOADS_VERIFIED
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: scad-sdk-public-source-receipt
+          path: |
+            receipt.json
+            public/SHA256SUMS
+          retention-days: 7
