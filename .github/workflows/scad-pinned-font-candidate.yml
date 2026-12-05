@@ -1,14 +1,13 @@
-name: SCAD exact archived engine and pinned font candidate acceptance
+name: SCAD exact published runtime and pinned font acceptance
 on:
   pull_request:
     branches: [main]
-    paths: ['scripts/scad-candidate*.mjs','scripts/scad-ui-*.mjs','src/scad-workbench.mjs','.github/workflows/scad-pinned-font-candidate.yml']
+    paths: ['scripts/scad-*.mjs','src/scad-workbench.mjs','src/scad-input.mjs','data/scad-runtime-pin.json','.github/workflows/scad-pinned-font-candidate.yml']
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
-  candidate:
+  verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -19,19 +18,6 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Retrieve exact engine audit pair without publishing it
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/scad-candidate"
-          gh api repos/garrison2025/MeshCAD/actions/artifacts/15838715690/zip > "$RUNNER_TEMP/scad.zip"
-          echo "db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea  $RUNNER_TEMP/scad.zip" | sha256sum --check
-          unzip -j "$RUNNER_TEMP/scad.zip" openscad.js openscad.wasm SHA256SUMS -d "$RUNNER_TEMP/scad-candidate"
-          cd "$RUNNER_TEMP/scad-candidate"
-          awk '$2=="openscad.js" || $2=="openscad.wasm"' SHA256SUMS > engine-SHA256SUMS
-          test "$(wc -l < engine-SHA256SUMS)" = 2
-          sha256sum --check engine-SHA256SUMS
       - name: Verify original pinned font and corresponding copyright
         run: |
           set -euo pipefail
@@ -45,22 +31,22 @@ jobs:
           printf '%s  %s\n' ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280 "$font" 63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9 "$notice" | sha256sum --check
           echo "MESHCAD_GLYPH_FIXTURE=$font" >> "$GITHUB_ENV"
           echo "MESHCAD_GLYPH_NOTICE=$notice" >> "$GITHUB_ENV"
-      - run: npx playwright install --with-deps chromium
-      - run: node scripts/scad-candidate.mjs "$RUNNER_TEMP/scad-candidate" --glyph-audit
-      - run: node scripts/scad-ui-build.mjs "$RUNNER_TEMP/scad-candidate"
-      - run: node scripts/scad-ui-test.mjs "$RUNNER_TEMP/scad-candidate"
-      - name: Prove candidate never enters served static build
+      - name: Verify the shipped exact public runtime and scoped source offer
         run: |
           set -euo pipefail
           npm run build
-          test ! -e dist/openscad-playground
-          test ! -e dist/openscad-viewer
-          test ! -e dist/scad-to-stl
-          test -z "$(find dist -iname 'openscad.wasm' -o -iname 'audit-font.ttf')"
-          echo SCAD_PINNED_FONT_CANDIDATE_QUALIFIED_NOT_DISTRIBUTED
+          node scripts/scad-site-check.mjs --rebuild
+          cmp "$MESHCAD_GLYPH_FIXTURE" dist/scad-studio/audit-font.ttf
+          cmp "$MESHCAD_GLYPH_NOTICE" dist/scad-studio/FONT-COPYRIGHT.txt
+          test "$(find dist -name openscad.wasm | wc -l)" = 1
+          test "$(find dist -name audit-font.ttf | wc -l)" = 1
+          test -f dist/scad-studio/openscad.wasm
+          echo SCAD_EXACT_PUBLISHED_RUNTIME_AND_FONT_SOURCE_VERIFIED
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/scad-ui-test.mjs dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: scad-pinned-font-candidate-results
+          name: scad-pinned-font-distribution-results
           path: test-artifacts/scad/
           retention-days: 7
