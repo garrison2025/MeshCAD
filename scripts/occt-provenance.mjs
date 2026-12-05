@@ -1,5 +1,24 @@
-import {readFile,writeFile,mkdir} from "node:fs/promises";import {createHash} from "node:crypto";import assert from "node:assert/strict";
-const blob=data=>createHash("sha1").update("blob "+data.length+"\0").update(data).digest("hex"),records=[["occt-import-js.js","abec0c5eb45cc53e2bcb5a193dcab90f387de7bd"],["occt-import-js.wasm","29458885e6b030850d352cff33ab0c22a7e36c35"]],evidence=[];
-for(const [name,expected] of records){const data=await readFile("dist/vendor/occt/"+name),npm=await readFile("node_modules/occt-import-js/dist/"+name);assert.deepEqual(data,npm,"Build modified locked npm asset: "+name);const sha=blob(data),normalized=name.endsWith(".js")?blob(Buffer.from(data.toString("utf8").replace(/\r\n/g,"\n"))):null;const match=sha===expected?"exact":normalized===expected?"line-ending-only":"mismatch";evidence.push({name,bytes:data.length,observedGitBlob:sha,expectedUpstreamGitBlob:expected,normalizedGitBlob:normalized,match,sha256:createHash("sha256").update(data).digest("hex")});console.log("OCCT provenance",name,match,sha,"expected",expected)}
-const manifest={wrapper:"https://github.com/kovacsv/occt-import-js/tree/c2148e54b456b571238d35cac037d304053d64b2",kernel:"https://github.com/Open-Cascade-SAS/OCCT/tree/d2abb6d844231cb8f29be6894440874a4700e4a5",kernelVersion:"7.6.1",upstreamCompiler:"Emscripten 3.1.69; upstream Windows build scripts",evidence,exactDistributionMatch:evidence.every(x=>x.match==="exact"),sourceRebuildVerified:false,distributionApproved:false};await mkdir("test-artifacts/licenses",{recursive:true});await writeFile("test-artifacts/licenses/occt-provenance.json",JSON.stringify(manifest,null,2));
-if(evidence.some(x=>x.match==="mismatch"))console.warn("Upstream binary provenance BLOCKED; mismatch retained in evidence. Preview may be tested but production remains prohibited by the release guard.");if(process.argv.includes("--production"))throw Error("OCCT corresponding source/rebuild and replacement not approved");
+import {readFile,writeFile,mkdir} from "node:fs/promises";
+import {createHash} from "node:crypto";
+import assert from "node:assert/strict";
+const pin=JSON.parse(await readFile("data/occt-runtime-pin.json","utf8"));
+const manifest=JSON.parse(await readFile("dist/licenses/occt-import-js-SOURCE-BUILT/manifest.json","utf8"));
+const evidence=[];
+assert.equal(manifest.sourceKitSha256,pin.sourceKitSha256);
+assert.equal(manifest.sourceAndNoticesEngineeringQualified,true);
+for(const [name,expected] of Object.entries(pin.engine)){
+ const data=await readFile("dist/vendor/occt/"+name);
+ const sha256=createHash("sha256").update(data).digest("hex");
+ assert.equal(sha256,expected,"Unqualified OCCT runtime: "+name);
+ const entry=manifest.files.find(x=>x.path===name);
+ assert.ok(entry);assert.equal(entry.bytes,data.length);assert.equal(entry.sha256,sha256);
+ evidence.push({name,bytes:data.length,sha256,match:"exact-pinned-source-built-release"});
+}
+for(const f of manifest.files.filter(x=>!(x.path in pin.engine))){
+ const b=await readFile("dist/licenses/occt-import-js-SOURCE-BUILT/"+f.path);
+ assert.equal(b.length,f.bytes);assert.equal(createHash("sha256").update(b).digest("hex"),f.sha256,f.path);
+}
+await mkdir("test-artifacts/licenses",{recursive:true});
+await writeFile("test-artifacts/licenses/occt-provenance.json",JSON.stringify({wrapper:"https://github.com/kovacsv/occt-import-js/tree/c2148e54b456b571238d35cac037d304053d64b2",kernel:"https://github.com/Open-Cascade-SAS/OCCT/tree/d2abb6d844231cb8f29be6894440874a4700e4a5",kernelVersion:"7.6.1",sourceBuiltRelease:pin.releaseUrl,qualificationRun:pin.qualificationRun,evidence,exactDistributionMatch:true,sourceRebuildVerified:true,sourceAndNoticesEngineeringQualified:true,hostedByteVerification:"separate",independentLegalOpinion:false,distributionApproved:false},null,2));
+console.log("OCCT provenance: exact source-built pair and every accompanying manifest file verified.");
+if(process.argv.includes("--production"))throw Error("Commercial publication remains governed by release gates; engineering qualification is not legal clearance");
