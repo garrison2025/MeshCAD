@@ -60,3 +60,28 @@ body.focus-viewport{overflow:hidden}body.focus-viewport .canvascol{position:fixe
 .skip-link{position:fixed;top:8px;left:12px;z-index:1000;transform:translateY(-160%);padding:12px 18px;border:2px solid var(--accent);border-radius:9px;background:var(--panel);color:var(--text);font-weight:750;box-shadow:var(--shadow)}.skip-link:focus{transform:translateY(0)}#main-content:focus{outline:none}.viewport canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}.header-center a:focus-visible{background:var(--panel2)}#measurementList small{line-height:1.6}.analysis-toolbar button:focus-visible,.view-dock button:focus-visible{z-index:1}.queue-item:focus-visible{outline-offset:-3px}.statusbar{min-width:0}.statusbar #status{overflow-wrap:anywhere}
 @media(pointer:coarse){.view-faces button,.analysis-toolbar button,.section-controls button{min-height:44px;min-width:44px}.mobile-dock button{min-height:48px}.queue-item{min-height:48px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Compact studio controls: the generic canvashead child rule must not stack
+   render, surface and focus controls. Bound the normal viewport independently
+   of inspector height so a tall settings form does not push the model below fold. */
+.canvashead>.canvas-head-actions{flex-direction:row;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:7px}
+@media(min-width:901px){
+  body:not(.focus-viewport) .workspace .canvascol{align-self:start}
+  body:not(.focus-viewport) .workspace .viewport-wrap{flex:none;min-height:320px;height:clamp(320px,calc(100dvh - 370px),680px)}
+}
+@media(min-width:901px) and (max-height:950px){
+  main{padding-top:18px}
+  .eyebrow{margin-top:12px}
+  .pagehead{margin-bottom:15px}
+  .pagehead h1{font-size:clamp(30px,3vw,36px);margin-bottom:6px}
+  .quick-strip{margin-bottom:15px}
+  .canvashead,.panelhead{min-height:52px;padding:9px 14px}
+  .toolbar{padding:7px 11px}
+}
+@media(max-width:620px){
+  .canvashead>.canvas-head-actions{gap:4px}
+  .canvashead>.canvas-head-actions select{min-height:36px}
+  .canvashead>.canvas-head-actions .icon-button{width:36px;height:36px;min-height:36px}
+  .canvascol,.inspector{scroll-margin-top:70px}
+  .sample-link{min-height:44px}
+}
