@@ -13,7 +13,7 @@
     {
       "id": "occt-distribution",
       "status": "blocked",
-      "reason": "Exact candidate direct source paths and file hashes 4775/4775 (47464611949), 332/332 runtime recipe members and 10/10 archive hashes (47461721852); complete route regression passed. Candidate relink kit assembled 47466547134. Public upstream source release 469952737: six anonymous downloads verified 47467587048, including actual project and SDK/runtime source. Original npm binary remains served; clean source rebuild, generated inputs, final notices, exact deployed pair switch and legal distribution review remain open. Independent source-only rebuild and compatible STEP replacement passed (47466948033); four public relink material files verified (47469671355). Rebuilt WASM differs from exact candidate; exact deployed-binary review remains open."
+      "reason": "Exact source-built OCCT 7.6.1 runtime public release 470001810 qualified and anonymously verified by run 47475668908. All 4775 direct sources, 332 runtime members, 10 archive hashes and 36 original notices verified; public corresponding sources and independent compatible rebuild/replacement available. Current build pins exact JS/WASM and all release assets without npm fallback. Hosted exact-byte verification and final legal acceptance remain open."
     },
     {
       "id": "geometry-coverage",
