@@ -30,3 +30,12 @@ test("nested convex shells alternate solid, cavity, island, cavity independent o
   assert.throws(()=>writeSTEP([...outer,...a,...b,...reverse(c)],mode),/nested shell/);
  }
 });
+
+import {nonconvexCavityFixtures} from "./nonconvex-cavity-fixture.mjs";
+test("nonconvex shells require both positive separation and interior winding",async()=>{
+ const f=await nonconvexCavityFixtures();
+ for(const mode of ["original","optimized"]){
+  for(const m of [f.valid,reverse(f.valid)]){assert.equal(topology(m).closed,true);assert.match(writeSTEP(m,mode),/BREP_WITH_VOIDS\(/);}
+  for(const m of [f.outside,f.touching,f.crossing]){assert.equal(topology(m).closed,true);assert.throws(()=>writeSTEP(m,mode),/nested shell|unexpected triangle/);}
+ }
+});

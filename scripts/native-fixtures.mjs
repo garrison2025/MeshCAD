@@ -14,6 +14,9 @@ const innerVoid=reversed.map(t=>t.map(p=>p.map(v=>2+v*.8))),island=c.map(t=>t.ma
 cases.nestedIsland=[...c,...innerVoid,...island];
 cases.nestedIslandVoid=[...islandVoid,...island,...c,...innerVoid];
 cases.nestedReversed=cases.nestedIslandVoid.map(t=>[t[0],t[2],t[1]]);
+const {nonconvexCavityFixtures}=await import("../tests/nonconvex-cavity-fixture.mjs");const concaveCases=await nonconvexCavityFixtures();
+cases.concaveWithVoid=concaveCases.valid;cases.reversedConcaveWithVoid=concaveCases.valid.map(t=>[t[0],t[2],t[1]]);
+for(const invalid of [concaveCases.outside,concaveCases.touching,concaveCases.crossing])for(const mode of ["original","optimized"])assert.throws(()=>writeSTEP(invalid,mode),/nested shell|unexpected triangle/);
 for(const [name,m] of Object.entries(cases)){assert.ok(topology(m).closed);for(const mode of ["original","optimized"]){const data=writeSTEP(m,mode),file=name+"-"+mode+".step";await writeFile(dir+"/"+file,data);rows.push({file,mode,expected:stats(m),solids:name.startsWith("nested")?2:/WithVoid|WithTwoVoids/.test(name)?1:topology(m).components,shells:topology(m).components,faces:(data.match(/=ADVANCED_FACE\(/g)||[]).length})}}
 for(const m of [c.slice(1),[...c,...place(c,"translate","x",10)],[...c,c[0]]])for(const mode of ["original","optimized"])assert.throws(()=>writeSTEP(m,mode),/closed|shell|triangle/);const d=writeDXF([{points:[[0,0],[40,0],[40,30],[0,30]],closed:true},{points:[[10,10],[20,10],[20,20],[10,20]],closed:true},{points:[[50,0],[60,20]],closed:false}]);await writeFile(dir+"/outline.dxf",d);await writeFile(dir+"/manifest.json",JSON.stringify(rows,null,2));console.log("Native CAD fixtures: "+rows.length+" STEP files, 3 rejected invalid/overlapping-shell inputs and one editable DXF file.");
 
