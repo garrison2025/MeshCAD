@@ -1,0 +1,96 @@
+name: Preserve exact successful SCAD engine and classify actual link membership
+on:
+  push:
+    branches: [audit/scad-final-link-from-preserved-source]
+    paths: [.github/workflows/scad-preserve-final-link.yml]
+permissions: {}
+jobs:
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download exact successful final-link artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p extracted evidence
+          gh api repos/$GH_REPO/actions/artifacts/15908224518 > evidence/scad-final-link-artifact.json
+          jq -e '.workflow_run.head_sha == "d88a2a180b83be01c6a4bcbff26b8d38c0b11310" and .digest == "sha256:2442c865c23246c42cd5a7b4a5dec00250a241fdea17072e2c81a126e9660844" and .expired == false' evidence/scad-final-link-artifact.json
+          gh api repos/$GH_REPO/actions/artifacts/15908224518/zip > evidence/scad-final-link-pair.zip
+          echo '2442c865c23246c42cd5a7b4a5dec00250a241fdea17072e2c81a126e9660844  evidence/scad-final-link-pair.zip' | sha256sum --check
+          unzip -q evidence/scad-final-link-pair.zip -d extracted
+          p=$(find extracted -name extraction-evidence.json -type f)
+          test "$(printf '%s\n' "$p" | wc -l)" = 1
+          (cd "$(dirname "$p")" && sha256sum --check SHA256SUMS)
+          jq -e '.archiveCount==23 and .extractedMemberCount==1205 and .distributionApproved==false' "$p"
+          cp "$p" evidence/scad-final-extraction-evidence.json
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          # Preserve the exact candidate first, without publication.
+          gh release upload engine-source-audit-2026-12-05 --repo "$GH_REPO" evidence/scad-final-link-pair.zip evidence/scad-final-link-artifact.json evidence/scad-final-extraction-evidence.json
+      - name: Classify actual archive members against preserved native source candidates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir evidence --pattern openscad-paired-audit.zip
+          echo 'db85c784056c27eff90a53f3a1e538ecf2868c034e4196bec659164b89274bea  evidence/openscad-paired-audit.zip' | sha256sum --check
+          mkdir -p source
+          unzip -q evidence/openscad-paired-audit.zip -d source
+          (cd source && sha256sum --check SHA256SUMS)
+          python3 - <<'PY'
+          import pathlib,tarfile,json,collections,re,posixpath
+          actual=json.load(open('evidence/scad-final-extraction-evidence.json'))
+          # Candidate roots from pinned source tree; absence or ambiguity stays unresolved.
+          roots={'libopenscadinternal.a':'openscad','libsvg.a':'openscad','libClipper2.a':'openscad','libboost_regex.a':'boost','libboost_program_options.a':'boost','libharfbuzz.a':'harfbuzz','libfontconfig.a':'fontconfig','libglib-2.0.a':'glib','libdouble-conversion.a':'doubleconversion','libgmpxx.a':'gmp','libgmp.a':'gmp','libmpfr.a':'mpfr','libzip.a':'libzip','lib3mf.a':'lib3mf','libfreetype.a':'freetype','libmanifold.a':'manifold','libxml2.a':'libxml2','libz.a':'zlib','libpcre2-8.a':'glib'}
+          idx=collections.defaultdict(set)
+          notices=collections.defaultdict(set)
+          for filename in ['recipe-and-native-sources.tar.gz','glib-fallback-sources.tar.gz']:
+              with tarfile.open(pathlib.Path('source')/filename) as tar:
+                  for m in tar:
+                      if not m.isfile(): continue
+                      p=pathlib.PurePosixPath(m.name)
+                      if p.suffix in ('.c','.cc','.cpp','.cxx','.S','.s','.ll','.m','.mm','.h','.hpp','.inc','.in','.asm'):
+                          idx[p.stem].add(filename+':'+m.name)
+                      if re.match(r'(?i)^(license|copying|copyright|notice)([._-]|$)',p.name):
+                          notices[filename].add(m.name)
+          rows=[]
+          for a in actual['archives']:
+              name=pathlib.PurePosixPath(a['path']).name
+              root=roots.get(name)
+              for member in a['members']:
+                  n=pathlib.PurePosixPath(member).name
+                  key=re.sub(r'\.(o|obj|bc)$','',n)
+                  key=re.sub(r'__(\d+)$','',key)
+                  key=re.sub(r'\.(c|cc|cpp|cxx|S|s)$','',key)
+                  matches=sorted(idx.get(key,set()))
+                  if root:
+                      matches=[m for m in matches if root in m.split(':',1)[1].split('/')]
+                  else:
+                      matches=[]
+                  rows.append({'archive':name,'archivePath':a['path'],'member':member,'sourceRootCandidate':root,'sourceCandidates':matches,'state':'UNIQUE_PATH_CANDIDATE' if len(matches)==1 else 'AMBIGUOUS' if matches else 'UNRESOLVED'})
+          assert len(rows)==1205
+          result={'archiveCount':23,'memberCount':1205,'engine':actual['engine'],'counts':dict(collections.Counter(x['state'] for x in rows)),'archives':[{'path':a['path'],'memberCount':len(a['members']),'candidateRoots':roots.get(pathlib.PurePosixPath(a['path']).name)} for a in actual['archives']],'noticeCandidates':{k:sorted(v) for k,v in notices.items()},'rows':rows,'scope':'Path candidates only, not a compiler recipe or complete corresponding source proof. SDK, generated objects and unmatched libraries require review.','distributionApproved':False}
+          pathlib.Path('evidence/scad-final-member-source-candidates.json').write_text(json.dumps(result,indent=2))
+          print('SCAD_ACTUAL_ARCHIVE_INVENTORY',json.dumps(result['archives']))
+          print('SCAD_MEMBER_CANDIDATE_COUNTS',json.dumps(result['counts']))
+          print('SCAD_EXACT_ENGINE_HASHES',json.dumps(result['engine']))
+          PY
+          (cd evidence && sha256sum scad-final-link-pair.zip scad-final-link-artifact.json scad-final-extraction-evidence.json scad-final-member-source-candidates.json > scad-final-link-SHA256SUMS && sha256sum --check scad-final-link-SHA256SUMS)
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true'
+          gh release upload engine-source-audit-2026-12-05 --repo "$GH_REPO" evidence/scad-final-member-source-candidates.json evidence/scad-final-link-SHA256SUMS
+          gh release view engine-source-audit-2026-12-05 --repo "$GH_REPO" --json isDraft,assets,url > evidence/scad-final-preservation-receipt.json
+          jq -e '.isDraft and ([.assets[].name] | index("scad-final-link-pair.zip")!=null)' evidence/scad-final-preservation-receipt.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: scad-exact-link-preservation-and-member-crosswalk
+          path: |
+            evidence/*.json
+            evidence/*SHA256SUMS
+          retention-days: 7
