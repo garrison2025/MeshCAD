@@ -1,0 +1,82 @@
+name: OCCT clean source-only kit rebuild and replacement acceptance
+on:
+  push:
+    branches: [audit/occt-final-link-member-evidence]
+    paths: [.github/workflows/occt-clean-source-relink-check.yml]
+permissions: {}
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 91c99a58243c181ccd13eb2a5b6b0eced67c5790
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Verify and unpack exact source-only kit (private audit)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/kit" "$RUNNER_TEMP/occt-wrapper" test-artifacts/relink
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir "$RUNNER_TEMP" --pattern occt-final-link-source-relink-candidate.tar.gz
+          echo "ba280ac59ba018fbc1aefe0044acfe74d4c73d1ef2de7e433e80ecde0a67c35e  $RUNNER_TEMP/occt-final-link-source-relink-candidate.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/occt-final-link-source-relink-candidate.tar.gz" -C "$RUNNER_TEMP/kit"
+          (cd "$RUNNER_TEMP/kit" && sha256sum --check SHA256SUMS)
+          tar -xzf "$RUNNER_TEMP/kit/occt-project-source.tar.gz" -C "$RUNNER_TEMP/occt-wrapper"
+          test -z "$(find "$RUNNER_TEMP/occt-wrapper" -name '*.wasm' -o -name '*.o' -o -name '*.a')"
+          cp "$RUNNER_TEMP/kit/source-inventory.json" test-artifacts/relink/
+      - name: Rebuild in clean source tree using exact toolchain
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/emsdk"
+          git -C "$RUNNER_TEMP/emsdk" fetch --depth 1 https://github.com/emscripten-core/emsdk.git a36df02dc438e8b02f91122a4c62eeecb6784272
+          git -C "$RUNNER_TEMP/emsdk" checkout --detach FETCH_HEAD
+          cd "$RUNNER_TEMP/emsdk"
+          ./emsdk install 3.1.69
+          ./emsdk activate 3.1.69
+          source ./emsdk_env.sh
+          emcc --version | tee "$GITHUB_WORKSPACE/test-artifacts/relink/emcc.txt"
+          grep -F c55ff404dbe1eb9f263c48b584d5ba627224763a "$GITHUB_WORKSPACE/test-artifacts/relink/emcc.txt"
+          cd "$RUNNER_TEMP/occt-wrapper"
+          emcmake cmake -B build-linux -G Ninja -DEMSCRIPTEN=1 -DCMAKE_BUILD_TYPE=Release "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--why-extract=$GITHUB_WORKSPACE/test-artifacts/relink/runtime-extraction.tsv -Wl,-Map=$GITHUB_WORKSPACE/test-artifacts/relink/final-link.map" .
+          cmake --build build-linux --parallel 4 -- -d keeprsp
+          test -s "$GITHUB_WORKSPACE/test-artifacts/relink/runtime-extraction.tsv"
+          cp build-linux/Release/occt-import-js.{js,wasm} "$GITHUB_WORKSPACE/test-artifacts/relink/"
+          cd "$GITHUB_WORKSPACE/test-artifacts/relink"
+          sha256sum occt-import-js.{js,wasm} | tee rebuilt-SHA256SUMS
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/occt-replacement.mjs test-artifacts/relink --rebuilt
+      - name: Record independent source-only replacement result
+        run: |
+          python3 - <<'PY'
+          import json,pathlib,hashlib
+          p=pathlib.Path('test-artifacts/relink')
+          hashes={n:hashlib.sha256((p/n).read_bytes()).hexdigest() for n in ['occt-import-js.js','occt-import-js.wasm']}
+          expected={'occt-import-js.js':'8b090be386bc8ffba32222aa19f38742ae8ed35707819beb7f8ab4938a28c97a','occt-import-js.wasm':'9e468f9baddcaa5186107a6f33b5f82f0ecf60dbb8033f1fd114a60ae20fac79'}
+          result={'sourceKitSHA256':'ba280ac59ba018fbc1aefe0044acfe74d4c73d1ef2de7e433e80ecde0a67c35e','rebuiltHashes':hashes,'bitIdentical':hashes==expected,'replacementFixturePass':True,'distributionApproved':False}
+          (p/'relink-result.json').write_text(json.dumps(result,indent=2))
+          print('OCCT_CLEAN_SOURCE_RELINK',json.dumps(result))
+          PY
+          rm test-artifacts/relink/occt-import-js.{js,wasm}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: occt-clean-relink-evidence
+          path: |
+            test-artifacts/relink/*.json
+            test-artifacts/relink/*.txt
+            test-artifacts/relink/*.tsv
+            test-artifacts/relink/*.map
+            test-artifacts/relink/*SHA256SUMS
+            test-artifacts/licenses/occt-replacement.json
+          retention-days: 7
