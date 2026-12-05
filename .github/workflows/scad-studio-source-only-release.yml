@@ -1,0 +1,117 @@
+name: Authorized SCAD Studio source-only distribution and independent build
+on:
+  push:
+    branches: [fix/scad-scoped-gpl-source-distribution]
+    paths: [.github/workflows/scad-studio-source-only-release.yml]
+permissions: {}
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify approved source inputs and prepare isolated package
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release" "$RUNNER_TEMP/verify"
+          cp licenses/scad-studio-GPL-3.0-only.txt "$RUNNER_TEMP/GPL-3.0.txt"
+          node scripts/prepare-scad-source-release.mjs "$RUNNER_TEMP/scad-source" "$RUNNER_TEMP/GPL-3.0.txt" "$GITHUB_SHA"
+          tar -czf "$RUNNER_TEMP/release/scad-studio-source.tar.gz" -C "$RUNNER_TEMP/scad-source" .
+          cp "$RUNNER_TEMP/scad-source/SOURCE-MANIFEST.json" "$RUNNER_TEMP/release/"
+          cp "$RUNNER_TEMP/scad-source/LICENSE-SCAD-STUDIO.md" "$RUNNER_TEMP/release/"
+          cp "$RUNNER_TEMP/scad-source/COPYING" "$RUNNER_TEMP/release/GPL-3.0.txt"
+          (cd "$RUNNER_TEMP/release" && sha256sum * > SHA256SUMS && sha256sum --check SHA256SUMS)
+          tar -xzf "$RUNNER_TEMP/release/scad-studio-source.tar.gz" -C "$RUNNER_TEMP/verify"
+          python3 - "$RUNNER_TEMP/verify" <<'PY'
+          import pathlib,json,hashlib,sys
+          p=pathlib.Path(sys.argv[1]);m=json.loads((p/'SOURCE-MANIFEST.json').read_text())
+          actual={str(f.relative_to(p)) for f in p.rglob('*') if f.is_file()}-{'SOURCE-MANIFEST.json'}
+          assert actual=={f['path'] for f in m['files']}
+          for f in m['files']:
+              b=(p/f['path']).read_bytes()
+              assert len(b)==f['bytes'] and hashlib.sha256(b).hexdigest()==f['sha256']
+          assert m['license']=='GPL-3.0-only' and m['sourceOnly'] and not m['engineDistributed']
+          assert not any(x.endswith(('.wasm','.o','.a','.exe','.dll','.so')) for x in actual)
+          assert not any(x.startswith('node_modules/') for x in actual)
+          assert len(json.loads((p/'data/routes.json').read_text()))==3
+          print('SCAD_SOURCE_ARCHIVE_VERIFIED',len(actual))
+          PY
+          cd "$RUNNER_TEMP/verify"
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Obtain exact qualified private pair and pinned font for local tests only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pair" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/font"
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir "$RUNNER_TEMP" --pattern scad-final-link-pair.zip
+          echo "2442c865c23246c42cd5a7b4a5dec00250a241fdea17072e2c81a126e9660844  $RUNNER_TEMP/scad-final-link-pair.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/scad-final-link-pair.zip" -d "$RUNNER_TEMP/pair"
+          p=$(find "$RUNNER_TEMP/pair" -name extraction-evidence.json -type f)
+          (cd "$(dirname "$p")" && sha256sum --check SHA256SUMS)
+          cp "$(dirname "$p")"/engine/openscad.{js,wasm} "$RUNNER_TEMP/candidate/"
+          (cd "$RUNNER_TEMP/candidate"; printf '%s\n' '601d16e6c506e0860a5b368b2447f9e9aaf53a973211e00712957cee145d9865  openscad.wasm' '6216e976af1ec0d112f9dee883a7648bf8d8b3eeca0b638ff7ac02b1f018a048  openscad.js' | sha256sum --check)
+          base=https://github.com/garrison2025/MeshCAD/releases/download/scad-dejavu-font-source-2.37-8
+          curl -fLsS --retry 2 "$base/DejaVuSans.ttf" -o "$RUNNER_TEMP/font/DejaVuSans.ttf"
+          curl -fLsS --retry 2 "$base/FONT-COPYRIGHT.txt" -o "$RUNNER_TEMP/font/FONT-COPYRIGHT.txt"
+          echo "MESHCAD_GLYPH_FIXTURE=$RUNNER_TEMP/font/DejaVuSans.ttf" >> "$GITHUB_ENV"
+          echo "MESHCAD_GLYPH_NOTICE=$RUNNER_TEMP/font/FONT-COPYRIGHT.txt" >> "$GITHUB_ENV"
+      - name: Build and exercise only the extracted application source package
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/verify"
+          npx playwright install --with-deps chromium
+          node scripts/scad-candidate.mjs "$RUNNER_TEMP/candidate" --glyph-audit
+          node scripts/scad-ui-build.mjs "$RUNNER_TEMP/candidate"
+          node scripts/scad-ui-test.mjs "$RUNNER_TEMP/candidate"
+          for route in openscad-viewer openscad-playground scad-to-stl; do
+            grep -F 'href="/COPYING"' "$RUNNER_TEMP/candidate/$route/index.html"
+            grep -F 'href="/THIRD-PARTY-NOTICES.md"' "$RUNNER_TEMP/candidate/$route/index.html"
+          done
+          cmp COPYING "$RUNNER_TEMP/candidate/COPYING"
+          cmp THREE-LICENSE.txt "$RUNNER_TEMP/candidate/THREE-LICENSE.txt"
+          echo SCAD_ISOLATED_SOURCE_BUILD_AND_UI_PASSED
+      - name: Publish explicitly authorized source-only package, not the executable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          tag=scad-studio-source-gplv3-2026-12-05
+          if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then echo 'Refusing to overwrite an existing source release'; exit 1; fi
+          cd "$RUNNER_TEMP/release"
+          gh release create "$tag" --repo "$GH_REPO" --target "$GITHUB_SHA" --title "MeshCAD SCAD Studio GPLv3 source-only package" --notes "Operator-authorized independent application source only. GPLv3-only for original included application source; upstream terms retained. No engine binary, no repository-wide license grant and no complete corresponding-source clearance for the native engine." --latest=false scad-studio-source.tar.gz SOURCE-MANIFEST.json LICENSE-SCAD-STUDIO.md GPL-3.0.txt SHA256SUMS
+          gh release view "$tag" --repo "$GH_REPO" --json isDraft,assets,url > "$GITHUB_WORKSPACE/source-release-receipt.json"
+          jq -e '.isDraft == false and (.assets|length)==5' "$GITHUB_WORKSPACE/source-release-receipt.json"
+      - name: Verify anonymous download of all five files
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/downloaded"
+          cd "$RUNNER_TEMP/downloaded"
+          base=https://github.com/garrison2025/MeshCAD/releases/download/scad-studio-source-gplv3-2026-12-05
+          for f in scad-studio-source.tar.gz SOURCE-MANIFEST.json LICENSE-SCAD-STUDIO.md GPL-3.0.txt SHA256SUMS; do
+            curl -fLsS --retry 2 "$base/$f" -o "$f"
+            cmp "$f" "$RUNNER_TEMP/release/$f"
+          done
+          sha256sum --check SHA256SUMS
+          echo SCAD_SOURCE_ONLY_PUBLIC_DOWNLOADS_VERIFIED
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: scad-source-only-release-receipt
+          path: |
+            source-release-receipt.json
+            ${{ runner.temp }}/release/SHA256SUMS
+            ${{ runner.temp }}/release/SOURCE-MANIFEST.json
+            ${{ runner.temp }}/verify/test-artifacts/scad/*.json
+          retention-days: 7
