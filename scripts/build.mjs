@@ -32,7 +32,7 @@ if(r.path==="/"){
  const how=sections.indexOf("<h2>How to use "),compat=sections.indexOf("<h2>Compatibility and limitations"),guide=sections.indexOf('<section class="route-guide">'),sample=sections.lastIndexOf('<p class="sample',guide),related=sections.indexOf("<h2>Related tools</h2>"),faqStart=sections.indexOf("<h2>Frequently asked questions</h2>");
  if([how,compat,guide,related,faqStart].some(i=>i<0))throw Error("Homepage editorial sections missing");
  const sampleStart=sample>=compat?sample:guide;
- const guideBody=sections.slice(guide,related).replace('<section class="route-guide">','<section class="route-guide home-guide-grid">').replace(/(<h2>[^<]+<\/h2><p>[^<]*(?:<[^/][^>]*>[^<]*<\/[^>]+>[^<]*)*<\/p>)/g,'<div class="home-guide-card">$1</div>');
+ const guideBody=sections.slice(guide,related).replace('<section class="route-guide">','<section class="route-guide" data-home-guide="true">').replace(/(<h2>[^<]+<\/h2><p>[^<]*(?:<[^/][^>]*>[^<]*<\/[^>]+>[^<]*)*<\/p>)/g,'<div class="home-guide-card">$1</div>');
  sections='<header class="home-content-heading"><span class="panel-kicker">WORKSPACE GUIDE</span><h2>Get more from your 3D files</h2>'+sections.slice(0,how)+'</header><div class="home-reading-grid"><section class="home-reading-card">'+sections.slice(how,compat)+'</section><section class="home-reading-card home-compatibility">'+sections.slice(compat,sampleStart)+'</section></div>'+sections.slice(sampleStart,guide)+'<div class="home-section-heading"><span class="panel-kicker">FORMAT KNOWLEDGE</span><h2>Conversion essentials</h2></div>'+guideBody+'<section class="home-reading-card home-related">'+sections.slice(related,faqStart)+'</section><section class="home-reading-card home-faq">'+sections.slice(faqStart)+'</section>';
 }
 return sections}
