@@ -1,0 +1,114 @@
+name: OCCT actual final SDK archive extraction and map qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [audit/occt-final-link-member-evidence]
+    paths: ['.github/workflows/occt-final-link-member-evidence.yml']
+permissions:
+  contents: read
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Retrieve exact wrapper and kernel source
+        run: |
+          set -euxo pipefail
+          git init "$RUNNER_TEMP/occt-wrapper"
+          git -C "$RUNNER_TEMP/occt-wrapper" fetch --depth 1 https://github.com/kovacsv/occt-import-js.git c2148e54b456b571238d35cac037d304053d64b2
+          git -C "$RUNNER_TEMP/occt-wrapper" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/occt-wrapper" rev-parse HEAD)" = c2148e54b456b571238d35cac037d304053d64b2
+          test "$(git -C "$RUNNER_TEMP/occt-wrapper" ls-tree HEAD occt | awk '{print $3}')" = d2abb6d844231cb8f29be6894440874a4700e4a5
+          git init "$RUNNER_TEMP/occt-wrapper/occt"
+          git -C "$RUNNER_TEMP/occt-wrapper/occt" fetch --depth 1 https://github.com/Open-Cascade-SAS/OCCT.git d2abb6d844231cb8f29be6894440874a4700e4a5
+          git -C "$RUNNER_TEMP/occt-wrapper/occt" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/occt-wrapper/occt" rev-parse HEAD)" = d2abb6d844231cb8f29be6894440874a4700e4a5
+          test -f "$RUNNER_TEMP/occt-wrapper/occt/LICENSE_LGPL_21.txt"
+      - name: Build using upstream Emscripten version
+        run: |
+          set -euxo pipefail
+          git init "$RUNNER_TEMP/emsdk"
+          git -C "$RUNNER_TEMP/emsdk" fetch --depth 1 https://github.com/emscripten-core/emsdk.git a36df02dc438e8b02f91122a4c62eeecb6784272
+          git -C "$RUNNER_TEMP/emsdk" checkout --detach FETCH_HEAD
+          cd "$RUNNER_TEMP/emsdk"
+          test "$(git rev-parse HEAD)" = a36df02dc438e8b02f91122a4c62eeecb6784272
+          ./emsdk install 3.1.69
+          ./emsdk activate 3.1.69
+          source ./emsdk_env.sh
+          mkdir -p "$GITHUB_WORKSPACE/test-artifacts/occt-pair"
+          emcc --version > "$GITHUB_WORKSPACE/test-artifacts/occt-pair/compiler.txt"
+          git rev-parse HEAD > "$GITHUB_WORKSPACE/test-artifacts/occt-pair/emsdk-commit.txt"
+          cp upstream/emscripten/LICENSE "$GITHUB_WORKSPACE/test-artifacts/occt-pair/emscripten-LICENSE.txt"
+          export OUT="$GITHUB_WORKSPACE/test-artifacts/occt-pair"
+          export EMCC_DEBUG=1
+          # Fail before a lengthy rebuild if the actual pinned linker does not support the audit flags.
+          upstream/bin/wasm-ld --help > "$OUT/wasm-ld-help.txt"
+          grep -F -- '--why-extract' "$OUT/wasm-ld-help.txt"
+          grep -F -- '--Map' "$OUT/wasm-ld-help.txt"
+          upstream/bin/clang --version > "$OUT/clang-version.txt"
+          upstream/bin/wasm-ld --version > "$OUT/wasm-ld-version.txt"
+          grep -F c55ff404dbe1eb9f263c48b584d5ba627224763a "$OUT/compiler.txt"
+          grep -F 50866e84d1da8462aeb96607bf6d9e5bbd5869c5 "$OUT/clang-version.txt"
+          cd "$RUNNER_TEMP/occt-wrapper"
+          test -f LICENSE.md
+          cp "$GITHUB_WORKSPACE/licenses/occt-import-js-SOURCE-AND-REPLACEMENT.txt" MeshCAD-source-and-replacement.txt
+          cp "$GITHUB_WORKSPACE/.github/workflows/occt-final-link-member-evidence.yml" MeshCAD-build-recipe.yml
+          cp "$GITHUB_WORKSPACE/data/occt-source-evidence.json" MeshCAD-source-evidence.json
+          tar --exclude=.git --exclude=./build-linux -czf "$GITHUB_WORKSPACE/test-artifacts/occt-pair/occt-source.tar.gz" -C "$RUNNER_TEMP/occt-wrapper" .
+          emcmake cmake -B build-linux -G Ninja -DEMSCRIPTEN=1 -DCMAKE_BUILD_TYPE=Release "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--why-extract=$OUT/runtime-extraction.tsv -Wl,-Map=$OUT/final-link.map" .
+          cmake --build build-linux --parallel 4 -- -d keeprsp
+          cp build-linux/CMakeFiles/OcctImportJS.rsp "$GITHUB_WORKSPACE/test-artifacts/occt-pair/occt-link-inputs.rsp"
+          test -s "$OUT/runtime-extraction.tsv"
+          test -s "$OUT/final-link.map"
+          sha256sum build-linux/Release/occt-import-js.{js,wasm}
+          # Capture exact SDK archives actually appearing in the linker extraction report.
+          python3 - <<'PY'
+          import pathlib,os,re,json,hashlib,collections
+          out=pathlib.Path(os.environ['OUT'])
+          text=(out/'runtime-extraction.tsv').read_text(errors='replace')
+          rows=collections.defaultdict(set)
+          for line in text.splitlines():
+              for archive,member in re.findall(r'([^\t\s()]+\.a)\(([^()]+)\)',line):
+                  rows[archive].add(member)
+          assert rows,'No actual archive members extracted'
+          report=[]
+          for name,members in sorted(rows.items()):
+              p=pathlib.Path(name)
+              if not p.is_absolute():p=pathlib.Path.cwd()/p
+              assert p.is_file(),name
+              h=hashlib.sha256()
+              with p.open('rb') as f:
+                  for chunk in iter(lambda:f.read(1048576),b''):h.update(chunk)
+              report.append({'archive':p.name,'path':str(p),'archiveSha256':h.hexdigest(),'extractedMembers':sorted(members)})
+          evidence={'schema':1,'auditCandidateOnly':True,'actualArchiveExtraction':report,'archiveCount':len(report),'extractedMemberCount':sum(len(x['extractedMembers']) for x in report),'sourceMappingComplete':False,'distributionApproved':False}
+          (out/'runtime-extraction-evidence.json').write_text(json.dumps(evidence,indent=2))
+          print('ACTUAL_RUNTIME_ARCHIVES',evidence['archiveCount'],'MEMBERS',evidence['extractedMemberCount'])
+          PY
+          cp build-linux/Release/occt-import-js.{js,wasm} "$GITHUB_WORKSPACE/test-artifacts/occt-pair/"
+          ninja -C build-linux -t commands OcctImportJS > "$GITHUB_WORKSPACE/test-artifacts/occt-pair/build-commands.txt"
+          cp LICENSE.md "$GITHUB_WORKSPACE/test-artifacts/occt-pair/wrapper-LICENSE.md"
+          cp occt/LICENSE_LGPL_21.txt occt/OCCT_LGPL_EXCEPTION.txt "$GITHUB_WORKSPACE/test-artifacts/occt-pair/"
+      - run: npx playwright install chromium
+      - run: node scripts/occt-replacement.mjs "$RUNNER_TEMP/occt-wrapper/build-linux/Release" --rebuilt
+      - name: Assemble and verify the paired OCCT audit bundle
+        run: |
+          set -euxo pipefail
+          cp test-artifacts/licenses/occt-replacement.json test-artifacts/occt-pair/replacement-evidence.json
+          cp data/occt-source-evidence.json test-artifacts/occt-pair/upstream-provenance.json
+          python3 scripts/occt-pair-manifest.py
+          cd test-artifacts/occt-pair
+          sha256sum * > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: occt-final-link-member-evidence
+          path: test-artifacts/occt-pair/
+          if-no-files-found: error
+          retention-days: 7
