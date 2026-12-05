@@ -8,6 +8,25 @@ assert.equal(selected.length,63);assert.ok(!root.startsWith(source+sep)&&root!==
 const links=selected.map(p=>host+p);const xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+links.map(l=>'<url><loc>'+l+'</loc></url>').join("\n")+'\n</urlset>\n';
 await writeFile(join(root,"sitemap.xml"),xml);await writeFile(join(root,"robots.txt"),"User-agent: *\nAllow: /\nSitemap: "+host+"/sitemap.xml\n");
 const redirects=(await readFile("dist/_redirects","utf8")).trim().split("\n").filter(line=>selected.includes(line.split(/\s+/)[1]));for(const line of redirects){const [from,to,code]=line.split(/\s+/);assert.equal(code,"301");assert.ok(!selected.includes(from)&&selected.includes(to))}await writeFile(join(root,"_redirects"),redirects.join("\n")+"\n");
-const evidence=[];for(const p of selected){const original=await readFile(join(source,p.slice(1),"index.html"),"utf8");assert.match(original,/<meta name="robots" content="noindex,follow">/);const canonical=host+p;const html=original.replace('<meta name="robots" content="noindex,follow">','<meta name="robots" content="index,follow"><link rel="canonical" href="'+canonical+'">');assert.equal([...html.matchAll(/rel="canonical"/g)].length,1);assert.ok(xml.includes("<loc>"+canonical+"</loc>"));const ld=JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);assert.equal(ld["@type"],"WebApplication");assert.ok(!ld.aggregateRating);await mkdir(join(root,p.slice(1)),{recursive:true});await writeFile(join(root,p.slice(1),"index.html"),html);evidence.push({path:p,canonical,metadata:true,conditionalReviewRequired:true})}
+const evidence=[],selectedSet=new Set(selected),excludedSet=new Set(routes.map(r=>r.path).filter(p=>!selectedSet.has(p))),info=new Set(['/about/','/privacy/','/terms/','/licenses/']);
+const graph=new Map();let removedUnqualifiedLinks=0;
+for(const p of selected){const original=await readFile(join(source,p.slice(1),"index.html"),"utf8");assert.match(original,/<meta name="robots" content="noindex,follow">/);const canonical=host+p;let html=original.replace('<meta name="robots" content="noindex,follow">','<meta name="robots" content="index,follow"><link rel="canonical" href="'+canonical+'">');
+// This is a test-only projection, never a production whitelist. Remove whole
+// generated tool anchors targeting unqualified tool routes, not arbitrary text.
+html=html.replace(/<a\b[^>]*\bhref="([^"]+)"[^>]*>[\s\S]*?<\/a>/gi,(anchor,target)=>{
+ if(excludedSet.has(target)){removedUnqualifiedLinks++;return "";}return anchor;
+});
+const targets=new Set();
+for(const match of html.matchAll(/href="(\/[^"#?]*)"/g)){
+ const target=match[1];if(!target.endsWith("/"))continue;
+ assert.ok(selectedSet.has(target)||info.has(target),p+" unqualified or broken local page link: "+target);
+ if(selectedSet.has(target))targets.add(target);
+ else await stat(join(source,target.slice(1),"index.html"));
+}
+graph.set(p,targets);
+assert.equal([...html.matchAll(/rel="canonical"/g)].length,1);assert.ok(xml.includes("<loc>"+canonical+"</loc>"));const ld=JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);assert.equal(ld["@type"],"WebApplication");assert.ok(!ld.aggregateRating);await mkdir(join(root,p.slice(1)),{recursive:true});await writeFile(join(root,p.slice(1),"index.html"),html);evidence.push({path:p,canonical,metadata:true,conditionalReviewRequired:true})}
+const reached=new Set(["/"]),pending=["/"];while(pending.length){for(const target of graph.get(pending.pop())||[])if(!reached.has(target)){reached.add(target);pending.push(target);}}
+assert.equal(reached.size,selected.length,"Unreachable provisional canonical tool routes");
+for(const target of selected.filter(p=>p!=="/"))assert.ok(graph.get("/").has(target), "Homepage lacks provisional tool link: "+target);
 assert.equal(new Set(links).size,links.length);assert.ok(!xml.includes("/glb-to-gltf/")&&xml.includes("/openscad-playground/")&&xml.includes("/scad-to-stl/"));await assert.rejects(stat(join(source,"sitemap.xml")),{code:"ENOENT"});assert.match(await readFile(join(source,"_headers"),"utf8"),/X-Robots-Tag: noindex, follow/);
-await writeFile(join(root,"evidence.json"),JSON.stringify({testOnly:true,hostname:host,productionApproved:false,provisionalMetadataRoutes:evidence,excluded:["/glb-to-gltf/"],limitations:"Fixture-only canonical/sitemap projection; not an approved production whitelist, link crawl, SERP or live index test."},null,2));console.log("SEO candidate: 63 provisional canonical URLs and sitemap entries, aliases, reserved hostname and preview non-index isolation verified.");
+await writeFile(join(root,"evidence.json"),JSON.stringify({testOnly:true,hostname:host,productionApproved:false,provisionalMetadataRoutes:evidence,excluded:["/glb-to-gltf/"],internalLinkProjection:{reachable:reached.size,removedUnqualifiedLinks,linkedToolEdges:[...graph.values()].reduce((n,v)=>n+v.size,0)},limitations:"Fixture-only canonical/sitemap and internal tool-link projection; not an approved production whitelist, browser crawl, SERP or live index test."},null,2));console.log("SEO candidate: 63 provisional canonical URLs and sitemap entries; "+reached.size+" reachable tool routes, "+removedUnqualifiedLinks+" excluded tool links removed from fixture; aliases and preview non-index isolation verified.");
