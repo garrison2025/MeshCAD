@@ -1,0 +1,96 @@
+name: OCCT exact linked runtime source crosswalk and private preservation
+on:
+  push:
+    branches: [audit/occt-final-link-member-evidence]
+    paths: [.github/workflows/occt-runtime-source-crosswalk.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  crosswalk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: garrison2025/MeshCAD
+    steps:
+      - name: Verify and preserve exact successful linker evidence
+        run: |
+          set -euo pipefail
+          mkdir -p evidence pair
+          gh api repos/$GH_REPO/actions/artifacts/15904353570 > evidence/occt-final-link-artifact.json
+          jq -e '.workflow_run.head_sha == "97dbff69a00971faf4ea75d853e52b8f4be35241" and .digest == "sha256:8b420218130c7ce3945da90f8296d697040d9e3963ebde1fefe8035a09d2e457" and .expired == false' evidence/occt-final-link-artifact.json
+          gh api repos/$GH_REPO/actions/artifacts/15904353570/zip > evidence/occt-final-link-pair.zip
+          echo "8b420218130c7ce3945da90f8296d697040d9e3963ebde1fefe8035a09d2e457  evidence/occt-final-link-pair.zip" | sha256sum --check
+          unzip -q evidence/occt-final-link-pair.zip -d pair
+          (cd pair && sha256sum --check SHA256SUMS)
+          jq -e '.archiveCount > 0 and .extractedMemberCount > 0 and .distributionApproved == false' pair/runtime-extraction-evidence.json
+          cp pair/runtime-extraction-evidence.json evidence/
+          sha256sum pair/occt-import-js.{js,wasm}
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          gh release upload engine-source-audit-2026-12-05 evidence/occt-final-link-pair.zip evidence/occt-final-link-artifact.json evidence/runtime-extraction-evidence.json
+      - name: Retrieve compiler-reported exact upstream source and notices
+        run: |
+          set -euo pipefail
+          em=c55ff404dbe1eb9f263c48b584d5ba627224763a
+          llvm=50866e84d1da8462aeb96607bf6d9e5bbd5869c5
+          mkdir -p upstream/emscripten upstream/llvm
+          git -C upstream/emscripten init
+          git -C upstream/emscripten remote add origin https://github.com/emscripten-core/emscripten.git
+          git -C upstream/emscripten fetch --depth 1 origin "$em"
+          git -C upstream/emscripten checkout --detach FETCH_HEAD
+          test "$(git -C upstream/emscripten rev-parse HEAD)" = "$em"
+          git -C upstream/llvm init
+          git -C upstream/llvm remote add origin https://github.com/llvm/llvm-project.git
+          git -C upstream/llvm sparse-checkout init --cone
+          git -C upstream/llvm sparse-checkout set compiler-rt libcxx libcxxabi libunwind
+          git -C upstream/llvm fetch --filter=blob:none --depth 1 origin "$llvm"
+          git -C upstream/llvm checkout --detach FETCH_HEAD
+          test "$(git -C upstream/llvm rev-parse HEAD)" = "$llvm"
+          test -s upstream/emscripten/LICENSE
+          test -s upstream/llvm/LICENSE.TXT
+          for p in compiler-rt libcxx libcxxabi libunwind; do test -s "upstream/llvm/$p/LICENSE.TXT"; done
+          printf '%s\n' "emscripten $em" "llvm-project $llvm (runtime source subtree; not complete compiler)" > evidence/occt-runtime-source-revisions.txt
+          tar --exclude=.git -czf evidence/occt-emscripten-exact-source.tar.gz -C upstream/emscripten .
+          tar --exclude=.git -czf evidence/occt-llvm-runtime-source.tar.gz -C upstream/llvm LICENSE.TXT compiler-rt libcxx libcxxabi libunwind
+      - name: Produce fail-closed per-member source candidate crosswalk
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import collections, json, pathlib, hashlib, re
+          src=pathlib.Path('upstream')
+          byname=collections.defaultdict(set)
+          suffixes={'.c','.cc','.cpp','.cxx','.S','.s','.ll','.m','.mm','.h','.hpp','.inc','.js'}
+          for p in src.rglob('*'):
+              if not p.is_file() or '.git' in p.parts or p.suffix not in suffixes: continue
+              name=p.name
+              for key in (name,p.stem):
+                  byname[key].add(str(p.relative_to(src)))
+          evidence=json.load(open('pair/runtime-extraction-evidence.json'))
+          rows=[]
+          for archive in evidence['actualArchiveExtraction']:
+              for member in archive['extractedMembers']:
+                  basename=pathlib.PurePosixPath(member).name
+                  key=re.sub(r'\.(o|obj|bc)$','',basename)
+                  candidates=sorted(byname.get(key,set()))
+                  rows.append({'archive':archive['archive'],'archiveSha256':archive['archiveSha256'],'member':member,'sourceCandidates':candidates,'state':'UNMATCHED' if not candidates else ('UNIQUE_NAME_CANDIDATE' if len(candidates)==1 else 'AMBIGUOUS_NAME_CANDIDATES')})
+          assert len(rows)==evidence['extractedMemberCount']
+          totals=dict(collections.Counter(x['state'] for x in rows))
+          report={'schema':1,'artifactId':15904353570,'engineHashes':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in pathlib.Path('pair').glob('occt-import-js.*')},'archiveCount':evidence['archiveCount'],'memberCount':len(rows),'totals':totals,'rows':rows,'note':'Basename mapping is candidate evidence, not proof of compilation or exact runtime source coverage. Generated files, flags, patches, whole-archive and direct objects require further review.','sourceMappingComplete':False,'distributionApproved':False}
+          pathlib.Path('evidence/occt-runtime-source-crosswalk.json').write_text(json.dumps(report,indent=2))
+          print('OCCT_RUNTIME_SOURCE_CANDIDATES',json.dumps(totals), 'total',len(rows))
+          PY
+          (cd evidence && sha256sum occt-emscripten-exact-source.tar.gz occt-llvm-runtime-source.tar.gz occt-runtime-source-revisions.txt occt-runtime-source-crosswalk.json > occt-runtime-source-SHA256SUMS && sha256sum --check occt-runtime-source-SHA256SUMS)
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true'
+          gh release upload engine-source-audit-2026-12-05 evidence/occt-emscripten-exact-source.tar.gz evidence/occt-llvm-runtime-source.tar.gz evidence/occt-runtime-source-revisions.txt evidence/occt-runtime-source-crosswalk.json evidence/occt-runtime-source-SHA256SUMS
+          gh release view engine-source-audit-2026-12-05 --json isDraft,assets,url > evidence/occt-runtime-preservation-receipt.json
+          jq -e '.isDraft == true' evidence/occt-runtime-preservation-receipt.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: occt-runtime-source-crosswalk
+          path: |
+            evidence/*.json
+            evidence/*.txt
+            evidence/*SHA256SUMS
+          retention-days: 7
