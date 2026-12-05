@@ -18,7 +18,7 @@
     {
       "id": "geometry-coverage",
       "status": "blocked",
-      "reason": "Main 22923fa run 47443790701: 92 unit tests and 122 route fixtures, 24 native STEP files. PR19 candidate 94 tests and color-key actual geometry; independent lib3mf strict three-file geometry/color readback run 47444623792 and measurement XYZ/unit/report run 47445112173 passed. General nested/overlapping solid and unrestricted curved-remeshing qualification remains pending. Main d490491 passed integrated regression run 47447813285 including keyboard, motion and ZIP worker acceptance. Main 2d33291 integrated run 47449336729 passed. PR30 passed 47461996501 and merged f69d0e2; bounded triangle-contact checks and nested cavity Boolean volume regression passed. General unrestricted geometry remains unqualified."
+      "reason": "Main 22923fa run 47443790701: 92 unit tests and 122 route fixtures, 24 native STEP files. PR19 candidate 94 tests and color-key actual geometry; independent lib3mf strict three-file geometry/color readback run 47444623792 and measurement XYZ/unit/report run 47445112173 passed. General nested/overlapping solid and unrestricted curved-remeshing qualification remains pending. Main d490491 passed integrated regression run 47447813285 including keyboard, motion and ZIP worker acceptance. Main 2d33291 integrated run 47449336729 passed. PR30 passed 47461996501 and merged f69d0e2; bounded triangle-contact checks and nested cavity Boolean volume regression passed. General unrestricted geometry remains unqualified. Candidate checks each STEP output component's absolute position, dimensions, area and volume, rather than only aggregate metrics; CI pending."
     },
     {
       "id": "keyword-ownership",
@@ -53,7 +53,7 @@
     {
       "id": "market-evidence",
       "status": "blocked",
-      "reason": "PENDING_NEW_ENTRANT_VALIDATION"
+      "reason": "Positive historical non-brand tool-page Positions evidence for PrintNexus and 3DPEA recovered. Public 3DPEA May 2026 domain traffic/authority evidence and PrintNexus reported June 2026 registration support further validation; country header, verified low-authority recent entrant and commercial revenue remain unverified. See docs/market-search-2026-12-05.md."
     }
   ]
 }
