@@ -1,0 +1,99 @@
+name: Publish OCCT source-only relink materials and independent rebuild receipt
+on:
+  push:
+    branches: [audit/occt-final-link-member-evidence]
+    paths: [.github/workflows/occt-publish-relink-materials.yml]
+permissions: {}
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Verify exact source-only kit and independently tested relink receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p verified receipt public
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir public --pattern occt-final-link-source-relink-candidate.tar.gz
+          echo 'ba280ac59ba018fbc1aefe0044acfe74d4c73d1ef2de7e433e80ecde0a67c35e  public/occt-final-link-source-relink-candidate.tar.gz' | sha256sum --check
+          tar -xzf public/occt-final-link-source-relink-candidate.tar.gz -C verified
+          (cd verified && sha256sum --check SHA256SUMS)
+          gh api repos/$GH_REPO/actions/runs/47466948033 | jq -e '.head_sha=="ee2a89ce01a869712846ac3feffaf76e77f7214a" and .conclusion=="success"'
+          gh api repos/$GH_REPO/actions/artifacts/15910723526 > receipt/artifact.json
+          jq -e '.workflow_run.head_sha=="ee2a89ce01a869712846ac3feffaf76e77f7214a" and .expired==false' receipt/artifact.json
+          gh api repos/$GH_REPO/actions/artifacts/15910723526/zip > receipt/rebuild.zip
+          digest=$(jq -r .digest receipt/artifact.json)
+          printf '%s  %s\n' "${digest#sha256:}" receipt/rebuild.zip | sha256sum --check
+          unzip -q receipt/rebuild.zip -d receipt
+          p=$(find receipt -name relink-result.json -type f)
+          test "$(printf '%s\n' "$p" | wc -l)" = 1
+          jq -e '.sourceKitSHA256=="ba280ac59ba018fbc1aefe0044acfe74d4c73d1ef2de7e433e80ecde0a67c35e" and .rebuiltHashes["occt-import-js.wasm"]=="f2e31b40a5b18514acafbfc11a60edcf83c1ef5d32b3871609dc9b13ca8a3592" and .replacementFixturePass and .bitIdentical==false and .distributionApproved==false' "$p"
+          cp "$p" public/relink-result.json
+          python3 - <<'PY'
+          import pathlib,tarfile,re,json
+          p=pathlib.Path('verified')
+          expected={'occt-project-source.tar.gz','occt-emscripten-exact-source.tar.gz','occt-llvm-runtime-source.tar.gz','occt-direct-object-inventory.json','recipe-verification.json','occt-link-inputs.rsp','build-commands.txt','final-link.map','runtime-extraction.tsv','runtime-extraction-evidence.json','compiler.txt','clang-version.txt','wasm-ld-version.txt','source-inventory.json','README.txt','SHA256SUMS'}
+          actual={f.name for f in p.iterdir()}
+          assert actual==expected,(actual-expected,expected-actual)
+          for name in expected:
+              assert (p/name).is_file()
+          # The project archive was already verified as source only. Confirm the
+          # exact same source archive and exclude any served JS/WASM pair.
+          with tarfile.open(p/'occt-project-source.tar.gz') as t:
+              assert not any(m.isfile() and (m.name.endswith(('.wasm','.a','.o','.so','.dll','.exe')) or m.name.removeprefix('./')=='dist/occt-import-js.js') for m in t)
+          for n in ['occt-emscripten-exact-source.tar.gz','occt-llvm-runtime-source.tar.gz']:
+              with tarfile.open(p/n) as t:
+                  assert any(m.isfile() and pathlib.PurePosixPath(m.name).name in {'LICENSE','LICENSE.TXT','LICENSE.txt'} for m in t)
+          # Publish no arbitrary build logs or runner environment dumps.
+          # Link commands, maps and compiler versions are explicitly allowlisted.
+          report=json.loads((p/'source-inventory.json').read_text())
+          assert report['directSourceFilesVerified']==4775 and report['runtimeMembers']==332
+          print('OCCT_SOURCE_KIT_FILE_INVENTORY_VERIFIED',len(actual))
+          PY
+          cat > public/README.txt <<'EOF'
+          OCCT 7.6.1 final-link candidate corresponding-source and replacement materials.
+          Source-only archive, exact verified SHA-256, upstream licenses preserved.
+          The independently extracted source kit built a compatible JS/WASM pair
+          and passed the unchanged MeshCAD adapter's two STEP readback fixtures.
+          See relink-result.json. The regenerated WASM is not bit-identical to
+          the original candidate; the source availability and replacement test
+          do not claim binary identity or approval of the currently served npm pair.
+          No OCCT executable is distributed by this release. Review the actual
+          linked runtime notices, generated inputs and precise deployed-pair
+          correspondence before commercial distribution. This is not a legal opinion.
+          EOF
+          (cd public && sha256sum * > SHA256SUMS && sha256sum --check SHA256SUMS)
+      - name: Publish exact source and receipt, verify unauthenticated downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          tag=occt-source-relink-materials-7.6.1-2026-12-05
+          if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then echo 'Refusing overwrite'; exit 1; fi
+          gh release create "$tag" --repo "$GH_REPO" --target 4984ec30b880f096a3cf412265ec2dae5f784b17 --title "OCCT 7.6.1 source and independently tested relink materials" --notes-file public/README.txt --latest=false public/occt-final-link-source-relink-candidate.tar.gz public/relink-result.json public/README.txt public/SHA256SUMS
+          gh release view "$tag" --repo "$GH_REPO" --json isDraft,assets,url > release-receipt.json
+          jq -e '.isDraft==false and (.assets|length)==4' release-receipt.json
+          mkdir downloaded
+          base=https://github.com/garrison2025/MeshCAD/releases/download/$tag
+          for f in occt-final-link-source-relink-candidate.tar.gz relink-result.json README.txt SHA256SUMS; do
+            curl -fLsS --retry 2 "$base/$f" -o "downloaded/$f"
+            cmp "public/$f" "downloaded/$f"
+          done
+          (cd downloaded && sha256sum --check SHA256SUMS)
+          echo OCCT_PUBLIC_RELINK_MATERIALS_VERIFIED
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: occt-public-relink-materials-receipt
+          path: |
+            release-receipt.json
+            public/relink-result.json
+            public/SHA256SUMS
+          retention-days: 7
