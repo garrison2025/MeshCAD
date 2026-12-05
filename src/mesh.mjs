@@ -20,26 +20,39 @@ export function relief(data,w,h,width=60,height=4,base=1){if(w<2||h<2||w*h>16000
 // Merge only connected, consistently oriented coplanar triangles, retaining
 // every boundary vertex. Reject ambiguous loops rather than silently falling back.
 export function stepPatches(m){const {vertices,faces}=indexed(validate(m)),normals=m.map(([a,b,c])=>{const n=cross(sub(b,a),sub(c,a)),l=Math.hypot(...n);if(l<1e-12)throw Error("Degenerate STEP face");return n.map(v=>v/l)}),edges=new Map,adj=faces.map(()=>[]);for(let i=0;i<faces.length;i++)for(let j=0;j<3;j++){const a=faces[i][j],b=faces[i][(j+1)%3],k=a<b?a+":"+b:b+":"+a;let e=edges.get(k);if(!e){e=[];edges.set(k,e)}e.push({i,a,b})}for(const e of edges.values())if(e.length===2){adj[e[0].i].push(e[1].i);adj[e[1].i].push(e[0].i)}const seen=new Set,patches=[];for(let i=0;i<m.length;i++){if(seen.has(i))continue;const n=normals[i],origin=m[i][0],ids=[],stack=[i];seen.add(i);while(stack.length){const j=stack.pop();ids.push(j);for(const k of adj[j])if(!seen.has(k)&&dot(n,normals[k])>1-1e-12&&m[k].every(p=>Math.abs(dot(sub(p,origin),n))<=1e-7)){seen.add(k);stack.push(k)}}const boundary=new Map;for(const j of ids)for(let k=0;k<3;k++){const a=faces[j][k],b=faces[j][(k+1)%3],key=a<b?a+":"+b:b+":"+a;if(boundary.has(key))boundary.delete(key);else boundary.set(key,[a,b])}const out=new Map,inc=new Set;for(const [a,b] of boundary.values()){if(out.has(a)||inc.has(b))throw Error("Ambiguous coplanar patch boundary");out.set(a,b);inc.add(b)}const loops=[],used=new Set;for(const a of out.keys()){if(used.has(a))continue;const loop=[];let p=a;while(!used.has(p)){if(!out.has(p))throw Error("Open coplanar patch boundary");used.add(p);loop.push(vertices[p]);p=out.get(p)}if(p!==a||loop.length<3)throw Error("Invalid coplanar patch loop");loops.push(loop)}if(!loops.length)throw Error("Missing coplanar patch boundary");const signed=p=>p.reduce((s,v,k)=>s+dot(cross(sub(v,origin),sub(p[(k+1)%p.length],origin)),n),0)/2;loops.sort((a,b)=>Math.abs(signed(b))-Math.abs(signed(a)));if(!(signed(loops[0])>0)||loops.slice(1).some(p=>signed(p)>=0))throw Error("Ambiguous outer or hole boundary orientation");patches.push({loops,normal:n})}return patches}
-// Only spatially separated closed shells are exported as independent positive solids.
-export // A conservative, provable cavity subset: a convex axis-aligned rectangular
-// outer shell and strictly contained, oppositely oriented non-touching voids.
-// Do not infer a void merely from nested bounding boxes of arbitrary shapes.
-function isStepBoxShell(part,s){
- const dims=s.dimensions;
- if(dims.some(d=>d<=1e-6))return false;
- const area=2*(dims[0]*dims[1]+dims[1]*dims[2]+dims[0]*dims[2]);
- const volume=dims[0]*dims[1]*dims[2];
- if(Math.abs(s.volume-volume)>volume*1e-8||Math.abs(s.area-area)>area*1e-8)return false;
- return part.every(t=>[0,1,2].some(k=>[s.lo[k],s.hi[k]].some(v=>t.every(p=>p[k]===v))));
+// Conservative cavity containment: all outer vertices must satisfy every
+// outward face half-space, and each cavity vertex must have positive clearance.
+// Closed edge topology and the global triangle contact scan remain mandatory.
+// Reject nonconvex or numerically ambiguous shells rather than infer from bounds.
+function stepConvexContains(outer,inner,s,budget){
+ const verts=indexed(outer).vertices,inside=indexed(inner).vertices;
+ const sign=Math.sign(s.signedVolume);
+ const scale=Math.max(1,...s.lo.map(Math.abs),...s.hi.map(Math.abs),...s.dimensions);
+ const tol=Math.max(1e-9,scale*Number.EPSILON*128),clearance=Math.max(1e-6,16*tol);
+ if(!sign||Math.min(...s.dimensions)<=clearance*2)return false;
+ for(const [a,b,c] of outer){
+  const n=cross(sub(b,a),sub(c,a)),len=Math.hypot(...n);
+  if(!Number.isFinite(len)||len<1e-12)return false;
+  const normal=n.map(x=>sign*x/len);
+  for(const p of verts){
+   if(--budget.left<0)throw Error("STEP convex containment inspection incomplete; simplify the mesh");
+   if(dot(sub(p,a),normal)>tol)return false;
+  }
+  for(const p of inside){
+   if(--budget.left<0)throw Error("STEP convex containment inspection incomplete; simplify the mesh");
+   if(dot(sub(p,a),normal)>=-clearance)return false;
+  }
+ }
+ return true;
 }
-function stepSolidParts(m){
+export function stepSolidParts(m){
  const q=topology(validate(m));if(!q.closed||q.components>64)throw Error("STEP needs closed consistently oriented nondegenerate mesh (1–64 shells)");
  if(q.components===1){if(stats(m).volume<1e-12)throw Error("STEP needs nonzero closed volume");return [{outer:m,voids:[]}]}
  const {faces}=indexed(m),parent=Int32Array.from({length:m.length},(_,i)=>i),edges=new Map;
  const root=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x]}return x};
  for(let i=0;i<faces.length;i++)for(let j=0;j<3;j++){const a=faces[i][j],b=faces[i][(j+1)%3],k=a<b?a+":"+b:b+":"+a;if(edges.has(k))parent[root(i)]=root(edges.get(k));else edges.set(k,i)}
  const groups=new Map;for(let i=0;i<m.length;i++){const k=root(i);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(m[i])}
- const parts=[...groups.values()],s=parts.map(stats),owners=parts.map(()=>-1);
+ const parts=[...groups.values()],s=parts.map(stats),owners=parts.map(()=>-1),containmentBudget={left:2000000};
  if(parts.length!==q.components||s.some(v=>v.volume<1e-12))throw Error("STEP requires nonzero consistently wound closed shells");
  const contains=(a,b)=>[0,1,2].every(k=>a.lo[k]+1e-6<b.lo[k]&&a.hi[k]-1e-6>b.hi[k]);
  const disjoint=(a,b)=>[0,1,2].some(k=>a.hi[k]<b.lo[k]-1e-6||b.hi[k]<a.lo[k]-1e-6);
@@ -47,7 +60,7 @@ function stepSolidParts(m){
   if(disjoint(s[i],s[j]))continue;
   const out=contains(s[i],s[j])?i:contains(s[j],s[i])?j:-1,inside=out===i?j:i;
   if(out<0)throw Error("STEP rejects overlapping or nested shell bounds; split or repair before export");
-  if(Math.sign(s[out].signedVolume)===Math.sign(s[inside].signedVolume)||!isStepBoxShell(parts[out],s[out])||owners[inside]!==-1)throw Error("STEP rejects nested shell bounds without a proven rectangular outer shell and opposite cavity winding");
+  if(Math.sign(s[out].signedVolume)===Math.sign(s[inside].signedVolume)||!stepConvexContains(parts[out],parts[inside],s[out],containmentBudget)||owners[inside]!==-1)throw Error("STEP rejects nested shell bounds without a verified convex outer shell, positive clearance and opposite cavity winding");
   owners[inside]=out;
  }
  if(owners.some(x=>x!==-1&&owners[x]!==-1))throw Error("STEP rejects nested shell bounds with multiple containment levels");
