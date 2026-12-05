@@ -98,3 +98,42 @@ for file,solids_expected,shells_expected,volumes_expected,bounds_expected,area_e
     browser_results.append(dict(file=file,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),bytes=path.stat().st_size,valid=True,solids=solids,shells=shells,solidVolumes=volumes,bounds=bounds,area=area))
     print("Independent browser STEP PASS",file,"solids",solids,"shells",shells,"volumes",volumes)
 (browser_base/"independent-native-results.json").write_text(json.dumps({"scope":"exact browser downloads; independent native OCCT", "step":browser_results},indent=2))
+
+# Independently read the source STL records for the exact browser export.
+import struct
+sample=pathlib.Path("dist/samples/precision-flange.stl").read_bytes()
+n=struct.unpack_from("<I",sample,80)[0]
+assert n==512 and len(sample)==84+50*n
+points=[]
+volume=0.0
+area=0.0
+for i in range(n):
+    vals=struct.unpack_from("<12fH",sample,84+50*i)
+    a,b,c=[tuple(vals[j:j+3]) for j in (3,6,9)]
+    points.extend((a,b,c))
+    cross=lambda p,q:(p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0])
+    volume+=sum(x*y for x,y in zip(a,cross(b,c)))/6
+    u=tuple(x-y for x,y in zip(b,a))
+    v=tuple(x-y for x,y in zip(c,a))
+    area+=math.sqrt(sum(x*x for x in cross(u,v)))/2
+bounds_expected=tuple(min(p[i] for p in points) for i in range(3))+tuple(max(p[i] for p in points) for i in range(3))
+path=pathlib.Path("test-artifacts/precision-flange/converted.step")
+assert path.is_file(), "Exact browser flange export missing"
+reader=STEPControl_Reader()
+assert reader.ReadFile(str(path))==IFSelect_RetDone and reader.TransferRoots()>0
+shape=reader.OneShape()
+assert not shape.IsNull() and BRepCheck_Analyzer(shape,True).IsValid()
+assert count(shape,TopAbs_SOLID)==1 and count(shape,TopAbs_SHELL)==1
+props=GProp_GProps()
+BRepGProp.VolumeProperties_s(shape,props)
+actual_volume=props.Mass()
+BRepGProp.SurfaceProperties_s(shape,props:=GProp_GProps())
+actual_area=props.Mass()
+box=Bnd_Box()
+BRepBndLib.AddOptimal_s(shape,box,False,False)
+bounds=box.Get()
+assert actual_volume>0 and abs(actual_volume-abs(volume))<=max(1e-5,abs(volume)*1e-5),(actual_volume,volume)
+assert abs(actual_area-area)<=max(1e-5,area*1e-5),(actual_area,area)
+assert max(abs(x-y) for x,y in zip(bounds,bounds_expected))<.001,(bounds,bounds_expected)
+path.with_name("independent-native-results.json").write_text(json.dumps(dict(valid=True,solids=1,shells=1,triangles=n,sourceVolume=abs(volume),outputVolume=actual_volume,sourceArea=area,outputArea=actual_area,bounds=bounds,sha256=hashlib.sha256(path.read_bytes()).hexdigest()),indent=2))
+print("Independent exact browser flange PASS: closed solid, source STL volume/area and absolute bounds.")
