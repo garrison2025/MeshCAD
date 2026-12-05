@@ -1,0 +1,91 @@
+name: OpenSCAD pinned DejaVu font package and notice distribution qualification
+on:
+  push:
+    branches: [audit/scad-pinned-font-distribution]
+    paths: [.github/workflows/scad-pinned-font-distribution.yml]
+permissions:
+  contents: write
+jobs:
+  font-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: garrison2025/MeshCAD
+      TAG: scad-dejavu-font-source-2.37-8
+    steps:
+      - name: Fetch exact Ubuntu package and its corresponding published sources
+        run: |
+          set -euo pipefail
+          mkdir public
+          cd public
+          base=https://archive.ubuntu.com/ubuntu/pool/main/f/fonts-dejavu
+          for f in fonts-dejavu-core_2.37-8_all.deb fonts-dejavu_2.37-8.dsc fonts-dejavu_2.37.orig.tar.bz2 fonts-dejavu_2.37-8.debian.tar.xz; do
+            curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 --max-time 90 "$base/$f" -o "$f"
+          done
+          cat > upstream-SHA256SUMS <<'EOF'
+          40049660c194f3b8a2541fc7369efebb10e9f94bdac836a2f38fafedd10fa73a  fonts-dejavu-core_2.37-8_all.deb
+          219f7f8fba98827caaa296520730171ec230d3090ed8b6d663edb66839b48847  fonts-dejavu_2.37-8.dsc
+          4b21c5203f792343d5e90ab1cb0cf07e99887218abe3d83cd9a98cea9085e799  fonts-dejavu_2.37.orig.tar.bz2
+          2401402245dec8a59fc5f0f8eff76d203a38440797f7f223e1d044e07c2d41fb  fonts-dejavu_2.37-8.debian.tar.xz
+          EOF
+          sha256sum --check upstream-SHA256SUMS
+          test "$(dpkg-deb -f fonts-dejavu-core_2.37-8_all.deb Package)" = fonts-dejavu-core
+          test "$(dpkg-deb -f fonts-dejavu-core_2.37-8_all.deb Version)" = 2.37-8
+          dpkg-deb -x fonts-dejavu-core_2.37-8_all.deb ../extracted
+          cp ../extracted/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf .
+          cp ../extracted/usr/share/doc/fonts-dejavu-core/copyright FONT-COPYRIGHT.txt
+          printf '%s\n' 'ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280  DejaVuSans.ttf' '63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9  FONT-COPYRIGHT.txt' | sha256sum --check
+          test "$(fc-scan --format '%{family}' DejaVuSans.ttf)" = 'DejaVu Sans'
+          tar -tjf fonts-dejavu_2.37.orig.tar.bz2 > ../source-members.txt
+          grep -Fx 'dejavu-fonts-2.37/src/DejaVuSans.sfd' ../source-members.txt
+          grep -F 'Bitstream Vera' FONT-COPYRIGHT.txt
+          cat > README.txt <<'EOF'
+          DejaVu Sans font-only qualification — MeshCAD
+
+          The included unmodified DejaVuSans.ttf and FONT-COPYRIGHT.txt are extracted
+          from Ubuntu noble fonts-dejavu-core 2.37-8, matching the exact font and
+          notice used in the successful SCAD glyph audit 47424590601. The original
+          binary package, source descriptor, upstream source and Debian packaging
+          sources are retained unmodified with their original notices. Upstream
+          font terms and all package licensing terms apply; the Debian packaging
+          copyright includes separate GPL terms.
+
+          This is a font-only release; no OpenSCAD JS, WASM, candidate web pages,
+          or engine binaries are distributed. It does not certify local font
+          compilation, OpenSCAD corresponding source, all glyphs, or engine
+          distribution. Font runtime packaging remains separate from approval
+          to publish the three held OpenSCAD tools.
+          EOF
+          sha256sum * > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - name: Verify no engine payload and publish font-only assets
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('public')
+          allowed={'fonts-dejavu-core_2.37-8_all.deb','fonts-dejavu_2.37-8.dsc','fonts-dejavu_2.37.orig.tar.bz2','fonts-dejavu_2.37-8.debian.tar.xz','upstream-SHA256SUMS','DejaVuSans.ttf','FONT-COPYRIGHT.txt','README.txt','SHA256SUMS'}
+          assert {f.name for f in p.iterdir()}==allowed
+          PY
+          if gh release view "$TAG" >/dev/null 2>&1; then echo 'Existing release; refusing overwrite'; exit 1; fi
+          gh release create "$TAG" public/* --target 0217066bc78f9925c2721c0a4f81976ef7797859 --title "DejaVu Sans 2.37-8 font and corresponding package source (font only)" --notes-file public/README.txt --prerelease --latest=false
+          gh release view "$TAG" --json isDraft,isPrerelease,assets,url > receipt.json
+          jq -e '.isDraft == false and .isPrerelease == true and (.assets | length) == 9' receipt.json
+          mkdir downloaded
+          for f in public/*; do
+            n="$(basename "$f")"
+            curl -fLsS --retry 2 "https://github.com/$GH_REPO/releases/download/$TAG/$n" -o "downloaded/$n"
+            cmp "$f" "downloaded/$n"
+          done
+          (cd downloaded && sha256sum --check SHA256SUMS)
+          echo EXACT_PINNED_FONT_PUBLIC_DOWNLOAD_VERIFIED
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: scad-font-only-release-evidence
+          path: |
+            receipt.json
+            public/SHA256SUMS
+            public/FONT-COPYRIGHT.txt
+          retention-days: 7
