@@ -3,7 +3,7 @@ export const routeGuides={
   "/": [
     [
       "Supported input/output matrix",
-      "Use the 3D model converter for supported local mesh and CAD formats. The FBX converter supports qualified static binary FBX to STL or OBJ; the GLB converter supports static GLB to STL or OBJ and compatible package exports. Choose the source and target; animations, skins and unsupported features are rejected."
+      "Use the 3D model converter for supported local mesh and CAD formats. The FBX converter supports qualified static binary FBX to STL or OBJ; the GLB converter supports static GLB to STL or OBJ and compatible package exports. Choose the source and target; animations, skins and unsupported features are rejected. Use this 3D file converter to choose the actual supported source and output instead of assuming that every pair of formats is interchangeable."
     ],
     [
       "Batch queue and loss warnings",
@@ -17,7 +17,7 @@ export const routeGuides={
   "/3d-viewer/": [
     [
       "Format selection and companion files",
-      "This 3D viewer opens supported static mesh and CAD geometry. Supply local BIN, MTL and texture files when the format requires them."
+      "This 3D viewer opens supported static mesh and CAD geometry. Supply local BIN, MTL and texture files when the format requires them. Use the mesh file viewer as a 3D model opener and preview: choose a supported file, inspect dimensions and rotate the actual geometry. A point cloud is not a printable closed mesh."
     ],
     [
       "Scene tree and inspection",
@@ -101,7 +101,7 @@ export const routeGuides={
   "/image-to-stl/": [
     [
       "Relief or outline geometry",
-      "Convert a supported image to a deterministic height-field relief. SVG extrusion is available separately for supported filled vector outlines; neither method infers hidden sides of a photo."
+      "Convert a supported image to a deterministic height-field relief. SVG extrusion is available separately for supported filled vector outlines; neither method infers hidden sides of a photo. Convert a picture to STL using a grayscale relief or supported outline extrusion; a photo to STL task does not reconstruct hidden surfaces or the original solid."
     ],
     [
       "Physical dimensions and base thickness",
@@ -115,7 +115,7 @@ export const routeGuides={
   "/jpg-to-stl/": [
     [
       "JPEG artifacts and contrast",
-      "JPEG compression can introduce ringing and block artifacts around edges. Start with a high-contrast source image and review the resulting relief."
+      "JPEG compression can introduce ringing and block artifacts around edges. Start with a high-contrast source image and review the resulting relief. The same JPEG to STL converter accepts supported JPG and JPEG image inputs. For a printable result, inspect the noise, threshold and physical size before exporting."
     ],
     [
       "Smoothing and threshold",
@@ -129,7 +129,7 @@ export const routeGuides={
   "/model-compressor/": [
     [
       "Simplification versus encoding",
-      "Use the model compressor as an OBJ file shrinker or mesh simplification tool. Geometry reduction and supported Meshopt GLB encoding are different operations."
+      "Use the model compressor as an OBJ file shrinker or mesh simplification tool. Geometry reduction and supported Meshopt GLB encoding are different operations. If your goal is to compress an STL file, the STL simplifier reduces triangle count within supported settings. Compare actual output bytes and geometry; reduction is not always possible."
     ],
     [
       "Target ratio and deviation",
@@ -157,7 +157,7 @@ export const routeGuides={
   "/obj-to-stl/": [
     [
       "Face triangulation and indices",
-      "OBJ polygon faces must become triangles for STL. Supported OBJ indices and geometry are parsed locally; review the output if the original contains unusual faces."
+      "OBJ polygon faces must become triangles for STL. Supported OBJ indices and geometry are parsed locally; review the output if the original contains unusual faces. To convert an OBJ file to STL, import supported static geometry, choose units and inspect the triangulated mesh before downloading."
     ],
     [
       "Axis and unit settings",
@@ -171,7 +171,7 @@ export const routeGuides={
   "/obj-viewer/": [
     [
       "Local companion files",
-      "Open an OBJ with its local MTL and supported images if diffuse materials are needed. Geometry can be inspected without a material library."
+      "Open an OBJ with its local MTL and supported images if diffuse materials are needed. Geometry can be inspected without a material library. Open an OBJ file in the online OBJ viewer with any required local MTL and supported texture files; missing companion assets are reported rather than fetched."
     ],
     [
       "Object and group inspection",
@@ -213,7 +213,7 @@ export const routeGuides={
   "/ply-viewer/": [
     [
       "Point cloud versus mesh",
-      "The PLY viewer distinguishes point-only data from face meshes. A set of vertices alone is not a closed surface."
+      "The PLY viewer distinguishes point-only data from face meshes. A set of vertices alone is not a closed surface. Use the PLY file viewer to inspect supported mesh or point-only PLY inputs. Export is available only where the geometry has supported faces."
     ],
     [
       "Vertex colors and point size",
@@ -227,7 +227,7 @@ export const routeGuides={
   "/png-to-stl/": [
     [
       "Alpha channel and background",
-      "Transparent PNG pixels are composited against white for height-field processing. Review the alpha boundary before selecting the desired relief."
+      "Transparent PNG pixels are composited against white for height-field processing. Review the alpha boundary before selecting the desired relief. To convert a PNG to an STL file, review transparency and background handling, then set dimensions and the supported relief or outline settings."
     ],
     [
       "Height-field and outline handling",
@@ -241,7 +241,7 @@ export const routeGuides={
   "/step-to-stl/": [
     [
       "Assembly selection and units",
-      "STEP/STP imports use OCCT tessellation with supported component placement. Review the millimeter bounds and available source groups."
+      "STEP/STP imports use OCCT tessellation with supported component placement. Review the millimeter bounds and available source groups. The same STEP to STL file converter handles supported STP files. To convert STP to STL, review the tessellation and source units before exporting."
     ],
     [
       "Tessellation tolerance",
@@ -255,7 +255,7 @@ export const routeGuides={
   "/step-viewer/": [
     [
       "STEP/STP import and units",
-      "The STEP viewer reads supported CAD exchange geometry locally and reports tessellated millimeter bounds."
+      "The STEP viewer reads supported CAD exchange geometry locally and reports tessellated millimeter bounds. Open a STEP or STP file online in the free STEP file viewer. The displayed CAD geometry is tessellated, and the measurements are not exact analytic CAD measurements."
     ],
     [
       "Assembly isolation and sections",
@@ -269,7 +269,7 @@ export const routeGuides={
   "/stl-converter/": [
     [
       "Conversion direction selector",
-      "The STL converter supports available routes involving STL; choose an input and output direction rather than renaming extensions."
+      "The STL converter supports available routes involving STL; choose an input and output direction rather than renaming extensions. Use the STL file converter to select a supported direction and input format. If the input cannot be converted to STL by an implemented adapter, the workbench must reject it."
     ],
     [
       "Supported formats",
@@ -283,7 +283,7 @@ export const routeGuides={
   "/stl-editor/": [
     [
       "Precise transforms and selection",
-      "The STL editor changes geometry through numeric transforms and supported region operations. Inspect bounds after scaling, mirroring or placing on the bed."
+      "The STL editor changes geometry through numeric transforms and supported region operations. Inspect bounds after scaling, mirroring or placing on the bed. Use the online STL file editor to edit STL models with supported precise transforms, region operations and bounded solid cuts. The available operations depend on the actual input topology."
     ],
     [
       "Cutting and Boolean operations",
@@ -297,7 +297,7 @@ export const routeGuides={
   "/stl-repair/": [
     [
       "Boundary and non-manifold diagnostics",
-      "Use the STL fixer to find duplicate or degenerate triangles, open edges, non-manifold edges and supported crossing/contact defects."
+      "Use the STL fixer to find duplicate or degenerate triangles, open edges, non-manifold edges and supported crossing/contact defects. This mesh repair tool can inspect and repair STL files online within the supported geometric limits. A free STL fixer cannot safely reconstruct every damaged or ambiguous mesh."
     ],
     [
       "Repair tolerances and preview",
@@ -311,7 +311,7 @@ export const routeGuides={
   "/stl-to-3mf/": [
     [
       "STL input units",
-      "Select the physical unit before packaging STL triangles. 3MF can explicitly store millimeters, unlike ordinary STL."
+      "Select the physical unit before packaging STL triangles. 3MF can explicitly store millimeters, unlike ordinary STL. Convert STL to a 3MF file with explicit source units and supported geometry; original color and printer settings absent from the STL are not recreated."
     ],
     [
       "Object naming and build placement",
@@ -325,7 +325,7 @@ export const routeGuides={
   "/stl-to-obj/": [
     [
       "STL input units and axis",
-      "Choose the source STL unit and inspect the coordinate orientation before OBJ export. OBJ does not reliably encode a physical unit."
+      "Choose the source STL unit and inspect the coordinate orientation before OBJ export. OBJ does not reliably encode a physical unit. To convert an STL file to OBJ, review scale and the static triangle geometry. Texture coordinates that were never stored in the STL cannot be recovered."
     ],
     [
       "Normals and vertex indexing",
@@ -339,7 +339,7 @@ export const routeGuides={
   "/stl-to-step/": [
     [
       "Original mesh and coplanar merge",
-      "Original Mesh exports planar triangle faces; supported optimized conversion merges coplanar regions without claiming recovered curved CAD features."
+      "Original Mesh exports planar triangle faces; supported optimized conversion merges coplanar regions without claiming recovered curved CAD features. To convert an STL file to STEP (also called STP), review the source topology and choose a supported faceted or coplanar-patch mode. The original CAD feature history cannot be recovered."
     ],
     [
       "Simplification and repair modes",
@@ -353,7 +353,7 @@ export const routeGuides={
   "/stl-viewer/": [
     [
       "STL encoding and units",
-      "Open supported binary or ASCII STL in the STL viewer. Choose the source unit because the format has no reliable unit field."
+      "Open supported binary or ASCII STL in the STL viewer. Choose the source unit because the format has no reliable unit field. Open an STL file online in the free STL reader to inspect actual triangle geometry, dimensions and mesh health. Choose the input unit before relying on measurements."
     ],
     [
       "Dimensions and topology",
@@ -437,7 +437,7 @@ export const routeGuides={
   "/gcode-viewer/": [
     [
       "Layer navigation",
-      "The G-code viewer groups supported extrusion moves by Z transition and allows layer selection and path playback."
+      "The G-code viewer groups supported extrusion moves by Z transition and allows layer selection and path playback. If you need an NC code viewer for 3D printing, this viewer is limited to supported printer G-code motions; it is not a general CNC machining simulator."
     ],
     [
       "Travel versus extrusion",
@@ -521,7 +521,7 @@ export const routeGuides={
   "/lithophane-maker/": [
     [
       "Photo tone and thickness",
-      "The lithophane generator maps image brightness to a physical thickness range. Review contrast and the selected minimum and maximum thickness."
+      "The lithophane generator maps image brightness to a physical thickness range. Review contrast and the selected minimum and maximum thickness. Use the free lithophane maker to turn an image into a 3D-printed lithophane model. The light preview estimates thickness effects rather than simulating a specific printer or light source."
     ],
     [
       "Flat or curved shapes",
@@ -717,7 +717,7 @@ export const routeGuides={
   "/fbx-viewer/": [
     [
       "Version support and resources",
-      "The FBX viewer supports qualified binary 7.4 and 7.5 static meshes. ASCII and unsupported embedded or remote resources are rejected."
+      "The FBX viewer supports qualified binary 7.4 and 7.5 static meshes. ASCII and unsupported embedded or remote resources are rejected. To open FBX files in this online FBX viewer, choose a supported static binary file. This FBX reader does not accept every FBX version, rig, animation or texture."
     ],
     [
       "Scene nodes and mesh preview",
@@ -731,7 +731,7 @@ export const routeGuides={
   "/gcode-to-stl/": [
     [
       "Supported extrusion dialects",
-      "The converter uses supported planar linear deposition moves within a bounded segment budget. Unsupported motion or coordinate modes are rejected."
+      "The converter uses supported planar linear deposition moves within a bounded segment budget. Unsupported motion or coordinate modes are rejected. To convert G-code to STL, set the assumed bead width and layer height for supported linear deposition. The resulting shape is approximate and cannot recreate the source design."
     ],
     [
       "Bead geometry assumptions",
@@ -773,7 +773,7 @@ export const routeGuides={
   "/igs-viewer/": [
     [
       "Supported IGES entities",
-      "The IGS viewer inspects the supported tessellated IGES geometry subset; it is not a full analytic curve editor."
+      "The IGS viewer inspects the supported tessellated IGES geometry subset; it is not a full analytic curve editor. Use the IGS file viewer to open supported IGS or IGES surfaces. A visible tessellated surface is not necessarily a closed solid."
     ],
     [
       "Model units and visibility",
@@ -787,7 +787,7 @@ export const routeGuides={
   "/jpg-to-dxf/": [
     [
       "JPEG artifact reduction",
-      "Choose a clean image and review compression artifacts. Threshold and small-island filtering help separate intended contours."
+      "Choose a clean image and review compression artifacts. Threshold and small-island filtering help separate intended contours. JPEG to DXF conversion produces sampled vector contours, not exact CAD drawings. Use the output in software that supports the exported DXF entities; application-specific compatibility must be checked."
     ],
     [
       "Contour tracing and simplification",
@@ -829,7 +829,7 @@ export const routeGuides={
   "/png-to-dxf/": [
     [
       "Alpha and background threshold",
-      "Transparent PNG pixels are handled against the background before thresholding. Inspect the trace around the alpha boundary."
+      "Transparent PNG pixels are handled against the background before thresholding. Inspect the trace around the alpha boundary. Convert PNG to DXF by tracing the supported raster outline with scale controls. Transparent pixels and small islands can change the resulting paths."
     ],
     [
       "Contour cleanup and holes",
