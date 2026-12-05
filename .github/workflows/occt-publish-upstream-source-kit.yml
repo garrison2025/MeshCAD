@@ -1,0 +1,88 @@
+name: Publish verified upstream OCCT source and rebuild materials (no engine binary)
+on:
+  push:
+    branches: [audit/occt-final-link-member-evidence]
+    paths: [.github/workflows/occt-publish-upstream-source-kit.yml]
+permissions: {}
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    steps:
+      - name: Obtain immutable reviewed source kit from draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p input kit public
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir input --pattern occt-final-link-source-relink-candidate.tar.gz
+          echo 'ba280ac59ba018fbc1aefe0044acfe74d4c73d1ef2de7e433e80ecde0a67c35e  input/occt-final-link-source-relink-candidate.tar.gz' | sha256sum --check
+          tar -xzf input/occt-final-link-source-relink-candidate.tar.gz -C kit
+          (cd kit && sha256sum --check SHA256SUMS)
+          jq -e '.directSourceFilesVerified==4775 and .runtimeMembers==332 and .distributionApproved==false' kit/source-inventory.json
+          # Only upstream source trees and source inventory. Do not expose the
+          # private pair, draft, candidate binary or repository-wide license grant.
+          cp kit/occt-project-source.tar.gz kit/occt-emscripten-exact-source.tar.gz kit/occt-llvm-runtime-source.tar.gz kit/source-inventory.json public/
+          python3 - <<'PY'
+          import tarfile,pathlib
+          p=pathlib.Path('public/occt-project-source.tar.gz')
+          with tarfile.open(p) as t:
+              names=[m.name for m in t if m.isfile()]
+          assert not any(n.endswith(('.wasm','.o','.a','.dll','.so','.exe')) or n.removeprefix('./')=='dist/occt-import-js.js' for n in names)
+          PY
+          cat > public/README.txt <<'EOF'
+          Upstream source-only materials for the MeshCAD OCCT 7.6.1 rebuild candidate.
+          This release is not a release of the JS/WASM executable or a representation
+          that the currently served npm binary is identical to the candidate.
+          The original upstream license texts and copyright notices remain in each tree.
+          No new license is granted over MeshCAD's own source code by this release.
+          Wrapper: c2148e54b456b571238d35cac037d304053d64b2.
+          OCCT: d2abb6d844231cb8f29be6894440874a4700e4a5.
+          Emscripten: c55ff404dbe1eb9f263c48b584d5ba627224763a.
+          LLVM runtime: 50866e84d1da8462aeb96607bf6d9e5bbd5869c5.
+          SDK installer commit: a36df02dc438e8b02f91122a4c62eeecb6784272.
+          Install and activate Emscripten 3.1.69. Verify archive hashes, unpack
+          occt-project-source.tar.gz, then run:
+            emcmake cmake -B build-linux -G Ninja -DEMSCRIPTEN=1 -DCMAKE_BUILD_TYPE=Release .
+            cmake --build build-linux --parallel 4
+          Replace a compatible occt-import-js.js and occt-import-js.wasm together
+          in a local copy of the MeshCAD static site; no restrictions on modifying
+          and debugging the LGPL library under its terms.
+          Independent clean-source rebuild, generated inputs and exact future
+          served-asset licensing review remain separate gates.
+          EOF
+          (cd public && sha256sum * > SHA256SUMS && sha256sum --check SHA256SUMS)
+      - name: Publish only explicitly selected source files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          tag=occt-final-link-upstream-sources-7.6.1-2026-12-05
+          if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then echo 'Unexpected existing release; refuse overwrite'; exit 1; fi
+          gh release create "$tag" --repo "$GH_REPO" --target 679095293c0fd943646c7267299656ce6628a5eb --title "OCCT 7.6.1 final-link candidate upstream sources" --notes-file public/README.txt --latest=false public/occt-project-source.tar.gz public/occt-emscripten-exact-source.tar.gz public/occt-llvm-runtime-source.tar.gz public/source-inventory.json public/README.txt public/SHA256SUMS
+          gh release view "$tag" --repo "$GH_REPO" --json isDraft,assets,url > release-receipt.json
+          jq -e '.isDraft == false and (.assets|length)==6' release-receipt.json
+      - name: Verify anonymous download and exact bytes
+        run: |
+          set -euo pipefail
+          mkdir downloaded
+          base=https://github.com/garrison2025/MeshCAD/releases/download/occt-final-link-upstream-sources-7.6.1-2026-12-05
+          for f in occt-project-source.tar.gz occt-emscripten-exact-source.tar.gz occt-llvm-runtime-source.tar.gz source-inventory.json README.txt SHA256SUMS; do
+            curl -fLsS --retry 2 "$base/$f" -o "downloaded/$f"
+            cmp "public/$f" "downloaded/$f"
+          done
+          (cd downloaded && sha256sum --check SHA256SUMS)
+          echo OCCT_UPSTREAM_SOURCE_DOWNLOADS_VERIFIED
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: occt-public-source-receipt
+          path: |
+            release-receipt.json
+            public/SHA256SUMS
+          retention-days: 7
