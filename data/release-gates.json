@@ -8,12 +8,12 @@
     {
       "id": "scad-distribution",
       "status": "blocked",
-      "reason": "Exact project/binary pair and PCRE2 10.46 source + Meson patch hashes verified, all 18 archive inputs have source candidates, corrected crosswalk and supplemental notices persist in draft 469837119 (run 47449826429). Complete corresponding source, actual linked membership, font and final GPL distribution remain blocked. Partial source-only public release 469856783 passed anonymous download and SHA-256 (47450216666); full native dependency tree and SDK review still pending; no SCAD engine distributed."
+      "reason": "Exact project/binary pair and PCRE2 10.46 source + Meson patch hashes verified, all 18 archive inputs have source candidates, corrected crosswalk and supplemental notices persist in draft 469837119 (run 47449826429). Complete corresponding source, actual linked membership, font and final GPL distribution remain blocked. Partial source-only public release 469856783 passed anonymous download and SHA-256 (47450216666); full native dependency tree and SDK review still pending; no SCAD engine distributed. Expanded dependency source-only release 469877162: 18 roots, 89872 files, 430 notice candidates, 393 excluded entries; anonymous SHA-256 passed. Exact original private archive retained, final SDK/excluded-input/complete source review still blocked."
     },
     {
       "id": "occt-distribution",
       "status": "blocked",
-      "reason": "Source-only public release 469841423 independently verified anonymous download of 35634 files, all 4775 actual project link object source files retained, original prebuilt engine files excluded. Exact SDK commit differs from version tag; runtime/transitive and exact served binary compliance still blocked. Candidate archive privately preserved. Actual SDK run 47449440563 verified compiler-reported source, primary license byte equality, 7 source notice candidates and 302 WASM archive candidates. Candidate SDK notices are provided separately; exact linked runtime clearance still blocked."
+      "reason": "Source-only public release 469841423 independently verified anonymous download of 35634 files, all 4775 actual project link object source files retained, original prebuilt engine files excluded. Exact SDK commit differs from version tag; runtime/transitive and exact served binary compliance still blocked. Candidate archive privately preserved. Actual SDK run 47449440563 verified compiler-reported source, primary license byte equality, 7 source notice candidates and 302 WASM archive candidates. Candidate SDK notices are provided separately; exact linked runtime clearance still blocked. Exact preserved rebuilt pair passed 122 route fixtures and 24 native STEP files in run 47451237206; no production switch or runtime clearance."
     },
     {
       "id": "geometry-coverage",
@@ -38,17 +38,17 @@
     {
       "id": "advertising",
       "status": "blocked",
-      "reason": "Local separate-origin candidate passed; live provider/CMP/production origin not verified"
+      "reason": "Local separate-origin candidate passed; live provider/CMP/production origin not verified Integrated main 0217066 local sandbox candidate passed, live provider/CMP unavailable."
     },
     {
       "id": "search",
       "status": "blocked",
-      "reason": "60 provisional canonical/sitemap entries tested in reserved-host fixture; actual SERP, verified hostname and index acceptance pending"
+      "reason": "60 provisional canonical/sitemap entries tested in reserved-host fixture; actual SERP, verified hostname and index acceptance pending Latest main HTTP audit 47453455602 passed 28 crawler user-agent requests, noindex preserved; not evidence of actual crawler visitation, US ranking or indexing."
     },
     {
       "id": "cloudflare-rollback",
       "status": "blocked",
-      "reason": "Run 47447721966 verified 162 exact HTTP files and six held paths against main 074a659 at immutable and public Pages origins. Actual dashboard rollback remains unverified."
+      "reason": "Latest main 0217066 independent hosted audit 47453455602 verified 169 files and six held paths on public and immutable Pages origins. Actual dashboard rollback remains unverified."
     },
     {
       "id": "market-evidence",

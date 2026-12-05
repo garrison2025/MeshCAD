@@ -279,6 +279,21 @@
           "archiveSha256": "761d16c89b9c13812842916b7ee970650ee7c1810f83bc567351faf7365b66be"
         }
       ]
+    },
+    "expandedNativeSource": {
+      "archiveUrl": "https://github.com/garrison2025/MeshCAD/releases/download/openscad-native-dependency-source-audit-2026-12-05/native-dependency-source.tar.gz",
+      "archiveBytes": 367279303,
+      "archiveSha256": "e2f474e7c34969a093311a802851d7d5b95d00f279651272ad7bccf14a43966b",
+      "releaseId": 469877162,
+      "run": 47453234791,
+      "job": 145460081514,
+      "roots": 18,
+      "files": 89872,
+      "noticeCandidates": 430,
+      "excludedEntries": 393,
+      "anonymousDownloadVerified": true,
+      "completeCorrespondingSourceVerified": false,
+      "distributionApproved": false
     }
   }
 }
