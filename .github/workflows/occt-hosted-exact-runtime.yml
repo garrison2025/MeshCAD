@@ -1,0 +1,62 @@
+name: Verify hosted OCCT exact engine and every matching distribution notice
+on:
+  push:
+    branches: [audit/main-0217066-hosted-parity]
+    paths: [.github/workflows/occt-hosted-exact-runtime.yml]
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Obtain and verify the published immutable runtime manifest
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          base=https://github.com/garrison2025/MeshCAD/releases/download/occt-runtime-source-built-7.6.1-2026-12-05
+          curl -fLsS --retry 2 "$base/manifest.json" -o manifest.json
+          echo '93a0d8af7682cc849d14539d924e24d7f2f14c9e94ae25051dc13fdb61125c5c  manifest.json' | sha256sum --check
+          jq -e '.sourceAndNoticesEngineeringQualified and .fullRegressionPassed and .independentReplacementPassed' manifest.json
+      - name: Verify actual hosted engine, notices and public source entries
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,urllib.request,urllib.parse,hashlib,pathlib
+          m=json.load(open('manifest.json'))
+          base='https://meshcad.pages.dev'
+          skipped={'build-commands.txt','occt-link-inputs.rsp','recipe-verification.json','runtime-extraction-evidence.json'}
+          engine={'occt-import-js.js','occt-import-js.wasm'}
+          rows=[]
+          def fetch(path):
+              req=urllib.request.Request(base+path,headers={'Cache-Control':'no-cache','User-Agent':'MeshCAD-distribution-verification'})
+              with urllib.request.urlopen(req,timeout=30) as r:
+                  assert r.status==200,path
+                  assert urllib.parse.urlsplit(r.url).netloc=='meshcad.pages.dev',path
+                  return r.read(),dict(r.headers)
+          for f in m['files']:
+              if f['path'] in skipped:continue
+              path=('/vendor/occt/' if f['path'] in engine else '/licenses/occt-import-js-SOURCE-BUILT/')+urllib.parse.quote(f['path'],safe='/')
+              b,h=fetch(path)
+              assert len(b)==f['bytes'] and hashlib.sha256(b).hexdigest()==f['sha256'],path
+              if path.endswith('.wasm'):assert any(k.lower()=='content-type' and v.startswith('application/wasm') for k,v in h.items())
+              rows.append({'path':path,'sha256':f['sha256'],'bytes':len(b)})
+          data,_=fetch('/licenses/engine-distribution.json')
+          d=json.loads(data)
+          assert d['occt']['runtimeRelease']['releaseId']==470001810
+          assert d['occt']['runtimeRelease']['qualificationRun']==47475668908
+          assert d['occt']['finalLinkSourceCandidate']['deployed']
+          assert d['occt']['replacementInstructions']=='/licenses/occt-import-js-SOURCE-BUILT/README.txt'
+          assert not d['productionApproved'] and not d['openscad']['deployed']
+          assert len([r for r in rows if '/notices/' in r['path']])==36
+          page,h=fetch('/step-to-stl/')
+          assert any(k.lower()=='x-robots-tag' and 'noindex' in v.lower() for k,v in h.items())
+          result={'state':'HOSTED_EXACT_OCCT_RUNTIME_AND_NOTICES_PASS','checkedFiles':len(rows),'originalNotices':36,'engineRelease':470001810,'rows':rows,'otherProductionGatesUnchanged':True}
+          pathlib.Path('evidence/hosted-occt.json').write_text(json.dumps(result,indent=2))
+          print('HOSTED_EXACT_OCCT_RUNTIME_AND_NOTICES_PASS',len(rows))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: hosted-exact-occt-distribution-evidence
+          path: evidence/
+          retention-days: 7
