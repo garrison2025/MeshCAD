@@ -42,3 +42,23 @@ Decision: continue qualifying the existing 64-route scope, prioritize STL to STE
 
 ## Current competitor check
 Public pages https://printnexus.io/tools/stl-viewer, https://printnexus.io/tools/stl-to-step, https://printnexus.io/tools/step-to-stl and https://printnexus.io/tools/openscad-playground were retrieved again. Their publication metadata is approximately five months old, and their descriptions confirm overlapping local-browser tool tasks. https://stlbench.com/ claims analytic reconstruction, which is not independently tested here and does not justify claiming MeshCAD can recover original CAD. Current domain-specific traffic, Authority Score, country-specific ranking and actual earnings were not exposed in the public search results. Historical tool ranking evidence remains positive but estimated traffic is not revenue; keep commercial gate open and do not increase scope.
+
+## All 20 specialist routes: public English task discovery (2026-12-05)
+The 8 prior specialist entries are supplemented with the 12 missing routes below. Every specialist route in V2.2 now has at least one publicly retrieved same-task result, not an independently verified US Google top-ten result. Example URL pairs and boundaries:
+| Route | Public task pages | Scope boundary |
+|---|---|---|
+| /3mf-to-step/ | https://3dfiles.app/3mf-to-step/ ; https://meshshift.app/3mf-to-step/ | Closed mesh to faceted CAD; do not promise parametric recovery |
+| /dae-to-obj/ | https://mint.gg/dae-to-obj ; https://meshshift.app/dae-to-obj/ | Static geometry; material/texture limits |
+| /fbx-to-glb/ | https://open3d.app/fbx-to-glb ; https://mint.gg/fbx-to-glb | Static geometry only in MeshCAD; animation claims elsewhere do not establish our support |
+| /fbx-to-obj/ | https://open3d.app/fbx-to-obj ; https://kairo3d.com/tools/fbx-to-obj | Distinguish static geometry from OBJ/MTL/texture conversion |
+| /fbx-to-stl/ | https://open3d.app/fbx-to-stl ; https://meshshift.app/fbx-to-stl/ | Geometry only, declared units, no animation |
+| /fbx-viewer/ | https://mint.gg/fbx-viewer ; https://meshpeek.com/fbx-viewer/ | Static mesh inspection, no rig or animation |
+| /igs-to-stl/ | https://open3d.app/iges-to-stl | Surface tessellation, not guaranteed closed solid |
+| /obj-to-fbx/ | https://kairo3d.com/tools/obj-to-fbx ; https://geometry-labs.com/tools/converters/obj-to-fbx | Static FBX geometry; material/animation limits |
+| /obj-to-step/ | https://meshshift.app/obj-to-step/ ; https://3dfiles.app/obj-to-step/ | Faceted closed mesh; not original CAD history |
+| /step-to-dxf/ | https://lineplate.com/step-to-dxf ; https://www.innerscene.com/tools/step-to-dxf | 2D projection, not exact native CAD drawing |
+| /stl-to-fbx/ | https://stlsite.com/stl-to-fbx ; https://www.innerscene.com/tools/stl-to-fbx | MeshCAD binary FBX 7.4 static geometry; competitor ASCII output is not our feature |
+| /svg-to-dxf/ | https://svg-to-dxf.com/ ; https://vecaria.com/tools/svg-to-dxf | Supported vector outlines, not arbitrary SVG/native analytic reconstruction |
+IGES viewer rechecked at https://www.innerscene.com/tools/iges-viewer and https://caddux.com/tools/iges-viewer. None of these results alone qualifies A16 or A20, validates local competitor execution, or establishes traffic.
+## Market decision — current evidence
+Direct public Semrush website overview retrieval for printnexus.io, meshshift.app and kairo3d.com was unavailable. PrintNexus task pages explicitly date initial releases July 3, 2026 (https://printnexus.io/tools/stl-to-step and https://printnexus.io/tools/step-to-stl). MeshShift has a public self-identified developer announcement on November 23, 2026 (https://www.reddit.com/r/3DPrintingTools/comments/1y3egic/dev_i_built_a_free_inbrowser_3d_converter/); it is a recent candidate only, with no verified traffic or commercial evidence. SolidOut's developer describes its browser launch September 7, 2026 (https://www.makerinparadise.com/blog/solidout-runs-in-the-browser/), not independent commercial proof. V2.2 already contains December 2 US Pages screenshots and December 3 domain evidence; do not ask for those reports again. Needed new evidence: comparable dated US Organic Rankings Pages/Positions for PrintNexus's same-task routes across earlier snapshots; domain age/authority and actual commercial evidence where obtainable. Do not use the four-day interval as meaningful growth. Maintain PENDING_NEW_ENTRANT_VALIDATION; no domain purchase recommendation, production indexing or additional route. Full US Google top-ten review and historical traffic remain unverified.
