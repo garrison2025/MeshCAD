@@ -1,0 +1,95 @@
+name: Preserve verified OCCT runtime recipe and exact direct object inventory
+on:
+  push:
+    branches: [audit/occt-final-link-member-evidence]
+    paths: [.github/workflows/occt-preserve-verified-runtime.yml]
+permissions: {}
+jobs:
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Verify preserved original pair and successful recipe archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p pair recipe evidence
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir evidence --pattern occt-final-link-pair.zip
+          echo '8b420218130c7ce3945da90f8296d697040d9e3963ebde1fefe8035a09d2e457  evidence/occt-final-link-pair.zip' | sha256sum --check
+          unzip -q evidence/occt-final-link-pair.zip -d pair
+          (cd pair && sha256sum --check SHA256SUMS)
+          gh api repos/$GH_REPO/actions/artifacts/15906843702 > evidence/occt-verified-recipe-artifact.json
+          jq -e '.workflow_run.head_sha == "b0cb1487e66d93426b072860f29ad6e85691eac4" and .digest == "sha256:2b3270f5b8118425264ac16c8adf700fa06cb603a9567b41dfb8aa6ec80eab83" and .expired == false' evidence/occt-verified-recipe-artifact.json
+          gh api repos/$GH_REPO/actions/artifacts/15906843702/zip > evidence/occt-verified-runtime-recipe.zip
+          echo '2b3270f5b8118425264ac16c8adf700fa06cb603a9567b41dfb8aa6ec80eab83  evidence/occt-verified-runtime-recipe.zip' | sha256sum --check
+          unzip -q evidence/occt-verified-runtime-recipe.zip -d recipe
+          jq -e '.originalPairArtifact == 15904353570 and .archiveCount == 10 and .memberCount == 332 and .allExtractedMembersMatchRecipeAndArchive == true and .distributionApproved == false' recipe/recipe-verification.json
+      - name: Match exact direct response objects to Ninja compile inputs and archived source
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib,shlex,tarfile,hashlib,json,collections,posixpath
+          p=pathlib.Path('pair')
+          report=json.load(open('recipe/recipe-verification.json'))
+          extraction=json.load(open(p/'runtime-extraction-evidence.json'))
+          assert {(a['archive'],a['expectedSha256'],tuple(sorted(r['member'] for r in a['rows']))) for a in report['archives']}=={(a['archive'],a['archiveSha256'],tuple(sorted(a['extractedMembers']))) for a in extraction['actualArchiveExtraction']}
+          def norm(s): return posixpath.normpath(s)
+          def digest(f): return hashlib.sha256(f.read_bytes()).hexdigest()
+          response=shlex.split((p/'occt-link-inputs.rsp').read_text())
+          direct=[norm(x) for x in response if x.endswith(('.o','.obj','.bc'))]
+          assert direct and len(direct)==len(set(direct)), 'Empty or duplicate direct object list'
+          by_output=collections.defaultdict(set)
+          for line in (p/'build-commands.txt').read_text().splitlines():
+              try: t=shlex.split(line)
+              except ValueError: continue
+              if '-c' not in t or '-o' not in t:continue
+              try: by_output[norm(t[t.index('-o')+1])].add(norm(t[t.index('-c')+1]))
+              except IndexError: continue
+          with tarfile.open(p/'occt-source.tar.gz','r:gz') as tar:
+              members={m.name.removeprefix('./'):m for m in tar.getmembers() if m.isfile()}
+              rows=[]
+              for obj in direct:
+                  inputs=sorted(by_output.get(obj,set()))
+                  candidates=set()
+                  for src in inputs:
+                      # Exact build-relative ../ source or wrapper-root absolute suffix only.
+                      if src.startswith('../') and src[3:] in members:candidates.add(src[3:])
+                      if src in members:candidates.add(src)
+                      marker='/occt-wrapper/'
+                      if marker in src and src.split(marker,1)[1] in members:candidates.add(src.split(marker,1)[1])
+                  row={'object':obj,'compilerInputs':inputs,'archiveCandidates':sorted(candidates),'state':'UNRESOLVED'}
+                  if len(inputs)==1 and len(candidates)==1:
+                      name=next(iter(candidates))
+                      row.update(state='EXACT_PATH_MATCH',source=name,sourceSha256=hashlib.sha256(tar.extractfile(members[name]).read()).hexdigest())
+                  rows.append(row)
+          counts=dict(collections.Counter(x['state'] for x in rows))
+          evidence={'pairArtifact':15904353570,'runtimeRecipeArtifact':15906843702,'engineSha256':{n:digest(p/n) for n in ['occt-import-js.js','occt-import-js.wasm']},'directObjectCount':len(rows),'counts':counts,'rows':rows,'runtimeArchiveCount':10,'runtimeMemberCount':332,'responseOtherTokens':[x for x in response if not x.endswith(('.o','.obj','.bc'))],'generatedInputsAndFinalJsReview':'PENDING','completeCorrespondingSourceVerified':False,'distributionApproved':False}
+          pathlib.Path('evidence/occt-direct-object-inventory.json').write_text(json.dumps(evidence,indent=2))
+          print('OCCT_DIRECT_OBJECTS',len(rows),json.dumps(counts))
+          print('OCCT_EXACT_ENGINE_SHA256',json.dumps(evidence['engineSha256']))
+          PY
+      - name: Preserve new evidence in private draft without distributing the engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          (cd evidence && sha256sum occt-verified-runtime-recipe.zip occt-verified-recipe-artifact.json occt-direct-object-inventory.json > occt-verified-runtime-SHA256SUMS && sha256sum --check occt-verified-runtime-SHA256SUMS)
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          gh release upload engine-source-audit-2026-12-05 --repo "$GH_REPO" evidence/occt-verified-runtime-recipe.zip evidence/occt-verified-recipe-artifact.json evidence/occt-direct-object-inventory.json evidence/occt-verified-runtime-SHA256SUMS
+          gh release view engine-source-audit-2026-12-05 --repo "$GH_REPO" --json isDraft,assets,url > evidence/occt-verified-runtime-preservation.json
+          jq -e '.isDraft == true and ([.assets[].name] | index("occt-verified-runtime-recipe.zip") != null) and ([.assets[].name] | index("occt-direct-object-inventory.json") != null)' evidence/occt-verified-runtime-preservation.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: occt-exact-direct-objects-and-durable-receipt
+          path: |
+            evidence/*.json
+            evidence/*SHA256SUMS
+          retention-days: 7
