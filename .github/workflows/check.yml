@@ -22,6 +22,13 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: One-time exact main preview audit (do not merge this PR)
+        run: |
+          git rev-parse HEAD
+          npm run build
+          mkdir -p test-artifacts
+          set -o pipefail
+          node scripts/verify-hosted-preview.mjs https://meshcad.pages.dev/ dist | tee test-artifacts/live-parity-once.json
       - run: npm test
       - run: npm run build
         id: build
