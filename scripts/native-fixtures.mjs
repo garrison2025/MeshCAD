@@ -4,7 +4,9 @@ const dir="test-artifacts/native";await mkdir(dir,{recursive:true});const c=cube
 const {ellipsoid,torus}=await import("../tests/curved-coverage-fixtures.mjs");
 cases.ellipsoidRemeshed=curvedEdgeCollapse(ellipsoid(),[31,-8,5],100,6,2,2).mesh;
 cases.torusRemeshed=curvedEdgeCollapse(torus(),[0,0,0],100,5,5,2).mesh;
-for(const [name,m] of Object.entries(cases)){assert.ok(topology(m).closed);for(const mode of ["original","optimized"]){const data=writeSTEP(m,mode),file=name+"-"+mode+".step";await writeFile(dir+"/"+file,data);rows.push({file,mode,expected:stats(m),solids:topology(m).components,faces:(data.match(/=ADVANCED_FACE\(/g)||[]).length})}}
+const cavity=c.map(t=>[t[0],t[2],t[1]].map(p=>p.map(v=>5+v/2)));
+cases.boxWithVoid=[...c,...cavity];cases.reversedBoxWithVoid=cases.boxWithVoid.map(t=>[t[0],t[2],t[1]]);cases.boxWithTwoVoids=[...c,...c.map(t=>[t[0],t[2],t[1]].map(p=>p.map(v=>2+v/5))),...c.map(t=>[t[0],t[2],t[1]].map(p=>p.map(v=>12+v/5)))];
+for(const [name,m] of Object.entries(cases)){assert.ok(topology(m).closed);for(const mode of ["original","optimized"]){const data=writeSTEP(m,mode),file=name+"-"+mode+".step";await writeFile(dir+"/"+file,data);rows.push({file,mode,expected:stats(m),solids:name==="boxWithVoid"||name==="reversedBoxWithVoid"||name==="boxWithTwoVoids"?1:topology(m).components,shells:topology(m).components,faces:(data.match(/=ADVANCED_FACE\(/g)||[]).length})}}
 for(const m of [c.slice(1),[...c,...place(c,"translate","x",10)],[...c,c[0]]])for(const mode of ["original","optimized"])assert.throws(()=>writeSTEP(m,mode),/closed|shell|triangle/);const d=writeDXF([{points:[[0,0],[40,0],[40,30],[0,30]],closed:true},{points:[[10,10],[20,10],[20,20],[10,20]],closed:true},{points:[[50,0],[60,20]],closed:false}]);await writeFile(dir+"/outline.dxf",d);await writeFile(dir+"/manifest.json",JSON.stringify(rows,null,2));console.log("Native CAD fixtures: "+rows.length+" STEP files, 3 rejected invalid/overlapping-shell inputs and one editable DXF file.");
 
 import {writeFBX} from "../src/fbx.mjs";await writeFile(dir+"/cube.fbx",writeFBX(cube()));
