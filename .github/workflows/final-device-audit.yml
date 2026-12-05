@@ -1,0 +1,55 @@
+name: One-time final device audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/final-device-audit.yml'
+permissions:
+  contents: read
+jobs:
+  desktop-touch:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            engine: chromium
+          - os: macos-latest
+            engine: webkit
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install ${{ matrix.engine }}
+      - run: node scripts/device-platform.mjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: device-${{ matrix.engine }}
+          path: test-artifacts/device-platform
+  firefox-webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps firefox webkit
+      - run: sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-utils
+      - run: xvfb-run -a -s '-screen 0 1440x1000x24 +extension GLX' glxinfo -B
+      - run: xvfb-run -a -s '-screen 0 1440x1000x24 +extension GLX' node scripts/cross-browser.mjs
+        env:
+          MESHCAD_FIREFOX_GL: '1'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: firefox-webkit
+          path: test-artifacts/cross-browser
