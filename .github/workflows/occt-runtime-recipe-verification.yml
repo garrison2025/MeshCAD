@@ -1,0 +1,117 @@
+name: OCCT exact SDK archive and compiler recipe verification
+on:
+  push:
+    branches: [audit/occt-final-link-member-evidence]
+    paths: [.github/workflows/occt-runtime-recipe-verification.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: garrison2025/MeshCAD
+    steps:
+      - name: Obtain preserved linker evidence and pinned source
+        run: |
+          set -euo pipefail
+          mkdir -p pair source evidence
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir source --pattern occt-final-link-pair.zip --pattern occt-emscripten-exact-source.tar.gz --pattern occt-runtime-source-SHA256SUMS
+          echo "8b420218130c7ce3945da90f8296d697040d9e3963ebde1fefe8035a09d2e457  source/occt-final-link-pair.zip" | sha256sum --check
+          (cd source && grep '  occt-emscripten-exact-source.tar.gz$' occt-runtime-source-SHA256SUMS | sha256sum --check)
+          unzip -q source/occt-final-link-pair.zip -d pair
+          (cd pair && sha256sum --check SHA256SUMS)
+          mkdir source/emscripten
+          tar -xzf source/occt-emscripten-exact-source.tar.gz -C source/emscripten
+          cp pair/runtime-extraction-evidence.json evidence/
+      - name: Install exact SDK and verify compiler identity
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/emsdk"
+          git -C "$RUNNER_TEMP/emsdk" fetch --depth 1 https://github.com/emscripten-core/emsdk.git a36df02dc438e8b02f91122a4c62eeecb6784272
+          git -C "$RUNNER_TEMP/emsdk" checkout --detach FETCH_HEAD
+          cd "$RUNNER_TEMP/emsdk"
+          ./emsdk install 3.1.69
+          ./emsdk activate 3.1.69
+          source ./emsdk_env.sh
+          emcc --version | tee "$GITHUB_WORKSPACE/evidence/emcc-version.txt"
+          upstream/bin/clang --version | tee "$GITHUB_WORKSPACE/evidence/clang-version.txt"
+          grep -F c55ff404dbe1eb9f263c48b584d5ba627224763a "$GITHUB_WORKSPACE/evidence/emcc-version.txt"
+          grep -F 50866e84d1da8462aeb96607bf6d9e5bbd5869c5 "$GITHUB_WORKSPACE/evidence/clang-version.txt"
+          cmp upstream/emscripten/tools/system_libs.py "$GITHUB_WORKSPACE/source/emscripten/tools/system_libs.py"
+      - name: Resolve original archive-specific compile input ordering and hashes
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          export SDKROOT="$RUNNER_TEMP/emsdk/upstream/emscripten"
+          export PYTHONPATH="$SDKROOT"
+          python3 - <<'PY'
+          import pathlib, os, json, hashlib, collections, subprocess
+          from tools import system_libs, shared, cache
+          root=pathlib.Path(os.environ['SDKROOT']).resolve()
+          project=pathlib.Path('source/emscripten').resolve()
+          evidence=json.load(open('pair/runtime-extraction-evidence.json'))
+          variants=system_libs.Library.get_all_variations()
+          reports=[]
+          def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          for a in evidence['actualArchiveExtraction']:
+              archive=a['archive']
+              target=pathlib.Path(archive).stem
+              lib=variants.get(target)
+              record={'archive':archive,'target':target,'expectedSha256':a['archiveSha256'],'rows':[],'archiveHashMatches':False}
+              if lib is None:
+                  record['rows']=[{'member':m,'state':'UNKNOWN_RECIPE'} for m in a['extractedMembers']]
+                  reports.append(record)
+                  continue
+              mapping={}
+              for src in lib.get_files():
+                  p=pathlib.Path(src).resolve()
+                  base=shared.unsuffixed_basename(str(p))
+                  obj=base+'.o'
+                  i=0
+                  while obj in mapping:
+                      i+=1
+                      obj=f'{base}__{i}.o'
+                  mapping[obj]=p
+              record['recipeClass']=type(lib).__name__
+              record['compilerFlags']=lib.get_cflags()
+              result=subprocess.run([str(root/'embuilder'),'build',target],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+              pathlib.Path('evidence',target+'.build.log').write_text(result.stdout)
+              record['buildExitCode']=result.returncode
+              candidates=[]
+              if result.returncode==0:
+                  expected=pathlib.Path(cache.get_path(lib.get_path()))
+                  if expected.is_file(): candidates.append(expected)
+                  candidates.extend(p for p in (root/'cache').rglob(archive) if p.is_file() and p not in candidates)
+              checked=[{'path':str(p),'sha256':digest(p)} for p in candidates]
+              record['actualArchiveHashes']=checked
+              record['archiveHashMatches']=any(x['sha256']==a['archiveSha256'] for x in checked)
+              for member in a['extractedMembers']:
+                  p=mapping.get(pathlib.PurePosixPath(member).name)
+                  row={'member':member,'state':'UNRESOLVED_RECIPE_MEMBER'}
+                  if p is not None and p.is_file() and p.is_relative_to(root):
+                      rel=p.relative_to(root)
+                      original=project/rel
+                      same=original.is_file() and digest(original)==digest(p)
+                      row.update(source=str(rel),sourceSha256=digest(p),pinnedSourceMatches=same,state='EXACT_ARCHIVE_AND_RECIPE_MATCH' if same and record['archiveHashMatches'] else 'RECIPE_SOURCE_MATCH_ONLY' if same else 'SDK_SOURCE_NOT_IN_PINNED_ARCHIVE')
+                  record['rows'].append(row)
+              reports.append(record)
+          rows=[r for a in reports for r in a['rows']]
+          assert len(rows)==evidence['extractedMemberCount']
+          totals=dict(collections.Counter(r['state'] for r in rows))
+          report={'schema':1,'originalPairArtifact':15904353570,'archiveCount':len(reports),'memberCount':len(rows),'totals':totals,'archives':reports,'allExtractedMembersMatchRecipeAndArchive':all(r['state']=='EXACT_ARCHIVE_AND_RECIPE_MATCH' for r in rows),'completeCorrespondingSourceVerified':False,'distributionApproved':False,'scope':'Extracted archive members only; direct objects, generated code, notices and legal review are separate.'}
+          pathlib.Path('evidence/recipe-verification.json').write_text(json.dumps(report,indent=2))
+          print('OCCT_RECIPE_VERIFICATION',json.dumps(totals))
+          print('OCCT_ARCHIVE_HASH_MATCHES',sum(a['archiveHashMatches'] for a in reports),'/',len(reports))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: occt-runtime-recipe-verification
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7
