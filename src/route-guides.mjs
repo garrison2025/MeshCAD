@@ -185,7 +185,7 @@ export const routeGuides={
   "/openscad-playground/": [
     [
       "Code editor and compilation",
-      "The OpenSCAD playground candidate edits local source and compiles it in a separate worker."
+      "Edit supported OpenSCAD source locally and compile the model in a separate browser worker."
     ],
     [
       "Parameter controls and errors",
@@ -193,13 +193,13 @@ export const routeGuides={
     ],
     [
       "STL output and resource limits",
-      "The candidate supports local includes, cancellation and checked STL output; distribution remains blocked pending GPL review."
+      "Use local companion includes, cancel compilation when necessary and download checked STL geometry within the stated file and time limits."
     ]
   ],
   "/openscad-viewer/": [
     [
       "SCAD files and local includes",
-      "The SCAD viewer candidate compiles local source to inspect geometry; a SCAD file is not a precomputed triangle mesh."
+      "Compile a local SCAD file to inspect its geometry; SCAD source is not a precomputed triangle mesh."
     ],
     [
       "Preview and diagnostics",
@@ -207,7 +207,7 @@ export const routeGuides={
     ],
     [
       "Supported syntax and limits",
-      "Local file and include-depth budgets apply; remote resources are not accepted. Distribution remains blocked pending GPL review."
+      "Local file and include-depth budgets apply; remote resources and unsupported external geometry imports are rejected."
     ]
   ],
   "/ply-viewer/": [
@@ -843,7 +843,7 @@ export const routeGuides={
   "/scad-to-stl/": [
     [
       "Local SCAD code and includes",
-      "The internal SCAD to STL candidate compiles supported local source with bounded companion includes."
+      "Compile supported local OpenSCAD source with bounded companion includes to generate STL geometry in the browser."
     ],
     [
       "Compilation controls",
@@ -851,7 +851,7 @@ export const routeGuides={
     ],
     [
       "STL export and errors",
-      "The candidate produces real STL and checks output geometry. GPL distribution remains blocked."
+      "Download real binary STL after local geometry checks; closed edge topology alone does not certify a model for manufacturing."
     ]
   ],
   "/step-to-dxf/": [
