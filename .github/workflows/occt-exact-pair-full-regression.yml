@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: cd5ce8668e562ba5ea127d8be41274d5c37f6d73
+          ref: 5d33bf88243a902fda18a214b00f700340a9d83d
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -27,15 +27,50 @@ jobs:
       - name: Verify original preserved OCCT pair
         run: |
           set -euo pipefail
-          gh api repos/garrison2025/MeshCAD/actions/artifacts/15895523416 > pair.json
-          jq -e '.workflow_run.head_sha == "5b1f07b094a92ac2df8b7d247e6c0a67b6d326c9" and .digest == "sha256:148c6ed1f88359f438b525be03aa8d53206cc1562b097ebdc3d6ae21f5671a8c" and .expired == false' pair.json
-          gh api repos/garrison2025/MeshCAD/actions/artifacts/15895523416/zip > pair.zip
-          echo '148c6ed1f88359f438b525be03aa8d53206cc1562b097ebdc3d6ae21f5671a8c  pair.zip' | sha256sum --check
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15904353570 > pair.json
+          jq -e '.workflow_run.head_sha == "97dbff69a00971faf4ea75d853e52b8f4be35241" and .digest == "sha256:8b420218130c7ce3945da90f8296d697040d9e3963ebde1fefe8035a09d2e457" and .expired == false' pair.json
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15904353570/zip > pair.zip
+          echo '8b420218130c7ce3945da90f8296d697040d9e3963ebde1fefe8035a09d2e457  pair.zip' | sha256sum --check
           mkdir -p pair
           unzip -q pair.zip -d pair
           (cd pair && sha256sum --check SHA256SUMS)
-          echo 'a4215b433dbb25c30a6adc6bd81db332f10905eb1620fe88a516435106bd5e83  pair/occt-import-js.wasm' | sha256sum --check
-          echo '8b090be386bc8ffba32222aa19f38742ae8ed35707819beb7f8ab4938a28c97a  pair/occt-import-js.js' | sha256sum --check
+          sha256sum pair/occt-import-js.js pair/occt-import-js.wasm
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15906843702 > recipe.json
+          jq -e '.workflow_run.head_sha == "b0cb1487e66d93426b072860f29ad6e85691eac4" and .digest == "sha256:2b3270f5b8118425264ac16c8adf700fa06cb603a9567b41dfb8aa6ec80eab83" and .expired == false' recipe.json
+          gh api repos/garrison2025/MeshCAD/actions/artifacts/15906843702/zip > recipe.zip
+          echo '2b3270f5b8118425264ac16c8adf700fa06cb603a9567b41dfb8aa6ec80eab83  recipe.zip' | sha256sum --check
+          unzip -q recipe.zip -d recipe
+          jq -e '.originalPairArtifact == 15904353570 and .archiveCount == 10 and .memberCount == 332 and .allExtractedMembersMatchRecipeAndArchive == true and .distributionApproved == false' recipe/recipe-verification.json
+          python3 - <<'PY'
+          import hashlib,json,pathlib,re,shlex,tarfile
+          p=pathlib.Path('pair')
+          report=json.load(open('recipe/recipe-verification.json'))
+          extracted=json.load(open(p/'runtime-extraction-evidence.json'))
+          assert {(x['archive'],x['expectedSha256']) for x in report['archives']}=={(x['archive'],x['archiveSha256']) for x in extracted['actualArchiveExtraction']}
+          rsp=(p/'occt-link-inputs.rsp').read_text()
+          commands=(p/'build-commands.txt').read_text()
+          inputs=[x for x in shlex.split(rsp) if x.endswith(('.o','.obj','.a','.bc'))]
+          # Record direct/generated input candidates for manual license review; never infer completeness.
+          direct=[x for x in inputs if not x.endswith('.a')]
+          with tarfile.open(p/'occt-source.tar.gz') as tar:
+              names={x.name.removeprefix('./') for x in tar.getmembers() if x.isfile()}
+          rows=[]
+          for x in direct:
+              matches=[]
+              for line in commands.splitlines():
+                  if x not in line or ' -c ' not in line:continue
+                  try:
+                      tokens=shlex.split(line)
+                      src=tokens[tokens.index('-c')+1]
+                      # Ninja may use absolute paths, so resolve unique archive suffixes conservatively.
+                      matches.extend(n for n in names if src.endswith('/'+n) or src==n)
+                  except (ValueError,IndexError):pass
+              rows.append({'object':x,'sourceCandidates':sorted(set(matches))})
+          evidence={'pairArtifact':15904353570,'runtimeRecipeArtifact':15906843702,'engineSha256':{n:hashlib.sha256((p/n).read_bytes()).hexdigest() for n in ['occt-import-js.js','occt-import-js.wasm']},'directResponseObjects':len(direct),'uniqueSourceCandidates':sum(len(x['sourceCandidates'])==1 for x in rows),'unresolvedObjects':[x for x in rows if len(x['sourceCandidates'])!=1],'runtimeArchiveCount':10,'runtimeMemberCount':332,'distributionApproved':False}
+          pathlib.Path('exact-pair-evidence.json').write_text(json.dumps(evidence,indent=2))
+          print('EXACT_PAIR_DIRECT_OBJECTS',len(direct),'UNIQUE_SOURCE_CANDIDATES',evidence['uniqueSourceCandidates'])
+          print('EXACT_PAIR_BINARY_HASHES',json.dumps(evidence['engineSha256']))
+          PY
       - run: npx playwright install --with-deps chromium
       - run: node scripts/occt-replacement.mjs pair --rebuilt
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
@@ -63,5 +98,8 @@ jobs:
           name: exact-rebuilt-pair-test-evidence
           path: |
             pair.json
+            recipe.json
+            exact-pair-evidence.json
+            recipe/recipe-verification.json
             test-artifacts/
           retention-days: 7
