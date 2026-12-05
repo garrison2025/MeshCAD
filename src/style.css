@@ -136,13 +136,13 @@ main[data-home=true] .home-dxf-section>.fineprint{margin:20px 0 0;padding-top:14
 .home-reading-card ol li::before{content:counter(home-steps,decimal-leading-zero);display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--line2);background:var(--panel2);border-radius:8px;color:var(--accent);font:650 11px ui-monospace,monospace}
 .home-compatibility p+p{margin-top:14px}
 main[data-home=true] .sample-resource{max-width:none;margin:16px 0 30px;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-size:13px}
-.home-guide-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.route-guide[data-home-guide=true]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:22px}
 main[data-home=true] .home-guide-card h2{font-size:17px}
 .home-related,.home-faq{margin-top:16px}
 .home-related .related a{min-height:48px;background:var(--bg);font-size:14px}
 .home-faq .faq-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
 .home-faq .faq-list details{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:14px 16px;min-width:0}
 .home-faq .faq-list details[open]{border-color:var(--line2)}.home-faq summary{font-size:14px;line-height:1.5}.home-faq summary::marker{color:var(--accent)}
-@media(max-width:1250px){.home-guide-grid{grid-template-columns:1fr}.home-dxf-grid{gap:16px}}
+@media(max-width:1250px){.route-guide[data-home-guide=true]{grid-template-columns:1fr}.home-dxf-grid{gap:16px}}
 @media(max-width:1050px){.home-reading-grid,.home-dxf-grid,.home-faq .faq-list{grid-template-columns:1fr}}
-@media(max-width:620px){main[data-home=true]>.content{margin-top:24px}.home-dxf-section,.home-reading-card,.home-guide-card{padding:16px;border-radius:12px}.home-content-heading,.home-section-heading{margin-bottom:16px}.home-reading-grid,.home-guide-grid{gap:10px}.home-dxf-controls .fields{gap:10px}.home-dxf-controls .actionrow button{min-height:44px}.home-dxf-controls .fields label{font-size:13px}main[data-home=true] .content p,main[data-home=true] .content li{font-size:14px;line-height:1.7}.home-faq .faq-list details{padding:12px 14px}}
+@media(max-width:620px){main[data-home=true]>.content{margin-top:24px}.home-dxf-section,.home-reading-card,.home-guide-card{padding:16px;border-radius:12px}.home-content-heading,.home-section-heading{margin-bottom:16px}.home-reading-grid,.route-guide[data-home-guide=true]{gap:10px}.home-dxf-controls .fields{gap:10px}.home-dxf-controls .actionrow button{min-height:44px}.home-dxf-controls .fields label{font-size:13px}main[data-home=true] .content p,main[data-home=true] .content li{font-size:14px;line-height:1.7}.home-faq .faq-list details{padding:12px 14px}}
