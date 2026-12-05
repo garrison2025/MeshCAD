@@ -1,5 +1,6 @@
 """Independent native OCCT solid validity and DXF parser acceptance. Test-only."""
-import json, math, pathlib
+import json, math, pathlib, hashlib
+from OCP.TopoDS import TopoDS
 from OCP.STEPControl import STEPControl_Reader
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.BRepCheck import BRepCheck_Analyzer
@@ -53,3 +54,47 @@ audit=doc.audit()
 assert not audit.errors
 (base/"native-results.json").write_text(json.dumps({"step":results,"dxf":{"valid":True,"polylines":3,"unit":"mm"}},indent=2))
 print("Independent native CAD and DXF checks passed:",len(results),"STEP solids, 1 DXF.")
+
+# Read the exact files downloaded by the real browser, not regenerated fixtures.
+# Analytic expected material volumes and absolute bounds are independent of
+# the JavaScript exporter and its reported readback statistics.
+browser_base=pathlib.Path("test-artifacts/step-safety")
+browser_cases=[
+    ("separate-solids.step",2,2,[8000,8000],(0,0,0,60,20,20),4800),
+    ("cavity.step",1,2,[7000],(0,0,0,20,20,20),3000),
+    ("tetra-cavity.step",1,2,[4000/3-8],(0,0,0,20,20,20),600+200*math.sqrt(3)+24),
+    ("nested-island.step",2,4,[448,3904],(0,0,0,20,20,20),4416),
+    ("nonconvex-cavity.step",1,2,[13936],(0,0,0,30,30,20),3896),
+]
+browser_results=[]
+for file,solids_expected,shells_expected,volumes_expected,bounds_expected,area_expected in browser_cases:
+    path=browser_base/file
+    assert path.is_file() and path.stat().st_size>0,file+" browser download missing"
+    reader=STEPControl_Reader()
+    assert reader.ReadFile(str(path))==IFSelect_RetDone,file
+    assert reader.TransferRoots()>0,file
+    shape=reader.OneShape()
+    assert not shape.IsNull() and BRepCheck_Analyzer(shape,True).IsValid(),file+" invalid browser B-rep"
+    solids=count(shape,TopAbs_SOLID)
+    shells=count(shape,TopAbs_SHELL)
+    assert (solids,shells)==(solids_expected,shells_expected),(file,solids,shells)
+    explorer=TopExp_Explorer(shape,TopAbs_SOLID)
+    volumes=[]
+    while explorer.More():
+        props=GProp_GProps()
+        BRepGProp.VolumeProperties_s(TopoDS.Solid_s(explorer.Current()),props)
+        volumes.append(props.Mass())
+        explorer.Next()
+    volumes.sort()
+    assert len(volumes)==len(volumes_expected) and all(v>0 and abs(v-e)<=max(1e-5,e*1e-5) for v,e in zip(volumes,volumes_expected)),(file,volumes,volumes_expected)
+    box=Bnd_Box()
+    BRepBndLib.AddOptimal_s(shape,box,False,False)
+    bounds=box.Get()
+    assert max(abs(a-b) for a,b in zip(bounds,bounds_expected))<.001,(file,bounds,bounds_expected)
+    props=GProp_GProps()
+    BRepGProp.SurfaceProperties_s(shape,props)
+    area=props.Mass()
+    assert abs(area-area_expected)<=max(1e-5,area_expected*1e-5),(file,area,area_expected)
+    browser_results.append(dict(file=file,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),bytes=path.stat().st_size,valid=True,solids=solids,shells=shells,solidVolumes=volumes,bounds=bounds,area=area))
+    print("Independent browser STEP PASS",file,"solids",solids,"shells",shells,"volumes",volumes)
+(browser_base/"independent-native-results.json").write_text(json.dumps({"scope":"exact browser downloads; independent native OCCT", "step":browser_results},indent=2))
