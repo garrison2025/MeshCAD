@@ -1,0 +1,104 @@
+name: OpenSCAD consolidated exact-member source and notice gap inventory
+on:
+  push:
+    branches: [audit/scad-final-link-from-preserved-source]
+    paths: [.github/workflows/scad-consolidated-source-inventory.yml]
+permissions: {}
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    steps:
+      - name: Verify pinned private evidence and public native dependency source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p inputs evidence
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir inputs --pattern scad-final-extraction-evidence.json --pattern scad-final-member-source-candidates.json --pattern sdk-recipe-members.json --pattern scad-sdk-emscripten-source.tar.gz --pattern scad-sdk-llvm-runtime-source.tar.gz
+          curl -fLsS --retry 2 https://github.com/garrison2025/MeshCAD/releases/download/openscad-native-dependency-source-audit-2026-12-05/native-dependency-source.tar.gz -o inputs/native-dependency-source.tar.gz
+          (cd inputs; cat <<'EOF' | sha256sum --check
+          8e461846bfe1db5e38ba62468a1691bc72db4395601e9d73b8dbea81f3ae739c  scad-final-extraction-evidence.json
+          dfc9c9164ad1b4342312b575d1c50a4d7adee91fc8322a97d82df8b5253dc8ac  scad-final-member-source-candidates.json
+          4c9dae18db86f7e339b61ee662dcc073a3d792af1203c63c2626eb347e36be8c  sdk-recipe-members.json
+          c2d4653a6d4e6fbec5a187597176fd2fd83fc496e305e04c4d9da2e6a3b97be6  scad-sdk-emscripten-source.tar.gz
+          1b15a09c5b35853d1df87d416ffeff5af5ab7f432acb88b849467ee9ef73acc0  scad-sdk-llvm-runtime-source.tar.gz
+          e2f474e7c34969a093311a802851d7d5b95d00f279651272ad7bccf14a43966b  native-dependency-source.tar.gz
+          EOF
+          )
+      - name: Build disjoint 1205-member coverage ledger and native source candidate index
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib,tarfile,json,collections,re,hashlib
+          inp=pathlib.Path('inputs')
+          actual=json.loads((inp/'scad-final-extraction-evidence.json').read_text())
+          old=json.loads((inp/'scad-final-member-source-candidates.json').read_text())
+          sdk=json.loads((inp/'sdk-recipe-members.json').read_text())
+          assert actual['archiveCount']==23 and actual['extractedMemberCount']==1205
+          assert actual['engine']['openscad.wasm']=='601d16e6c506e0860a5b368b2447f9e9aaf53a973211e00712957cee145d9865'
+          sdkrows={(a['archive'],r['member']):r for a in sdk['archives'] for r in a['rows']}
+          assert len(sdkrows)==424 and all(r['state']=='PINNED_RECIPE_SOURCE_BYTES_MATCH' for r in sdkrows.values())
+          previous={(r['archivePath'],r['member']):r for r in old['rows']}
+          assert len(previous)==1205
+          roots={'lib3mf.a':['lib3mf'],'libboost_program_options.a':['boost'],'libdouble-conversion.a':['doubleconversion','double-conversion'],'libfontconfig.a':['fontconfig'],'libfreetype.a':['freetype'],'libglib-2.0.a':['glib'],'libgmp.a':['gmp'],'libharfbuzz.a':['harfbuzz'],'libmpfr.a':['mpfr'],'libxml2.a':['libxml2'],'libz.a':['zlib'],'libzip.a':['libzip'],'libopenscadinternal.a':['openscad'],'libsvg.a':['openscad'],'libClipper2.a':['clipper2'],'libmanifold.a':['manifold']}
+          def tokens(name):
+              name=re.sub(r'\.(o|obj|bc)$','',name,flags=re.I)
+              name=re.sub(r'\.(c|cc|cpp|cxx|S|s)$','',name,flags=re.I)
+              return name.lower()
+          def belongs(path,rs):
+              return any(x.lower()==r or x.lower().startswith(r+'-') or x.lower().startswith(r+'_') for x in pathlib.PurePosixPath(path).parts for r in rs)
+          index=collections.defaultdict(list);notices=[]
+          for filename in ['native-dependency-source.tar.gz','scad-sdk-emscripten-source.tar.gz','scad-sdk-llvm-runtime-source.tar.gz']:
+              with tarfile.open(inp/filename,'r:gz') as t:
+                  for m in t:
+                      if not m.isfile():continue
+                      p=pathlib.PurePosixPath(m.name)
+                      if filename=='native-dependency-source.tar.gz' and p.suffix.lower() in {'.c','.cc','.cpp','.cxx','.s','.ll','.h','.hpp','.inc','.in','.asm'}:
+                          index[p.stem.lower()].append(m.name)
+                      if re.match(r'(?i)^(license|copying|copyright|notice)([._-]|$)',p.name):
+                          notices.append({'archive':filename,'path':m.name,'sha256':hashlib.sha256(t.extractfile(m).read()).hexdigest()})
+          rows=[]
+          for a in actual['archives']:
+              path=a['path'];name=pathlib.PurePosixPath(path).name
+              for member in a['members']:
+                  prior=previous[(path,member)]
+                  r={'archivePath':path,'archive':name,'member':member}
+                  if '/wasm32-emscripten/' in path:
+                      match=sdkrows[(name,member)]
+                      r.update(state='SDK_PINNED_RECIPE_SOURCE_MATCH',sdkSource=match['path'],sdkSHA256=match['sha256'])
+                  else:
+                      key=tokens(pathlib.PurePosixPath(member).name)
+                      rs=roots.get(name,[])
+                      candidates=sorted(set(p for p in index.get(key,[]) if belongs(p,rs)))
+                      r.update(state='NATIVE_UNIQUE_CANDIDATE' if len(candidates)==1 else 'NATIVE_AMBIGUOUS' if candidates else 'NATIVE_UNRESOLVED',sourceCandidates=candidates,previousState=prior['state'],previousSourceCandidates=prior['sourceCandidates'])
+                  rows.append(r)
+          assert len(rows)==1205
+          counts=dict(collections.Counter(r['state'] for r in rows))
+          assert counts['SDK_PINNED_RECIPE_SOURCE_MATCH']==424
+          byarchive={a:dict(collections.Counter(r['state'] for r in rows if r['archivePath']==a)) for a in sorted(set(r['archivePath'] for r in rows))}
+          report={'engine':actual['engine'],'memberCount':1205,'counts':counts,'perArchive':byarchive,'rows':rows,'noticeCandidates':notices,'noticeCandidateCount':len(notices),'scope':'Disjoint source ledger; native names are candidates only. SDK original archive hashes, native compile inputs, generated code, excluded entries and final license compatibility remain unverified.','distributionApproved':False}
+          pathlib.Path('evidence/scad-consolidated-member-ledger.json').write_text(json.dumps(report,indent=2))
+          print('SCAD_CONSOLIDATED_MEMBER_COUNTS',json.dumps(counts))
+          print('SCAD_NOTICE_CANDIDATES',len(notices))
+          print('SCAD_NATIVE_ARCHIVE_GAPS',json.dumps(byarchive))
+          PY
+      - name: Preserve consolidated evidence without changing distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          (cd evidence && sha256sum scad-consolidated-member-ledger.json > scad-consolidated-member-SHA256SUMS && sha256sum --check scad-consolidated-member-SHA256SUMS)
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true'
+          gh release upload engine-source-audit-2026-12-05 --repo "$GH_REPO" evidence/scad-consolidated-member-ledger.json evidence/scad-consolidated-member-SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: scad-consolidated-source-inventory
+          path: evidence/
+          retention-days: 7
