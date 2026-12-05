@@ -41,7 +41,7 @@ jobs:
           import pathlib,hashlib,json,collections,sys,os
           root=pathlib.Path('/emsdk/upstream/emscripten').resolve()
           sys.path.insert(0,str(root))
-          from tools import system_libs, shared
+          from tools import system_libs, utils
           variants=system_libs.Library.get_all_variations()
           original=json.load(open('/evidence/original-extraction.json'))
           reports=[]
@@ -49,25 +49,32 @@ jobs:
               path=pathlib.PurePosixPath(a['path'])
               if '/wasm32-emscripten/' not in str(path):continue
               variant=variants.get(path.stem)
-              mapping={}
+              mapping=collections.defaultdict(set)
               if variant is not None:
-                  for src in variant.get_files():
-                      p=pathlib.Path(src).resolve()
-                      name=shared.unsuffixed_basename(str(p))
-                      obj=name+'.o'
-                      i=0
-                      while obj in mapping:
-                          i+=1
-                          obj=f'{name}__{i}.o'
-                      mapping[obj]=p
+                  # Emscripten 6.0.5 has distinct Ninja and batch naming rules.
+                  # Treat differing candidates as ambiguous, never guess which build path was used.
+                  for ninja in (False,True):
+                      seen=set()
+                      for src in variant.get_files():
+                          p=pathlib.Path(src).resolve()
+                          name=utils.unsuffixed_basename(str(p))
+                          if ninja:name=name.lower()
+                          obj=name+'.o'
+                          i=0
+                          while obj.lower() in seen:
+                              i+=1
+                              obj=f'{name}__{i}.o'
+                          seen.add(obj.lower())
+                          mapping[obj].add(p)
               rows=[]
               for member in a['members']:
-                  p=mapping.get(pathlib.PurePosixPath(member).name)
-                  row={'member':member,'state':'NO_RECIPE_MATCH'}
+                  candidates=mapping.get(pathlib.PurePosixPath(member).name,set())
+                  p=next(iter(candidates)) if len(candidates)==1 else None
+                  row={'member':member,'state':'AMBIGUOUS_RECIPE' if len(candidates)>1 else 'NO_RECIPE_MATCH','candidateCount':len(candidates)}
                   if p and p.is_file() and p.is_relative_to(root):
                       row.update(state='SDK_RECIPE_CANDIDATE',path=str(p.relative_to(root)),sha256=hashlib.sha256(p.read_bytes()).hexdigest())
                   rows.append(row)
-              reports.append({'archive':path.name,'recipeClass':type(variant).__name__ if variant else None,'flags':variant.get_cflags() if variant else [],'rows':rows})
+              reports.append({'archive':path.name,'recipeClass':type(variant).__name__ if variant else None,'flagsScope':'See pinned recipe source; per-file flags and original archive hashes not verified','rows':rows})
           out={'archives':reports,'memberCount':sum(len(x['rows']) for x in reports),'scope':'Pinned SDK recipe candidates only; original archive hashes were not captured. No exact archive equivalence or distribution approval.'}
           pathlib.Path('/evidence/sdk-recipe-members.json').write_text(json.dumps(out,indent=2))
           PY
