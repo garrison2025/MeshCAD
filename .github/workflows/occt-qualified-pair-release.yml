@@ -1,0 +1,153 @@
+name: Qualify exact OCCT source-built runtime and release matching notices
+on:
+  push:
+    branches: [audit/occt-final-link-member-evidence]
+    paths: [.github/workflows/occt-qualified-pair-release.yml]
+permissions: {}
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 8c02f91635e33f63500985fb0abc0af82657eea9
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Verify exact binary, original notices and public corresponding sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          mkdir -p candidate kit public test-artifacts/occt-release
+          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft==true and .tag_name=="engine-source-audit-2026-12-05"'
+          gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --pattern occt-exact-distribution-review-candidate.tar.gz --dir "$RUNNER_TEMP"
+          echo "e30a8e7ab8f3a46711f6ebc62623be4fe567cb5ea30e42ab782740818d8a169d  $RUNNER_TEMP/occt-exact-distribution-review-candidate.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/occt-exact-distribution-review-candidate.tar.gz" -C candidate
+          (cd candidate && sha256sum --check SHA256SUMS)
+          jq -e '.noticeCount==36 and .directObjects==4775 and .runtimeMembers==332 and .runtimeArchiveHashesMatched==10' candidate/distribution-review.json
+          (cd candidate; printf '%s\n' '8b090be386bc8ffba32222aa19f38742ae8ed35707819beb7f8ab4938a28c97a  occt-import-js.js' '9e468f9baddcaa5186107a6f33b5f82f0ecf60dbb8033f1fd114a60ae20fac79  occt-import-js.wasm' | sha256sum --check)
+          base=https://github.com/garrison2025/MeshCAD/releases/download/occt-source-relink-materials-7.6.1-2026-12-05
+          curl -fLsS --retry 3 "$base/occt-final-link-source-relink-candidate.tar.gz" -o "$RUNNER_TEMP/kit.tar.gz"
+          echo "ba280ac59ba018fbc1aefe0044acfe74d4c73d1ef2de7e433e80ecde0a67c35e  $RUNNER_TEMP/kit.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/kit.tar.gz" -C kit
+          (cd kit && sha256sum --check SHA256SUMS)
+          jq -e '.directObjectCount==4775 and .counts.EXACT_PATH_MATCH==4775 and .runtimeMemberCount==332' kit/occt-direct-object-inventory.json
+          jq -e '.archiveCount==10 and .memberCount==332 and .allExtractedMembersMatchRecipeAndArchive' kit/recipe-verification.json
+          python3 - <<'PY'
+          import pathlib,hashlib,tarfile,json
+          p=pathlib.Path('candidate')
+          report=json.loads((p/'distribution-review.json').read_text())
+          for x in report['notices']:
+              f=p/'notices'/x['archive']/x['path']
+              b=f.read_bytes()
+              assert len(b)==x['bytes'] and hashlib.sha256(b).hexdigest()==x['sha256'],str(f)
+          for name in ['wrapper-LICENSE.md','LICENSE_LGPL_21.txt','OCCT_LGPL_EXCEPTION.txt']:
+              assert (p/name).stat().st_size>100
+          with tarfile.open('kit/occt-emscripten-exact-source.tar.gz') as t:
+              names={m.name.removeprefix('./') for m in t if m.isfile()}
+          for n in ['emcc.py','tools/emscripten.py','src/preamble.js','src/postamble.js','src/library.js','src/embind/embind.js','src/embind/emval.js','src/embind/embind_shared.js','system/lib/libc/musl/COPYRIGHT']:
+              assert n in names,n
+          print('OCCT_EXACT_PAIR_SOURCE_GENERATOR_AND_ORIGINAL_NOTICES_VERIFIED')
+          PY
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: node scripts/verify-public-source.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/occt-replacement.mjs candidate --rebuilt
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Full current main acceptance with the exact source-built pair
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check cadquery-ocp-novtk==7.9.3.1.1 ezdxf==1.4.4
+          python scripts/iges-fixture.py
+          cp candidate/occt-import-js.js candidate/occt-import-js.wasm dist/vendor/occt/
+          node scripts/rhino-fixture.mjs
+          node tests/browser.mjs
+          node scripts/native-fixtures.mjs
+          python scripts/native-check.py
+          python scripts/auxiliary-output-check.py
+          python scripts/home-converter-check.py
+          cmp candidate/occt-import-js.js dist/vendor/occt/occt-import-js.js
+          cmp candidate/occt-import-js.wasm dist/vendor/occt/occt-import-js.wasm
+          echo OCCT_EXACT_SOURCE_BUILT_RUNTIME_FULL_ACCEPTANCE_PASSED
+      - name: Package exact runtime with licenses and usable public source/relink instructions
+        run: |
+          set -euo pipefail
+          mkdir -p public/runtime
+          cp candidate/occt-import-js.{js,wasm} candidate/{wrapper-LICENSE.md,LICENSE_LGPL_21.txt,OCCT_LGPL_EXCEPTION.txt} public/runtime/
+          cp -a candidate/notices public/runtime/
+          cp kit/{build-commands.txt,occt-link-inputs.rsp,recipe-verification.json,runtime-extraction-evidence.json} public/runtime/
+          cat > public/runtime/README.txt <<'EOF'
+          OCCT 7.6.1 / occt-import-js 0.0.23 — MeshCAD source-built runtime.
+          This separate JS/WASM engine includes the LGPL 2.1 wrapper and OCCT
+          kernel with its original additional exception. See original licenses.
+          The notices directory retains the original notice files from the
+          corresponding source archives, including notices for build-only files;
+          inclusion of a notice does not assert every covered component is linked.
+          Corresponding source, exact linker commands, SDK sources and relink kit:
+          https://github.com/garrison2025/MeshCAD/releases/tag/occt-source-relink-materials-7.6.1-2026-12-05
+          https://github.com/garrison2025/MeshCAD/releases/tag/occt-final-link-upstream-sources-7.6.1-2026-12-05
+          Verify the public kit SHA256SUMS. Rebuild with the pinned Emscripten
+          3.1.69 toolchain using the supplied source and CMake/Ninja commands.
+          The complete separate worker interface and the static application's
+          build sources are available at:
+          https://github.com/garrison2025/MeshCAD/tree/8c02f91635e33f63500985fb0abc0af82657eea9
+          The library is not cryptographically locked to the application.
+          Replace BOTH compatible JS and WASM files in a local static build's
+          dist/vendor/occt/ directory and serve it locally. You may modify the
+          library and reverse-engineer the application for debugging such
+          modifications under the LGPL. The independent clean source rebuild and
+          compatible replacement test passed; bit identity is not asserted.
+          All upstream license terms apply. This is engineering qualification,
+          not an independent legal opinion or manufacturing certification.
+          EOF
+          python3 - <<'PY'
+          import pathlib,hashlib,json,zipfile
+          root=pathlib.Path('public/runtime')
+          entries=[]
+          for f in sorted(root.rglob('*')):
+              if f.is_file():
+                  b=f.read_bytes();entries.append({'path':str(f.relative_to(root)),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()})
+          d={'engine':'occt-import-js','version':'0.0.23','kernel':'7.6.1','pairSource':'source-built final link candidate','sourceKitSha256':'ba280ac59ba018fbc1aefe0044acfe74d4c73d1ef2de7e433e80ecde0a67c35e','sourcePathMatches':4775,'runtimeRecipeMatches':332,'linkedArchiveHashesMatched':10,'fullRegressionPassed':True,'independentReplacementPassed':True,'sourceAndNoticesEngineeringQualified':True,'independentLegalOpinion':False,'files':entries}
+          (root/'manifest.json').write_text(json.dumps(d,indent=2)+'\n')
+          with zipfile.ZipFile('public/occt-runtime-7.6.1-source-built.zip','w',zipfile.ZIP_DEFLATED) as z:
+              for f in sorted(root.rglob('*')):
+                  if f.is_file():z.write(f,str(f.relative_to(root)))
+          pathlib.Path('public/manifest.json').write_bytes((root/'manifest.json').read_bytes())
+          pathlib.Path('public/README.txt').write_bytes((root/'README.txt').read_bytes())
+          PY
+          (cd public && sha256sum occt-runtime-7.6.1-source-built.zip manifest.json README.txt > SHA256SUMS && sha256sum --check SHA256SUMS)
+      - name: Publish only the qualified exact runtime, original notices and source instructions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
+        run: |
+          set -euo pipefail
+          tag=occt-runtime-source-built-7.6.1-2026-12-05
+          if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then echo 'Refusing overwrite'; exit 1; fi
+          gh release create "$tag" --repo "$GH_REPO" --target 8c02f91635e33f63500985fb0abc0af82657eea9 --title "OCCT 7.6.1 exact source-built runtime and corresponding-source materials" --notes-file public/README.txt --latest=false public/occt-runtime-7.6.1-source-built.zip public/manifest.json public/README.txt public/SHA256SUMS
+          gh release view "$tag" --repo "$GH_REPO" --json isDraft,assets,url > test-artifacts/occt-release/receipt.json
+          jq -e '.isDraft==false and (.assets|length)==4' test-artifacts/occt-release/receipt.json
+          mkdir downloaded
+          base=https://github.com/garrison2025/MeshCAD/releases/download/$tag
+          for f in occt-runtime-7.6.1-source-built.zip manifest.json README.txt SHA256SUMS; do
+            curl -fLsS --retry 3 "$base/$f" -o "downloaded/$f"
+            cmp "public/$f" "downloaded/$f"
+          done
+          (cd downloaded && sha256sum --check SHA256SUMS)
+          cp public/manifest.json public/SHA256SUMS test-artifacts/occt-release/
+          echo OCCT_EXACT_RUNTIME_PUBLIC_RELEASE_VERIFIED
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: occt-exact-runtime-release-receipt
+          path: test-artifacts/occt-release/
+          retention-days: 7
