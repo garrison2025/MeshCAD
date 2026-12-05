@@ -52,7 +52,7 @@ export function stepSolidParts(m){
  const root=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x]}return x};
  for(let i=0;i<faces.length;i++)for(let j=0;j<3;j++){const a=faces[i][j],b=faces[i][(j+1)%3],k=a<b?a+":"+b:b+":"+a;if(edges.has(k))parent[root(i)]=root(edges.get(k));else edges.set(k,i)}
  const groups=new Map;for(let i=0;i<m.length;i++){const k=root(i);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(m[i])}
- const parts=[...groups.values()],s=parts.map(stats),owners=parts.map(()=>-1),containmentBudget={left:2000000};
+ const parts=[...groups.values()],s=parts.map(stats),containers=parts.map(()=>[]),containmentBudget={left:2000000};
  if(parts.length!==q.components||s.some(v=>v.volume<1e-12))throw Error("STEP requires nonzero consistently wound closed shells");
  const contains=(a,b)=>[0,1,2].every(k=>a.lo[k]+1e-6<b.lo[k]&&a.hi[k]-1e-6>b.hi[k]);
  const disjoint=(a,b)=>[0,1,2].some(k=>a.hi[k]<b.lo[k]-1e-6||b.hi[k]<a.lo[k]-1e-6);
@@ -60,13 +60,26 @@ export function stepSolidParts(m){
   if(disjoint(s[i],s[j]))continue;
   const out=contains(s[i],s[j])?i:contains(s[j],s[i])?j:-1,inside=out===i?j:i;
   if(out<0)throw Error("STEP rejects overlapping or nested shell bounds; split or repair before export");
-  if(Math.sign(s[out].signedVolume)===Math.sign(s[inside].signedVolume)||!stepConvexContains(parts[out],parts[inside],s[out],containmentBudget)||owners[inside]!==-1)throw Error("STEP rejects nested shell bounds without a verified convex outer shell, positive clearance and opposite cavity winding");
-  owners[inside]=out;
+  if(!stepConvexContains(parts[out],parts[inside],s[out],containmentBudget))throw Error("STEP rejects nested shell bounds without a verified convex outer shell and positive clearance");
+  containers[inside].push(out);
  }
- if(owners.some(x=>x!==-1&&owners[x]!==-1))throw Error("STEP rejects nested shell bounds with multiple containment levels");
- const outer=parts.map((_,i)=>i).filter(i=>owners[i]===-1);
- if(!outer.length||outer.some(i=>Math.sign(s[i].signedVolume)!==Math.sign(s[outer[0]].signedVolume)))throw Error("STEP requires consistently wound separate closed shells; mixed winding needs repair");
- return outer.map(i=>({outer:parts[i],voids:parts.filter((_,j)=>owners[j]===i)}));
+ // Only a strict containment chain qualifies. Each shell's direct parent is
+ // contained by every other container. Reject ambiguous hierarchy or winding.
+ const owners=containers.map((list,i)=>{
+  if(!list.length)return -1;
+  const nearest=list.filter(j=>list.every(k=>j===k||containers[j].includes(k)));
+  if(nearest.length!==1)throw Error("STEP rejects ambiguous nested shell hierarchy");
+  const p=nearest[0];
+  if(Math.sign(s[p].signedVolume)===Math.sign(s[i].signedVolume))throw Error("STEP rejects nested shell hierarchy without alternating winding");
+  return p;
+ });
+ const depth=containers.map(list=>list.length);
+ const roots=parts.map((_,i)=>i).filter(i=>owners[i]===-1);
+ if(!roots.length||roots.some(i=>Math.sign(s[i].signedVolume)!==Math.sign(s[roots[0]].signedVolume)))throw Error("STEP requires consistently wound separate closed shells; mixed winding needs repair");
+ for(let i=0;i<parts.length;i++)if(owners[i]!==-1&&depth[owners[i]]!==depth[i]-1)throw Error("STEP rejects ambiguous nested shell depth");
+ // Even depths are material solids; their immediate odd-depth children are
+ // voids. An island in a void is a separate positive solid, not a void.
+ return parts.flatMap((part,i)=>depth[i]%2===0?[{outer:part,voids:parts.filter((_,j)=>owners[j]===i)}]:[]);
 }
 export function writeSTEP(m,mode="original",inspectionBudget=2000000){validate(m);if(!["original","optimized"].includes(mode))throw Error("Unsupported STEP writing mode");if(!Number.isInteger(inspectionBudget)||inspectionBudget<1||inspectionBudget>2000000)throw Error("Invalid STEP inspection budget");if(m.length>20000)throw Error("STEP limit: 20,000 triangles");const parts=stepSolidParts(m);const contacts=inspectIntersections(m,{maxChecks:inspectionBudget,maxPairs:1});if(contacts.pairs.length)throw Error("STEP rejected unexpected triangle "+contacts.pairs[0][2]+"; repair the mesh first");if(contacts.truncated)throw Error("STEP contact inspection incomplete; simplify the mesh or split into eligible parts");let rows=[];const add=x=>{rows.push("#"+(rows.length+1)+"="+x+";");return "#"+rows.length};const f=x=>{let a=Number(x).toPrecision(12);return a.includes("e")?a.toUpperCase():a.includes(".")?a:a+"."};add("APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,#2)");const ac=add("APPLICATION_CONTEXT('core data for automotive mechanical design processes')"),pc=add("PRODUCT_CONTEXT('',"+ac+",'mechanical')"),p=add("PRODUCT('Mesh','Mesh','',("+pc+"))"),pf=add("PRODUCT_DEFINITION_FORMATION('','',"+p+")"),pdc=add("PRODUCT_DEFINITION_CONTEXT('part definition',"+ac+",'design')"),pd=add("PRODUCT_DEFINITION('design','',"+pf+","+pdc+")"),pds=add("PRODUCT_DEFINITION_SHAPE('','',"+pd+")");const mm=add("(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.))"),rad=add("(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.))"),sr=add("(NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT())"),unc=add("UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-6),"+mm+",'distance_accuracy_value','')"),ctx=add("(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT(("+unc+")) GLOBAL_UNIT_ASSIGNED_CONTEXT(("+[mm,rad,sr].join(",")+")) REPRESENTATION_CONTEXT('','3D'))");const pts=new Map,verts=new Map,edges=new Map;const point=p=>{let k=key(p);if(!pts.has(k))pts.set(k,add("CARTESIAN_POINT('',("+p.map(f).join(",")+"))"));return pts.get(k)};const vertex=p=>{let k=key(p);if(!verts.has(k))verts.set(k,add("VERTEX_POINT('',"+point(p)+")"));return verts.get(k)};const dir=v=>{let l=Math.hypot(...v);return add("DIRECTION('',("+v.map(x=>f(x/l)).join(",")+"))")};const edge=(a,b)=>{let ka=key(a),kb=key(b),forward=ka<kb,k=forward?ka+"|"+kb:kb+"|"+ka;if(!edges.has(k)){let x=forward?a:b,y=forward?b:a,v=sub(y,x),d=dir(v),vec=add("VECTOR('',"+d+","+f(Math.hypot(...v))+")"),line=add("LINE('',"+point(x)+","+vec+")");edges.set(k,add("EDGE_CURVE('',"+vertex(x)+","+vertex(y)+","+line+",.T.)"))}return add("ORIENTED_EDGE('',*,*,"+edges.get(k)+","+(forward?".T.":".F.")+")")};if(!["original","optimized"].includes(mode))throw Error("Unknown STEP face mode");const makeShell=part=>{const m=stats(part).signedVolume<0?part.map(t=>[t[0],t[2],t[1]]):part;const patches=mode==="optimized"?stepPatches(m):m.map(t=>({loops:[t],normal:cross(sub(t[1],t[0]),sub(t[2],t[0]))}));const faces=patches.map(({loops,normal})=>{const bounds=loops.map((p,i)=>{const loop=add("EDGE_LOOP('',("+p.map((v,j)=>edge(v,p[(j+1)%p.length])).join(",")+"))");return add((i===0?"FACE_OUTER_BOUND":"FACE_BOUND")+"('',"+loop+",.T.)")}),[a,b]=loops[0],axis=add("AXIS2_PLACEMENT_3D('',"+[point(a),dir(normal),dir(sub(b,a))].join(",")+")"),plane=add("PLANE('',"+axis+")");return add("ADVANCED_FACE('',("+bounds.join(",")+"),"+plane+",.T.)")});return add("CLOSED_SHELL('',("+faces.join(",")+"))")};const solids=parts.map(({outer,voids},i)=>{const shell=makeShell(outer),name="'Mesh "+(i+1)+"'";if(!voids.length)return add("MANIFOLD_SOLID_BREP("+name+","+shell+")");const holes=voids.map(part=>add("ORIENTED_CLOSED_SHELL('',*,"+makeShell(part)+",.F.)"));return add("BREP_WITH_VOIDS("+name+","+shell+",("+holes.join(",")+"))")});const rep=add("ADVANCED_BREP_SHAPE_REPRESENTATION('',("+solids.join(",")+"),"+ctx+")");add("SHAPE_DEFINITION_REPRESENTATION("+pds+","+rep+")");return "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('Faceted B-rep; no feature recovery'),'2;1');\nFILE_NAME('mesh.step','2026-12-04T00:00:00',(''),(''),'MeshCAD','','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN'));\nENDSEC;\nDATA;\n"+rows.join("\n")+"\nENDSEC;\nEND-ISO-10303-21;\n"}
 
