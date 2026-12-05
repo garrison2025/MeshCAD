@@ -4,22 +4,27 @@ on:
     branches: [audit/occt-final-link-member-evidence]
     paths: [.github/workflows/occt-runtime-recipe-verification.yml]
   workflow_dispatch:
-permissions:
-  contents: read
-  actions: read
+permissions: {}
 jobs:
   verify:
+    # Draft release metadata/assets require contents: write for the repository token.
+    # This audit runs only in the trusted repository, not on pull requests or forks.
+    permissions:
+      contents: write
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: garrison2025/MeshCAD
     steps:
       - name: Obtain preserved linker evidence and pinned source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: garrison2025/MeshCAD
         run: |
           set -euo pipefail
           mkdir -p pair source evidence
-          gh api repos/$GH_REPO/releases/469837119 | jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"'
+          printf '%s\n' 'Draft evidence retrieval started; distribution not approved.' > evidence/retrieval-status.txt
+          gh api repos/$GH_REPO/releases/469837119 > evidence/draft-release.json
+          jq -e '.draft == true and .tag_name == "engine-source-audit-2026-12-05"' evidence/draft-release.json
           gh release download engine-source-audit-2026-12-05 --repo "$GH_REPO" --dir source --pattern occt-final-link-pair.zip --pattern occt-emscripten-exact-source.tar.gz --pattern occt-runtime-source-SHA256SUMS
           echo "8b420218130c7ce3945da90f8296d697040d9e3963ebde1fefe8035a09d2e457  source/occt-final-link-pair.zip" | sha256sum --check
           (cd source && grep '  occt-emscripten-exact-source.tar.gz$' occt-runtime-source-SHA256SUMS | sha256sum --check)
@@ -28,6 +33,7 @@ jobs:
           mkdir source/emscripten
           tar -xzf source/occt-emscripten-exact-source.tar.gz -C source/emscripten
           cp pair/runtime-extraction-evidence.json evidence/
+          printf '%s\n' 'Draft archive and checksums verified; distribution not approved.' > evidence/retrieval-status.txt
       - name: Install exact SDK and verify compiler identity
         run: |
           set -euo pipefail
