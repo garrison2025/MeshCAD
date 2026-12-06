@@ -2,10 +2,10 @@
 
 V2.2 development preview — browser-local 3D/CAD tools (64 active preview routes, 64 total candidates). **Not a finished production release.** No ads, account, database, paid conversion API or cloud file processing.
 
-**Current capability and acceptance record:** [docs/current-acceptance.md](docs/current-acceptance.md). The older scope and redesign notes below are historical. [Machine-readable production gates](data/release-gates.json) remain blocked.
+**Current capability and acceptance record:** [docs/current-release-2026-12-06.md](docs/current-release-2026-12-06.md). The older scope and redesign notes below are historical. [Machine-readable production gates](data/release-gates.json) remain blocked.
 
 ## Build
-Node.js 22; `npm ci --ignore-scripts`, `npm test`, `npm run build`. Cloudflare Pages build command `npm run build`, output directory `dist`. Preview is noindex via HTML and headers; no production sitemap.
+Node.js 22; `npm ci --ignore-scripts`, `npm test`, `npm run build`. Cloudflare Pages build command `npm run build`, output directory `dist`. Non-main preview builds remain noindex via HTML and headers and have no sitemap. Cloudflare main builds apply the separate owner-authorized 63-route search-only projection; commercial approval remains false.
 
 ## Scope
 64 candidate SEO routes in data/routes.json (public metadata only, no private Semrush evidence). Preview builds only actual implemented tasks listed in src/capabilities.mjs. Geometry-only adapters for STL/OBJ/3MF/GLB/glTF/mesh PLY, STEP/IGES tessellation, SVG filled-path extrusion, raster relief. Faceted STEP export including bounded separated closed solids, mesh cleanup and transform/undo, approximate measurements, batch ZIP, local report and PNG, meshoptimizer geometry simplification, explicit in-memory workflow switching. The path viewer supports bounded planar G2/G3 arcs; G-code-to-STL remains linear-only approximate deposition. No claims of full CAD feature recovery, manufacturing validity, general materials/animation compatibility, arbitrary point clouds, complete repair or proprietary format compatibility. See current acceptance for supported static formats, texture preservation, encoded compression, bounded Boolean operations, point-only PLY, G-code and FBX. Scoped OpenSCAD engineering distribution has been verified; production launch remains blocked. Unimplemented candidates are not generated. No production ads or third-party runtime dependencies.
