@@ -1,0 +1,28 @@
+name: Initial IndexNow notification
+on:
+  push:
+    branches: [main]
+    paths: [data/indexnow.json]
+permissions:
+  contents: read
+concurrency:
+  group: initial-indexnow-notification
+  cancel-in-progress: false
+jobs:
+  notify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: node --test tests/indexnow.test.mjs
+      - name: Submit once after key and exact sitemap become public
+        run: node scripts/indexnow-submit.mjs --submit
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: indexnow-receipt
+          path: test-artifacts/indexnow-receipt.json
+          retention-days: 7
