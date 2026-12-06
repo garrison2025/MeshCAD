@@ -1,6 +1,6 @@
 // Verify the exact independently scoped SCAD site output and corresponding source offer.
 import assert from "node:assert/strict";
-import {readFile,readdir,mkdir,writeFile,mkdtemp,rm} from "node:fs/promises";
+import {readFile,readdir,mkdir,writeFile,mkdtemp,rm,stat} from "node:fs/promises";
 import {join,resolve,dirname} from "node:path";
 import {tmpdir} from "node:os";
 import {createHash} from "node:crypto";
@@ -34,7 +34,7 @@ export async function verifyScadSite(root="dist"){
  for(const r of sm.files){assert.ok(!/\.(wasm|o|a|so|dll|exe)$/i.test(r.path));same(source[r.path],r)}
  assert.deepEqual(decode(source["data/routes.json"]).map(x=>x.path),routes);
  assert.deepEqual(decode(source["data/scad-runtime-pin.json"]),pin);
- for(const n of ["scad-workbench.mjs","scad-workbench.css","scad-input.mjs","mesh.mjs","intersections.mjs","style.css"])assert.equal(hash(source["src/"+n]),hash(await readFile(join(root,"scad-studio",n))),n);
+ for(const n of ["scad-workbench.mjs","scad-sample.mjs","scad-workbench.css","scad-input.mjs","mesh.mjs","intersections.mjs","style.css"])assert.equal(hash(source["src/"+n]),hash(await readFile(join(root,"scad-studio",n))),n);
  assert.equal(hash(source["scripts/scad-candidate-worker.mjs"]),hash(await readFile(join(root,"scad-studio/worker.mjs"))));
  assert.equal(hash(source["COPYING"]),hash(await readFile(join(root,"scad-studio/COPYING"))));
  const notices=unzip(await readFile(join(root,"scad-studio/notices.zip"))),nm=decode(notices["manifest.json"]),verification=decode(notices["source-and-notice-verification.json"]);
@@ -55,6 +55,16 @@ async function independentRebuild(root){
   for(const f of manifest.files)same(await readFile(join(temp,"dist",f.path)),f);
   for(const route of routes){const n=join(route.slice(1),"index.html");assert.deepEqual(await readFile(join(temp,"dist",n)),await readFile(join(root,n)),route)}
   console.log("Independent extracted GPL source ZIP reproduced every scoped site asset and all three HTML pages byte-for-byte.");
+  // The search candidate is generated before this test in CI. Reproduce its three
+  // indexed pages using only the extracted corresponding-source archive.
+  const searchRoot=resolve("search-dist");
+  if(await stat(searchRoot).then(s=>s.isDirectory(),e=>{if(e.code==="ENOENT")return false;throw e})){
+   execFileSync(process.execPath,["scripts/scad-search-projection.mjs","dist"],{cwd:temp,stdio:"inherit"});
+   for(const route of routes){const n=join(route.slice(1),"index.html"),html=await readFile(join(searchRoot,n),"utf8");assert.match(html,/<meta name="robots" content="index,follow">/);assert.deepEqual(await readFile(join(temp,"dist",n)),await readFile(join(searchRoot,n)),route+" indexed HTML");}
+   for(const f of manifest.files){same(await readFile(join(searchRoot,f.path)),f);same(await readFile(join(temp,"dist",f.path)),f)}
+   console.log("Independent extracted GPL source ZIP reproduced all three indexed SCAD HTML pages byte-for-byte, with runtime assets unchanged.");
+  }
+
  }finally{await rm(temp,{recursive:true,force:true})}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){if(process.argv.includes("--rebuild"))await independentRebuild("dist");else await verifyScadSite("dist")}

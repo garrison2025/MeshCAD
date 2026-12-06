@@ -10,3 +10,5 @@ assert.ok((await readFile("dist/about/index.html","utf8")).includes('href="mailt
 const about=await readFile("dist/about/index.html","utf8");assert.ok(about.includes("About 3D Convert Lab")&&about.includes("/samples/manifest.json")&&about.includes("/licenses/engine-distribution.html")&&about.includes("47590977077"));
 const homepage=await readFile("dist/index.html","utf8");assert.ok(homepage.includes("Convert 3D model files online for free.")&&!homepage.includes("Work faster in MeshCAD"));
 for(const path of ["about","privacy","terms","licenses"]){const page=await readFile("dist/"+path+"/index.html","utf8");assert.match(page,/<meta name="description" content="[^"]+">/);assert.match(page,/noindex,follow/);}
+
+assert.ok(homepage.includes('3D Convert <span class="brand-accent">Lab</span>')&&!homepage.includes('mesh<span class="brand-accent">CAD</span>'),"Public primary header must use actual brand");

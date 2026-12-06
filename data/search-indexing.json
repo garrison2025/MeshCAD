@@ -64,13 +64,13 @@
     "/png-to-dxf/",
     "/step-to-dxf/",
     "/stl-to-fbx/",
-    "/svg-to-dxf/"
-  ],
-  "heldRoutes": [
-    "/glb-to-gltf/",
+    "/svg-to-dxf/",
     "/openscad-playground/",
     "/openscad-viewer/",
     "/scad-to-stl/"
   ],
-  "scope": "Search eligibility for verified public tool pages only; not production certification or approval of ads. Independently reproducible SCAD HTML remains unchanged until its separate indexing projection is qualified."
+  "heldRoutes": [
+    "/glb-to-gltf/"
+  ],
+  "scope": "Owner-authorized search eligibility for 63 existing qualified tool routes; independent SCAD HTML indexing projection is included in corresponding source and verified by extracted-source rebuild. No commercial certification or advertising approval."
 }
