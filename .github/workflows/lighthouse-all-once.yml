@@ -1,0 +1,54 @@
+name: One-time all-route live Lighthouse audit
+on:
+  push:
+    branches: [audit/all-route-lighthouse-20261206]
+permissions:
+  contents: read
+jobs:
+  lighthouse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Pin isolated audit tool
+        run: |
+          npm install --prefix /tmp/lighthouse-audit --no-audit --no-fund --no-package-lock lighthouse@13.7.0
+          /tmp/lighthouse-audit/node_modules/.bin/lighthouse --version
+          google-chrome --version
+      - name: Audit 8 live routes in mobile and desktop presets
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir -p test-artifacts/lighthouse
+          export CHROME_PATH="$(command -v google-chrome)"
+          node -e 'const r=require("./data/routes.json");if(r.length!==64)process.exit(1);console.log(r.filter((_,i)=>i%8===Number(process.env.SHARD)).map(x=>x.path).join("\n"))' > /tmp/routes.txt
+          failed=0
+          while read -r path; do
+            name="${path//\//}"
+            name="${name:-home}"
+            for mode in mobile desktop; do
+              args=()
+              if [ "$mode" = desktop ]; then args+=(--preset=desktop); fi
+              /tmp/lighthouse-audit/node_modules/.bin/lighthouse "https://3dconvertlab.com$path" "${args[@]}" --only-categories=performance,accessibility,best-practices,seo --chrome-flags="--headless --no-sandbox" --output=json --output-path="test-artifacts/lighthouse/$name-$mode.json" --quiet || failed=1
+            done
+          done < /tmp/routes.txt
+          exit "$failed"
+      - name: Report observed metrics and failed audits
+        if: always()
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node scripts/lighthouse-all-summary.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: lighthouse-shard-${{ matrix.shard }}
+          path: test-artifacts/lighthouse
+          retention-days: 7
