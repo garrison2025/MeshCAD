@@ -59,7 +59,7 @@ export const scadImportMapHash=createHash("sha256").update(importmap).digest("ba
 async function sourceArchive(routes,pin){
  // Copy only the authorized independent app and its necessary source/build files.
  const files={};
- for(const n of ["src/scad-workbench.mjs","src/scad-workbench.css","src/scad-input.mjs","src/mesh.mjs","src/intersections.mjs","src/style.css","scripts/scad-candidate-worker.mjs","scripts/scad-ui-build.mjs","scripts/scad-site-build.mjs","scripts/scad-ui-test.mjs","LICENSE-SCAD-STUDIO.md","licenses/scad-studio-GPL-3.0-only.txt","data/scad-runtime-pin.json"])files[n]=new Uint8Array(await readFile(n));
+ for(const n of ["src/scad-workbench.mjs","src/scad-sample.mjs","src/scad-workbench.css","src/scad-input.mjs","src/mesh.mjs","src/intersections.mjs","src/style.css","scripts/scad-candidate-worker.mjs","scripts/scad-ui-build.mjs","scripts/scad-site-build.mjs","scripts/scad-ui-test.mjs","LICENSE-SCAD-STUDIO.md","licenses/scad-studio-GPL-3.0-only.txt","data/scad-runtime-pin.json"])files[n]=new Uint8Array(await readFile(n));
  files["COPYING"]=files["licenses/scad-studio-GPL-3.0-only.txt"];
  files["THREE-LICENSE.txt"]=new Uint8Array(await readFile("node_modules/three/LICENSE"));
  files["FFLATE-LICENSE.txt"]=new Uint8Array(await readFile("node_modules/fflate/LICENSE"));
@@ -107,7 +107,8 @@ export async function buildScadSite(out="dist"){
   await writeFile(join(temp,"input-font.ttf"),font);await writeFile(join(temp,"input-font-notice.txt"),fontNotice);
   execFileSync(process.execPath,["scripts/scad-ui-build.mjs",temp],{cwd:root,stdio:"inherit",env:{...process.env,MESHCAD_GLYPH_FIXTURE:join(temp,"input-font.ttf"),MESHCAD_GLYPH_NOTICE:join(temp,"input-font-notice.txt")}});
   const dir=join(out,"scad-studio");await mkdir(dir,{recursive:true});
-  const deployed=["openscad.js","openscad.wasm","worker.mjs","scad-workbench.mjs","scad-workbench.css","scad-input.mjs","mesh.mjs","intersections.mjs","style.css","audit-font.ttf","FONT-COPYRIGHT.txt","vendor/three/build/three.module.js","vendor/three/build/three.core.js","vendor/three/addons/controls/OrbitControls.js"];
+  const deployed=["openscad.js","openscad.wasm","worker.mjs","scad-workbench.mjs","scad-sample.mjs","scad-workbench.css","scad-input.mjs","mesh.mjs","intersections.mjs","style.css","audit-font.ttf","FONT-COPYRIGHT.txt","icon.svg","vendor/three/build/three.module.js","vendor/three/build/three.core.js","vendor/three/addons/controls/OrbitControls.js"];
+  await writeFile(join(temp,"icon.svg"),"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" fill=\"none\"><path d=\"M24 3 43 14v20L24 45 5 34V14L24 3Z M5 14l19 11 19-11 M24 25v20 M24 3v22 M5 34l38-20 M43 34 5 14\" stroke=\"#63dfca\" stroke-width=\"1.7\" stroke-linejoin=\"round\"/></svg>");
   for(const n of deployed){const dest=join(dir,n);await mkdir(dirname(dest),{recursive:true});await cp(join(temp,n),dest)}
   for(const n of ["COPYING","README.txt"])await writeFile(join(dir,n),files[n]);
   await cp("LICENSE-SCAD-STUDIO.md",join(dir,"LICENSE-SCAD-STUDIO.md"));await cp("node_modules/three/LICENSE",join(dir,"THREE-LICENSE.txt"));
@@ -121,7 +122,7 @@ export async function buildScadSite(out="dist"){
    for(const p of ["/style.css","/scad-workbench.css","/scad-workbench.mjs","/vendor/three/"])html=html.split('"'+p).join('"'+prefix+p);
    assert.ok(html.includes('<script type="importmap">'+importmap+'</script>'));
    const desc=editorial[r.path][0],ld=JSON.stringify({"@context":"https://schema.org","@type":"WebApplication",name:r.h1,description:desc,applicationCategory:"UtilitiesApplication",operatingSystem:"Web browser",isAccessibleForFree:true,offers:{"@type":"Offer",price:"0",priceCurrency:"USD"}}).replace(/</g,"\\u003c");
-   html=html.replace("</head>",'<meta name="description" content="'+safe(desc)+'"><script type="application/ld+json">'+ld+'</script></head>');
+   html=html.replace("</head>",'<link rel="icon" href="/scad-studio/icon.svg" type="image/svg+xml"><meta name="description" content="'+safe(desc)+'"><script type="application/ld+json">'+ld+'</script></head>');
    // FAQ and related-link ownership is the original route registry, not invented routes.
    const faq='<h2>Frequently asked questions</h2>'+r.faq.map((q,i)=>'<details><summary>'+safe(q)+'</summary><p>'+safe(editorial[r.path][i+1])+'</p></details>').join("");
    const related='<h2>Related tools</h2><div class="related">'+r.related.map(p=>'<a href="'+safe(p)+'">'+safe(relatedLabels[p]||routes.find(x=>x.path===p)?.h1||p.replaceAll("/","").replaceAll("-"," "))+'</a>').join("")+'</div>';
