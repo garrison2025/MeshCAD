@@ -1,0 +1,62 @@
+name: Replacement legacy closeout packaging check
+on:
+  push:
+    branches: [audit/closeout-package-20261206]
+permissions:
+  contents: read
+jobs:
+  packaging:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npm run test:indexing
+      - name: Full offline packaging dry run (synthetic, never deploy)
+        run: |
+          set -eu
+          tmp=$(mktemp -d)
+          cp data/release-gates.json "$tmp/original.json"
+          trap 'cp "$tmp/original.json" data/release-gates.json; rm -rf release-dist "$tmp"; rm -f test-artifacts/evidence.json' EXIT
+          if npm run package:production; then echo "Unapproved production packaging succeeded"; exit 1; fi
+          test ! -e release-dist
+          node --input-type=module <<'NODE'
+          import {readFileSync,writeFileSync} from "node:fs";
+          import {previewRoutes} from "./src/capabilities.mjs";
+          const g=JSON.parse(readFileSync("data/release-gates.json"));
+          const routes=JSON.parse(readFileSync("data/routes.json"));
+          g.mode="production-approved";g.approved=true;
+          for(const x of g.gates){x.status=x.id==="advertising"?"deferred-no-ads":["market-evidence","keyword-ownership"].includes(x.id)?"benchmark-reviewed":"verified";x.reason="SYNTHETIC OFFLINE TEST ONLY. Not real approval."}
+          g.production={origin:"https://meshcad-fixture.example.dev",contactEmail:"contact@meshcad-fixture.example.dev",approvedAt:"2026-12-06",indexRoutes:routes.filter(r=>previewRoutes.has(r.path)&&r.path!=="/glb-to-gltf/").map(r=>r.path),advertising:"none"};
+          writeFileSync("data/release-gates.json",JSON.stringify(g));
+          NODE
+          npm run package:production
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import {readFileSync,existsSync,readdirSync} from "node:fs";
+          import {join} from "node:path";
+          import {createHash} from "node:crypto";
+          const h="https://meshcad-fixture.example.dev";
+          const g=JSON.parse(readFileSync("data/release-gates.json"));
+          const xml=readFileSync("release-dist/sitemap.xml","utf8");
+          assert.equal((xml.match(/<loc>/g)||[]).length,63);
+          for(const p of g.production.indexRoutes){const html=readFileSync(join("release-dist",p.slice(1),"index.html"),"utf8");assert.ok(html.includes('rel="canonical" href="'+h+p+'"'));assert.ok(html.includes('content="index,follow"'));assert.ok(xml.includes("<loc>"+h+p+"</loc>"));assert.ok(!html.includes("meshcad.invalid"))}
+          for(const p of ["glb-to-gltf","privacy","terms","about","licenses"])assert.ok(readFileSync(join("release-dist",p,"index.html"),"utf8").includes('content="noindex,follow"'));
+          assert.ok(readFileSync("release-dist/about/index.html","utf8").includes("mailto:contact@meshcad-fixture.example.dev"));
+          assert.ok(!readFileSync("release-dist/_headers","utf8").includes("X-Robots-Tag: noindex"));
+          assert.ok(readFileSync("dist/_headers","utf8").includes("X-Robots-Tag: noindex"));
+          assert.ok(!existsSync("dist/sitemap.xml")&&!existsSync("release-dist/ads.txt"));
+          const hash=p=>createHash("sha256").update(readFileSync(p)).digest("hex");
+          const walk=(root,p="")=>readdirSync(join(root,p),{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(root,join(p,e.name)):[join(p,e.name)]);
+          const assets=walk("dist").filter(p=>!p.endsWith(".html")&&!["_headers","_redirects","robots.txt"].includes(p));
+          for(const p of assets)assert.equal(hash(join("dist",p)),hash(join("release-dist",p)),p);
+          console.log("PASS_SYNTHETIC_PACKAGE: 63 canonical pages; "+assets.length+" unchanged runtime/static assets; contact and noncanonical noindex verified; actual registry restored by trap; no deploy.");
+          NODE
+      - name: Confirm actual repository approval remains unchanged
+        run: |
+          git diff --exit-code -- data/release-gates.json
+          node -e 'const g=require("./data/release-gates.json");if(g.approved!==false)process.exit(1)'
