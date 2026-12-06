@@ -33,6 +33,7 @@ jobs:
       - run: npm run test:seo
       - run: node scripts/plan-registry-check.mjs
       - run: node scripts/seo-candidate.mjs
+      - run: npm run test:indexing
       - run: node scripts/occt-provenance.mjs
       - run: node scripts/source-evidence-check.mjs
       - run: node scripts/native-notice-check.mjs
