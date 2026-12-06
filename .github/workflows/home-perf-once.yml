@@ -1,0 +1,38 @@
+name: Repeat live mobile homepage performance
+on:
+  push:
+    branches: [audit/home-performance-20261206]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Verify deployed source revision
+        run: |
+          curl -fsSL https://3dconvertlab.com/app.mjs -o /tmp/actual-app.mjs
+          grep -q 'function ensureViewer()' /tmp/actual-app.mjs
+          cmp src/app.mjs /tmp/actual-app.mjs
+          curl -fsSL https://3dconvertlab.com/ -o /tmp/actual-home.html
+          grep -q 'content="index,follow"' /tmp/actual-home.html
+      - name: Three independent mobile Lighthouse runs and one desktop run
+        run: |
+          mkdir -p test-artifacts/lighthouse
+          export CHROME_PATH="$(command -v google-chrome)"
+          for n in 1 2 3; do
+            npm exec --yes --package=lighthouse@13.7.0 -- lighthouse https://3dconvertlab.com/ --only-categories=performance,accessibility,best-practices,seo --chrome-flags="--headless --no-sandbox" --output=json --output-path="test-artifacts/lighthouse/home-mobile-$n.json" --quiet
+          done
+          npm exec --yes --package=lighthouse@13.7.0 -- lighthouse https://3dconvertlab.com/ --preset=desktop --only-categories=performance,accessibility,best-practices,seo --chrome-flags="--headless --no-sandbox" --output=json --output-path="test-artifacts/lighthouse/home-desktop.json" --quiet
+      - name: Report median and full observations
+        run: node scripts/home-perf-once.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: homepage-performance
+          path: test-artifacts/lighthouse
+          retention-days: 7
