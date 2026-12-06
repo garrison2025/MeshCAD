@@ -1,0 +1,43 @@
+name: One-time live SEO and Lighthouse audit
+on:
+  push:
+    branches: [audit/lighthouse-20261206]
+permissions:
+  contents: read
+jobs:
+  lighthouse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Pin audit-only Lighthouse version
+        run: |
+          npm exec --yes --package=lighthouse@13.7.0 -- lighthouse --version
+          google-chrome --version
+      - name: Audit representative public pages (mobile and desktop)
+        run: |
+          mkdir -p test-artifacts/lighthouse
+          export CHROME_PATH="$(command -v google-chrome)"
+          failed=0
+          for path in / /stl-to-step/ /3d-viewer/ /image-to-stl/ /openscad-playground/; do
+            name="${path//\//}"
+            name="${name:-home}"
+            for mode in mobile desktop; do
+              args=()
+              if [ "$mode" = desktop ]; then args+=(--preset=desktop); fi
+              npm exec --yes --package=lighthouse@13.7.0 -- lighthouse "https://3dconvertlab.com$path" "${args[@]}" --only-categories=performance,accessibility,best-practices,seo --chrome-flags="--headless --no-sandbox" --output=json --output-path="test-artifacts/lighthouse/$name-$mode.json" --quiet || failed=1
+            done
+          done
+          exit "$failed"
+      - name: Report measured metrics and individual audit failures
+        if: always()
+        run: node scripts/lighthouse-once-summary.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: live-lighthouse
+          path: test-artifacts/lighthouse
+          retention-days: 7
