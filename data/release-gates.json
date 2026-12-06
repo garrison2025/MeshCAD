@@ -35,7 +35,7 @@
     {
       "id": "domain",
       "status": "blocked",
-      "reason": "No verified production hostname or contact mailbox"
+      "reason": "Owner confirmed acquisition and Cloudflare binding for 3dconvertlab.com and contact@3dconvertlab.com on 2026-12-06. Apex HTTPS preview observed and Cloudflare MX records resolve; www returned NXDOMAIN. Actual mailbox delivery, permanent redirects and hosted release verification remain unverified. Production remains blocked."
     },
     {
       "id": "advertising",

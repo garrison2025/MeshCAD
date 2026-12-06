@@ -1,0 +1,4 @@
+# Domain and brand transition — 2026-12-06
+Owner-confirmed brand 3D Convert Lab, origin https://3dconvertlab.com, contact@3dconvertlab.com. Repository and licensed upstream identifiers retain MeshCAD where applicable. Apex HTTPS preview responded with old title; public DNS A resolves; www A returned NXDOMAIN; MX resolves to Cloudflare Email Routing. These checks are not delivery, redirect or production approval.
+
+Cloudflare: add www as an appropriate proxied DNS record for this zone, then a single redirect matching hostname www.3dconvertlab.com to the apex with path and query preserved, status 301. Confirm production Pages project hostname in dashboard before setting a separate redirect; do not redirect preview branches. Verify actual SSL and 301 using real requests, and mailbox delivery by test email. Do not publish canonical/sitemap until production authorization passes. No additional service or subscription required by this change.

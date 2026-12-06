@@ -114,7 +114,7 @@ export async function buildScadSite(out="dist"){
   const notices=Object.fromEntries(Object.entries(files).filter(([n])=>!(n in pin.engine)));
   await writeFile(join(dir,"notices.zip"),zip(notices));
   await writeFile(join(dir,"source.zip"),await sourceArchive(routes,pin));
-  const links='<footer class="scad-note"><a href="/">MeshCAD tools</a> · <a href="'+prefix+'/COPYING">GPLv3</a> · <a href="'+prefix+'/source.zip">Application source ZIP</a> · <a href="'+prefix+'/notices.zip">Original third-party notices</a> · <a href="'+prefix+'/FONT-COPYRIGHT.txt">Font license</a> · <a href="'+safe(pin.releaseUrl)+'">Engine corresponding source and build materials</a></footer>';
+  const links='<footer class="scad-note"><a href="/">3D Convert Lab tools</a> · <a href="'+prefix+'/COPYING">GPLv3</a> · <a href="'+prefix+'/source.zip">Application source ZIP</a> · <a href="'+prefix+'/notices.zip">Original third-party notices</a> · <a href="'+prefix+'/FONT-COPYRIGHT.txt">Font license</a> · <a href="'+safe(pin.releaseUrl)+'">Engine corresponding source and build materials</a></footer>';
   for(const r of routes){
    let html=await readFile(join(temp,r.path.slice(1),"index.html"),"utf8");
    html=html.replace("noindex,nofollow","noindex,follow").replace("INTERNAL QUALIFICATION · NOT FOR DISTRIBUTION","LOCAL SCAD STUDIO · GPLv3").replace("Engine distribution approval is pending.","The runtime is built from the public corresponding source. The included DejaVu Sans font is available for local text geometry.");
@@ -127,6 +127,12 @@ export async function buildScadSite(out="dist"){
    const related='<h2>Related tools</h2><div class="related">'+r.related.map(p=>'<a href="'+safe(p)+'">'+safe(relatedLabels[p]||routes.find(x=>x.path===p)?.h1||p.replaceAll("/","").replaceAll("-"," "))+'</a>').join("")+'</div>';
    assert.ok(html.includes("</section></article></main></body></html>"));
    html=html.replace("</section></article></main></body></html>","</section>"+faq+related+"</article>"+links+"</main></body></html>");
+   // Brand the three independent pages inside their own corresponding-source build.
+   // The main-site projection must not mutate these pages afterward.
+   html=html.replaceAll("MeshCAD / SCAD STUDIO","3D Convert Lab / SCAD STUDIO").replace(/(<title>[^<]*) \| MeshCAD(<\/title>)/g,"$1 | 3D Convert Lab$2");
+   const title=html.match(/<title>([^<]+)<\/title>/)?.[1];
+   assert.ok(title&&title.endsWith(" | 3D Convert Lab"));
+   html=html.replace("</head>",'<meta property="og:site_name" content="3D Convert Lab"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+safe(desc)+'"></head>');
    await mkdir(join(out,r.path.slice(1)),{recursive:true});await writeFile(join(out,r.path.slice(1),"index.html"),html)
   }
   const records=[];for(const n of [...deployed,"COPYING","README.txt","LICENSE-SCAD-STUDIO.md","THREE-LICENSE.txt","notices.zip","source.zip"]){const b=await readFile(join(dir,n));assert.ok(b.length<=25*1024*1024);records.push({path:"scad-studio/"+n,bytes:b.length,sha256:hash(b)})}
