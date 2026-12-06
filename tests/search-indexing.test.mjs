@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {readFile} from "node:fs/promises";import {validateSearchPolicy} from "../scripts/search-indexing.mjs";
+const policy=JSON.parse(await readFile("data/search-indexing.json","utf8")),routes=JSON.parse(await readFile("data/routes.json","utf8"));
+test("owner-authorized indexing whitelist excludes all held pages and has no commercial approval",()=>{assert.equal(validateSearchPolicy(policy,routes).indexRoutes.length,60);for(const p of policy.heldRoutes)assert.ok(!policy.indexRoutes.includes(p));for(const bad of [{...policy,indexRoutes:[...policy.indexRoutes,"/glb-to-gltf/"]},{...policy,origin:"https://meshcad.pages.dev"},{...policy,enabled:false}])assert.throws(()=>validateSearchPolicy(bad,routes));});

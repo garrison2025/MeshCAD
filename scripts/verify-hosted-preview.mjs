@@ -36,7 +36,8 @@ function requireDirective(csp,name,expected,label){
  assert.deepEqual(directives[0].slice(1),expected,label+' has incorrect '+name);
 }
 
-export async function checkHostedFile(origin,file,bytes,request=fetch){
+export async function checkHostedFile(origin,file,bytes,request=fetch,{mode='preview',indexable=false}={}){
+ assert.ok(['preview','production'].includes(mode));
  const path=hostedPath(file),url=new URL(path,origin),isPage=file.endsWith('.html');
  const options={redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'cache-control':'no-cache'}};
  let r=await request(url,options);
@@ -54,7 +55,13 @@ export async function checkHostedFile(origin,file,bytes,request=fetch){
   if(r.status!==200){const e=Error(path+' must return HTTP 200 without redirect (HTTP '+r.status+')');e.httpStatus=r.status;throw e;}
   if(isPage){
    assert.match(r.headers.get('content-type')||'',/^text\/html\b/i,path+' must be HTML');
-   assert.match(r.headers.get('x-robots-tag')||'',/\bnoindex\b/i,path+' must be noindex');
+   const header=r.headers.get('x-robots-tag')||'';
+   if(mode==='preview')assert.match(header,/\bnoindex\b/i,path+' must be noindex');
+   else {
+    const meta=bytes.toString('utf8').match(/<meta\s+name=["']robots["']\s+content=["']([^"']+)["']/i)?.[1]||'';
+    if(indexable){assert.ok(!/\b(?:noindex|none)\b/i.test(header+' '+meta),path+' must be indexable');assert.match(meta,/\bindex\b/i,path+' lacks explicit index directive');}
+    else assert.match(header+' '+meta,/\b(?:noindex|none)\b/i,path+' unapproved HTML must remain noindex');
+   }
    assert.match(r.headers.get('content-security-policy')||'',/\bframe-ancestors\s+'none'/i,path+' must prevent framing');
   }
   if(RESTRICTED_WORKERS.has(file)){
@@ -70,11 +77,11 @@ export async function checkHostedFile(origin,file,bytes,request=fetch){
  return path;
 }
 
-async function list(root,prefix=''){
+export async function listHostedFiles(root,prefix=''){
  const result=[];
  for(const e of await readdir(join(root,prefix),{withFileTypes:true})){
   const relative=prefix?prefix+'/'+e.name:e.name;
-  if(e.isDirectory())result.push(...await list(root,relative));
+  if(e.isDirectory())result.push(...await listHostedFiles(root,relative));
   else if(e.isFile()&&!['_headers','_redirects','404.html'].includes(relative))result.push(relative);
   else if(e.isSymbolicLink())throw Error('Symbolic link in build: '+relative);
  }
@@ -94,7 +101,7 @@ export async function checkPreviewHolds(origin,request=fetch){
 // Keep positive evidence even when an external service denies later requests.
 export async function auditHostedPreview(origin,root='dist',request=fetch){
  origin=previewOrigin(origin);
- const entries=await list(root);
+ const entries=await listHostedFiles(root);
  for(const required of ['index.html','robots.txt','stl-viewer/index.html','samples/original.stl','samples/original.step','samples/original.glb','openscad-playground/index.html','openscad-viewer/index.html','scad-to-stl/index.html','scad-studio/source.zip','scad-studio/notices.zip','scad-studio/openscad.wasm'])assert.ok(entries.includes(required),'Missing local preview fixture: '+required);
  const verifiedFiles=[],failures=[];
  let consecutiveAccessBlocks=0,attemptedFiles=0,checkedUnpublishedPaths=0,aliasVerified=false;
