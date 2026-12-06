@@ -35,8 +35,8 @@ export async function buildIndexable(source,destination,policy){
  const header=await readFile(join(src,"_headers"),"utf8");
  assert.match(header,/  X-Robots-Tag: noindex, follow/);
  // Cloudflare Pages supports header detachment for a matching path.
- // Keep global noindex for all assets and only detach it for the exact approved tool paths.
- const rules=p.indexRoutes.map(path=>path+"\n  ! X-Robots-Tag\n").join("\n");
+ // Keep global noindex for all assets and only detach it for exact approved custom-domain tool paths and crawl discovery documents.
+ const rules=[...p.indexRoutes,"/sitemap.xml","/robots.txt"].map(path=>p.origin+path+"\n  ! X-Robots-Tag\n").join("\n");
  await writeFile(join(out,"_headers"),header.trimEnd()+"\n\n"+rules);
  const urls=p.indexRoutes.map(path=>p.origin+path);
  await writeFile(join(out,"sitemap.xml"),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(url=>"<url><loc>"+url+"</loc></url>").join("\n")+"\n</urlset>\n");
