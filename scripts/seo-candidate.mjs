@@ -3,6 +3,8 @@ import {readFile,writeFile,mkdir,rm,cp,stat} from "node:fs/promises";
 import {join,resolve,sep} from "node:path";import assert from "node:assert/strict";
 import {previewRoutes} from "../src/capabilities.mjs";
 import {validateProductionAuthorization} from "./production-authorization.mjs";
+import {projectSearchIdentity} from "./search-identity.mjs";
+import {site} from "./site-brand.mjs";
 const production=process.argv.includes("--production");
 const source=resolve("dist");
 const routes=JSON.parse(await readFile("data/routes.json","utf8"));const selected=routes.filter(r=>previewRoutes.has(r.path)&&r.path!=="/glb-to-gltf/").map(r=>r.path);
@@ -32,9 +34,9 @@ for(const match of html.matchAll(/href="(\/[^"#?]*)"/g)){
 }
 for(const match of html.matchAll(/(?:href|src)="(\/[^"#?]*)"/g)){const target=match[1];if(target.endsWith("/"))continue;const file=resolve(root,"."+target);assert.ok(file.startsWith(root+sep));assert.ok((await stat(file)).isFile(),p+" missing local resource "+target)}
 graph.set(p,targets);
-if(production)html=html.replace("</head>",'<meta property="og:url" content="'+canonical+'"></head>');
+html=projectSearchIdentity(html,{origin:host,path:p,brand:site.brand});
 if(production)html=html.replaceAll("3D Convert Lab · Engineering preview","3D Convert Lab").replace('<span class="preview-badge">ENGINEERING PREVIEW</span>',"");
-assert.equal([...html.matchAll(/rel="canonical"/g)].length,1);assert.ok(xml.includes("<loc>"+canonical+"</loc>"));const ld=JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);assert.equal(ld["@type"],"WebApplication");assert.ok(!ld.aggregateRating);await mkdir(join(root,p.slice(1)),{recursive:true});await writeFile(join(root,p.slice(1),"index.html"),html);evidence.push({path:p,canonical,metadata:true,conditionalReviewRequired:!production})}
+assert.equal([...html.matchAll(/rel="canonical"/g)].length,1);assert.ok(xml.includes("<loc>"+canonical+"</loc>"));const ld=JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);assert.equal(ld["@type"],"WebApplication");assert.equal(ld.url,canonical);assert.equal(ld["@id"],canonical+"#application");assert.equal(ld.isPartOf["@id"],host+"/#website");assert.ok(!ld.aggregateRating);assert.ok(html.includes('property="og:url" content="'+canonical+'"'));await mkdir(join(root,p.slice(1)),{recursive:true});await writeFile(join(root,p.slice(1),"index.html"),html);evidence.push({path:p,canonical,metadata:true,conditionalReviewRequired:!production})}
 const reached=new Set(["/"]),pending=["/"];while(pending.length){for(const target of graph.get(pending.pop())||[])if(!reached.has(target)){reached.add(target);pending.push(target);}}
 assert.equal(reached.size,selected.length,"Unreachable provisional canonical tool routes");
 for(const target of selected.filter(p=>p!=="/"))assert.ok(graph.get("/").has(target), "Homepage lacks provisional tool link: "+target);
