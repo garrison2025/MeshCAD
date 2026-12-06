@@ -4,13 +4,13 @@ import {readFile,writeFile,readdir,rm,cp,mkdir,stat} from "node:fs/promises";
 import {resolve,join,sep} from "node:path";
 import {pathToFileURL} from "node:url";
 import {site} from "./site-brand.mjs";
-import {projectSearchIdentity} from "./search-identity.mjs";
+import {projectIndexablePage} from "./scad-search-projection.mjs";
 import {previewRoutes} from "../src/capabilities.mjs";
 export function validateSearchPolicy(p,routes){
  assert.equal(p.schema,1);assert.equal(p.enabled,true);assert.match(p.ownerAuthorizedOn,/^\d{4}-\d{2}-\d{2}$/);assert.equal(p.origin,site.origin);assert.equal(p.branch,"main");
  const active=routes.filter(r=>previewRoutes.has(r.path)).map(r=>r.path);
- assert.equal(active.length,64);assert.equal(p.indexRoutes.length,60);assert.equal(p.heldRoutes.length,4);
- assert.deepEqual([...p.heldRoutes].sort(),["/glb-to-gltf/","/openscad-playground/","/openscad-viewer/","/scad-to-stl/"].sort());
+ assert.equal(active.length,64);assert.equal(p.indexRoutes.length,63);assert.equal(p.heldRoutes.length,1);
+ assert.deepEqual([...p.heldRoutes].sort(),["/glb-to-gltf/"]);
  assert.deepEqual([...p.indexRoutes,...p.heldRoutes].sort(),[...active].sort());
  assert.ok(p.indexRoutes.includes("/"));return p;
 }
@@ -22,15 +22,10 @@ export async function buildIndexable(source,destination,policy){
  const approved=new Set(p.indexRoutes);
  for(const path of approved){
   const file=join(out,path.slice(1),"index.html");let html=await readFile(file,"utf8");
-  assert.match(html,/<meta name="robots" content="noindex,follow">/);
-  assert.ok(!html.includes('rel="canonical"'));
-  html=html.replace('<meta name="robots" content="noindex,follow">','<meta name="robots" content="index,follow"><link rel="canonical" href="'+p.origin+path+'">');
-  html=projectSearchIdentity(html,{origin:p.origin,path,brand:site.brand});
-  assert.equal([...html.matchAll(/rel="canonical"/g)].length,1);
-  assert.ok(!/<meta name="robots" content="noindex/.test(html));
+  html=projectIndexablePage(html,{origin:p.origin,path,brand:site.brand});
   await writeFile(file,html);
  }
- // Preserve original independent SCAD pages and matching corresponding-source archive exactly.
+ // SCAD HTML is projected using the same script supplied in its corresponding-source archive.
  // Keep explicit meta noindex on all held and supporting HTML, and header noindex on non-HTML assets.
  const header=await readFile(join(src,"_headers"),"utf8");
  assert.match(header,/  X-Robots-Tag: noindex, follow/);
@@ -43,7 +38,7 @@ export async function buildIndexable(source,destination,policy){
  await writeFile(join(out,"robots.txt"),"User-agent: *\nAllow: /\nSitemap: "+p.origin+"/sitemap.xml\n");
  for(const path of p.heldRoutes){const f=join(path.slice(1),"index.html");assert.deepEqual(await readFile(join(out,f)),await readFile(join(src,f)));assert.match(await readFile(join(out,f),"utf8"),/noindex,follow/);}
  await assert.rejects(stat(join(out,"ads.txt")),{code:"ENOENT"});
- console.log("Owner-authorized search release: "+urls.length+" canonical tool pages; four held; no ads; commercial release gates unchanged.");
+ console.log("Owner-authorized search release: "+urls.length+" canonical tool pages; one held; no ads; commercial release gates unchanged.");
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const p=JSON.parse(await readFile("data/search-indexing.json","utf8"));

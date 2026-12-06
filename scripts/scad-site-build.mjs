@@ -59,7 +59,7 @@ export const scadImportMapHash=createHash("sha256").update(importmap).digest("ba
 async function sourceArchive(routes,pin){
  // Copy only the authorized independent app and its necessary source/build files.
  const files={};
- for(const n of ["src/scad-workbench.mjs","src/scad-sample.mjs","src/scad-workbench.css","src/scad-input.mjs","src/mesh.mjs","src/intersections.mjs","src/style.css","scripts/scad-candidate-worker.mjs","scripts/scad-ui-build.mjs","scripts/scad-site-build.mjs","scripts/scad-ui-test.mjs","LICENSE-SCAD-STUDIO.md","licenses/scad-studio-GPL-3.0-only.txt","data/scad-runtime-pin.json"])files[n]=new Uint8Array(await readFile(n));
+ for(const n of ["src/scad-workbench.mjs","src/scad-sample.mjs","src/scad-workbench.css","src/scad-input.mjs","src/mesh.mjs","src/intersections.mjs","src/style.css","scripts/scad-candidate-worker.mjs","scripts/scad-ui-build.mjs","scripts/scad-site-build.mjs","scripts/scad-ui-test.mjs","scripts/scad-search-projection.mjs","scripts/search-identity.mjs","LICENSE-SCAD-STUDIO.md","licenses/scad-studio-GPL-3.0-only.txt","data/scad-runtime-pin.json"])files[n]=new Uint8Array(await readFile(n));
  files["COPYING"]=files["licenses/scad-studio-GPL-3.0-only.txt"];
  files["THREE-LICENSE.txt"]=new Uint8Array(await readFile("node_modules/three/LICENSE"));
  files["FFLATE-LICENSE.txt"]=new Uint8Array(await readFile("node_modules/fflate/LICENSE"));
@@ -74,6 +74,7 @@ async function sourceArchive(routes,pin){
  "# MeshCAD SCAD Studio — corresponding application source (GPLv3)",
  "This package contains the exact independent three-tool application source and scripts used by the site build. The operator's scoped grant is in LICENSE-SCAD-STUDIO.md; COPYING is GPLv3. Unrelated MeshCAD code is not relicensed. Original third-party terms are preserved.",
  "Use Node.js 22, run npm ci --ignore-scripts --no-audit --no-fund, then npm run build. The build downloads and verifies the exact OpenSCAD runtime and DejaVu font, produces dist with three tool pages, and generates its own corresponding application source archive. You may also supply MESHCAD_SCAD_RUNTIME_ARCHIVE, MESHCAD_GLYPH_FIXTURE and MESHCAD_GLYPH_NOTICE paths to the matching downloaded files. Run npx playwright install chromium and MESHCAD_GLYPH_FIXTURE=dist/scad-studio/audit-font.ttf npm test to exercise the three pages.",
+ "To reproduce the indexed 3D Convert Lab public SCAD HTML exactly, first build normally, then run node scripts/scad-search-projection.mjs dist. This deterministic metadata-only step leaves the entire SCAD runtime and source archives unchanged. The main-site Cloudflare header rules are managed separately.",
  "Full engine source, generated inputs, linker evidence and original notices: "+pin.releaseUrl,
  "Project and recipe: https://github.com/garrison2025/MeshCAD/releases/tag/openscad-project-source-audit-2026-12-05",
  "Native dependencies: https://github.com/garrison2025/MeshCAD/releases/tag/openscad-native-dependency-source-audit-2026-12-05",
