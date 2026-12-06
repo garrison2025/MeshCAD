@@ -4,6 +4,7 @@ import {join,resolve,sep} from "node:path";import assert from "node:assert/stric
 import {previewRoutes} from "../src/capabilities.mjs";
 import {validateProductionAuthorization} from "./production-authorization.mjs";
 import {projectSearchIdentity} from "./search-identity.mjs";
+import {filterToolLinks,auditToolLinks,verifyReachability} from "./qualified-links.mjs";
 import {site} from "./site-brand.mjs";
 const production=process.argv.includes("--production");
 const source=resolve("dist");
@@ -20,26 +21,12 @@ const evidence=[],selectedSet=new Set(selected),excludedSet=new Set(routes.map(r
 const header=await readFile(join(source,"_headers"),"utf8");const candidateHeader=header.replace("  X-Robots-Tag: noindex, follow\n","");assert.notEqual(candidateHeader,header);await writeFile(join(root,"_headers"),candidateHeader);
 const graph=new Map();let removedUnqualifiedLinks=0;
 for(const p of selected){const original=await readFile(join(source,p.slice(1),"index.html"),"utf8");assert.match(original,/<meta name="robots" content="noindex,follow">/);const canonical=host+p;let html=original.replace('<meta name="robots" content="noindex,follow">','<meta name="robots" content="index,follow"><link rel="canonical" href="'+canonical+'">');
-// Remove whole
-// generated tool anchors targeting unqualified tool routes, not arbitrary text.
-html=html.replace(/<a\b[^>]*\bhref="([^"]+)"[^>]*>[\s\S]*?<\/a>/gi,(anchor,target)=>{
- if(excludedSet.has(target)){removedUnqualifiedLinks++;return "";}return anchor;
-});
-const targets=new Set();
-for(const match of html.matchAll(/href="(\/[^"#?]*)"/g)){
- const target=match[1];if(!target.endsWith("/"))continue;
- assert.ok(selectedSet.has(target)||info.has(target),p+" unqualified or broken local page link: "+target);
- if(selectedSet.has(target))targets.add(target);
- else await stat(join(root,target.slice(1),"index.html"));
-}
-for(const match of html.matchAll(/(?:href|src)="(\/[^"#?]*)"/g)){const target=match[1];if(target.endsWith("/"))continue;const file=resolve(root,"."+target);assert.ok(file.startsWith(root+sep));assert.ok((await stat(file)).isFile(),p+" missing local resource "+target)}
-graph.set(p,targets);
+const filtered=filterToolLinks(html,excludedSet);html=filtered.html;removedUnqualifiedLinks+=filtered.removed;
+graph.set(p,await auditToolLinks(html,{root,path:p,selected:selectedSet}));
 html=projectSearchIdentity(html,{origin:host,path:p,brand:site.brand});
 if(production)html=html.replaceAll("3D Convert Lab · Engineering preview","3D Convert Lab").replace('<span class="preview-badge">ENGINEERING PREVIEW</span>',"");
 assert.equal([...html.matchAll(/rel="canonical"/g)].length,1);assert.ok(xml.includes("<loc>"+canonical+"</loc>"));const ld=JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);assert.equal(ld["@type"],"WebApplication");assert.equal(ld.url,canonical);assert.equal(ld["@id"],canonical+"#application");assert.equal(ld.isPartOf["@id"],host+"/#website");assert.ok(!ld.aggregateRating);assert.ok(html.includes('property="og:url" content="'+canonical+'"'));await mkdir(join(root,p.slice(1)),{recursive:true});await writeFile(join(root,p.slice(1),"index.html"),html);evidence.push({path:p,canonical,metadata:true,conditionalReviewRequired:!production})}
-const reached=new Set(["/"]),pending=["/"];while(pending.length){for(const target of graph.get(pending.pop())||[])if(!reached.has(target)){reached.add(target);pending.push(target);}}
-assert.equal(reached.size,selected.length,"Unreachable provisional canonical tool routes");
-for(const target of selected.filter(p=>p!=="/"))assert.ok(graph.get("/").has(target), "Homepage lacks provisional tool link: "+target);
+const reachability=verifyReachability(graph,selectedSet);const reached={size:reachability.reachable};
 for(const p of [...excludedSet,...info]){const f=join(root,p.slice(1),"index.html");if(excludedSet.has(p)&&!previewRoutes.has(p))continue;const html=await readFile(f,"utf8");assert.match(html,/<meta name="robots" content="noindex,follow">/);assert.ok(!html.includes('rel="canonical"'));}
 assert.equal(new Set(links).size,links.length);assert.ok(!xml.includes("/glb-to-gltf/")&&xml.includes("/openscad-playground/")&&xml.includes("/scad-to-stl/"));await assert.rejects(stat(join(source,"sitemap.xml")),{code:"ENOENT"});assert.match(await readFile(join(source,"_headers"),"utf8"),/X-Robots-Tag: noindex, follow/);
 if(production){

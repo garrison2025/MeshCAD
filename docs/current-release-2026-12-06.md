@@ -1,0 +1,23 @@
+# Current acceptance — 2026-12-06
+This record supersedes historical statements about route counts, preview-only indexing and unverified domain/email. Original V2.2 scope and all historical records are retained; see data/release-gates.json for authoritative remaining commercial gates.
+
+| Scope | Verified evidence |
+|---|---|
+| 64 active browser-local routes | Main 31a5315 full CI 47611088508; existing route fixtures and specialist tests |
+| Public site | https://3dconvertlab.com ; owner-confirmed mailbox contact@3dconvertlab.com |
+| Search-only release | 63 canonical tool URLs; GLB-to-glTF retained but held from independent indexing; four support pages held |
+| HTTP index eligibility | 88/88 live checks including 63 tool pages and 14 UA simulations, 47604794037 |
+| Deployment parity | 249/249 exact files on 31a5315, 47611128455 |
+| IndexNow | 63 URLs POSTed, HTTP 202 received pending validation, 47610185594; not actual indexing |
+| Native geometry | 46 independent STEP solids, one DXF; tested cases only, not manufacturing certification |
+| SCAD | independent scoped source archive reproduces all three indexed HTML pages and runtime assets |
+| Performance | actual homepage mobile 99, desktop 100, SEO 100 in 47603898121; not all-page or field data |
+| Maintenance | GitHub once monthly, read-only; live HTTP parity passed; no paid service, no TinyFish |
+| Ads | no live ads; commercial approved:false |
+| Outstanding | www DNS, alternate-host 301, analytics CSP conflict, actual Search Console/Bing verification, physical phones/GPU, real hosted rollback, main ruleset, live advertising/CMP, account notification delivery |
+
+## Internal-link correction
+V2.2 §6.4 requires only qualified tool targets in indexed navigation. Share the same filter and graph/resource checks between the reserved-host offline SEO candidate and the actual search-only publishing path. Keep legal/support links and original direct tool functionality. No new route or keyword assignment. SCAD HTML must remain independently reproducible. The change is pending integrated CI and live verification until the corresponding runs succeed.
+
+## Historical records
+[Historical acceptance](current-acceptance.md), [original gate registry](../data/release-gates.json), [SEO authorization](search-indexing-authorization.md), [IndexNow](indexnow-initial.md), [indexed navigation](indexed-workflow-identity.md). Old snapshots are evidence of earlier states and must not override this current record.

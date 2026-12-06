@@ -5,6 +5,7 @@ import {resolve,join,sep} from "node:path";
 import {pathToFileURL} from "node:url";
 import {site} from "./site-brand.mjs";
 import {projectIndexablePage} from "./scad-search-projection.mjs";
+import {filterToolLinks,auditToolLinks,verifyReachability} from "./qualified-links.mjs";
 import {previewRoutes} from "../src/capabilities.mjs";
 export function validateSearchPolicy(p,routes){
  assert.equal(p.schema,1);assert.equal(p.enabled,true);assert.match(p.ownerAuthorizedOn,/^\d{4}-\d{2}-\d{2}$/);assert.equal(p.origin,site.origin);assert.equal(p.branch,"main");
@@ -19,12 +20,17 @@ export async function buildIndexable(source,destination,policy){
  assert.notEqual(src,out);assert.ok(!out.startsWith(src+sep)&&!src.startsWith(out+sep));
  const routes=JSON.parse(await readFile("data/routes.json","utf8"));
  const p=validateSearchPolicy(policy,routes);await rm(out,{recursive:true,force:true});await cp(src,out,{recursive:true});
- const approved=new Set(p.indexRoutes);
+ const approved=new Set(p.indexRoutes),excluded=new Set(p.heldRoutes),graph=new Map();let removed=0;
  for(const path of approved){
   const file=join(out,path.slice(1),"index.html");let html=await readFile(file,"utf8");
   html=projectIndexablePage(html,{origin:p.origin,path,brand:site.brand});
+  const projection=filterToolLinks(html,excluded);html=projection.html;removed+=projection.removed;
+  // Independently rebuilt SCAD pages must keep exactly the same bytes.
+  if(["/openscad-playground/","/openscad-viewer/","/scad-to-stl/"].includes(path))assert.equal(projection.removed,0,"SCAD body projection must remain independent");
+  graph.set(path,await auditToolLinks(html,{root:out,path,selected:approved}));
   await writeFile(file,html);
  }
+ const links=verifyReachability(graph,approved);console.log("Published tool graph:",JSON.stringify({...links,removedUnqualifiedLinks:removed}));
  // SCAD HTML is projected using the same script supplied in its corresponding-source archive.
  // Keep explicit meta noindex on all held and supporting HTML, and header noindex on non-HTML assets.
  const header=await readFile(join(src,"_headers"),"utf8");
