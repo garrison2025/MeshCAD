@@ -1,0 +1,35 @@
+name: Final indexed deployment verification
+on:
+  push:
+    branches: [audit/final-workflow-identity-20261206]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Verify exact latest app deployment
+        run: |
+          for attempt in $(seq 1 18); do
+            if curl --max-time 10 -fsS https://3dconvertlab.com/app.mjs -o /tmp/live-app.mjs && cmp -s dist/app.mjs /tmp/live-app.mjs; then
+              echo 'Latest app matches tested build exactly.'
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
+      - name: Verify indexed deployment parity and search access
+        run: node scripts/monthly-hosted-search.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: final-indexed-deployment
+          path: test-artifacts/live-parity.json
+          retention-days: 7
