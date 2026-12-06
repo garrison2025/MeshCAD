@@ -1,0 +1,32 @@
+name: Verify monthly maintenance against the indexed live site
+on:
+  push:
+    branches: [audit/monthly-final-20261206]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Run actual monthly hosted search check unchanged
+        run: node scripts/monthly-hosted-search.mjs
+      - name: Report outstanding host redirects without changing DNS
+        if: always()
+        run: |
+          for host in https://www.3dconvertlab.com https://meshcad.pages.dev; do
+            printf '\n%s\n' "$host"
+            curl --max-time 15 -sS -D - -o /dev/null "$host/stl-viewer/?audit=1" || true
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: actual-monthly-hosted-audit
+          path: test-artifacts/live-parity.json
+          retention-days: 7
