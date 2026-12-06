@@ -24,3 +24,6 @@ Manifold 3.5.5 (Apache-2.0), browser-local dedicated worker. Closed, positively 
 
 ## Confirmed site identity
 Brand: 3D Convert Lab. Intended canonical origin: https://3dconvertlab.com. Owner-provided contact: contact@3dconvertlab.com (owner verified delivery on 2026-12-06). Public apex preview observed on 2026-12-06; www DNS missing at audit time. 64 live tool paths, 245/245 exact public files and 12 format aliases verified in run 47591672106. No production indexing, host redirects or ads are authorized by this change. Original V2.2 route registry remains intact; public brand metadata is projected during build.
+
+## Monthly SEO and hosted audit
+The existing monthly GitHub workflow chooses preview or explicitly approved production from data/release-gates.json. Preview checks exact public files, held sitemap/ads paths and all format aliases. Authorized ad-free production checks exact release-dist files, the approved canonical whitelist, sitemap, robots, held non-indexable HTML, security headers and one-hop www/Pages.dev 301 redirects preserving path and query. These are HTTP checks, not actual search indexing or proof of crawler identity. Cloudflare Pages must publish release-dist only after explicit release approval; keep dist for preview until then. Never deploy test-artifacts/seo-candidate. The monthly task never changes hosting or index settings.

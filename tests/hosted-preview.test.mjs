@@ -86,3 +86,14 @@ test('hosted audit preserves exact verified files and fails closed on three acce
   assert.equal(ok.checkedUnpublishedPaths,3);assert.equal(ok.aliasVerified,true);
  }finally{await rm(root,{recursive:true,force:true});}
 });
+
+test('approved production HTML permits indexing only for explicit canonical paths',async()=>{
+ const open=Buffer.from('<meta name="robots" content="index,follow">');
+ const closed=Buffer.from('<meta name="robots" content="noindex,follow">');
+ const h={'Content-Type':'text/html','Content-Security-Policy':"frame-ancestors 'none'"};
+ const run=(body,indexable,header)=>checkHostedFile(origin,'index.html',body,response(body,{headers:{...h,...header}}),{mode:'production',indexable});
+ await run(open,true);await run(closed,false);
+ await assert.rejects(()=>run(open,true,{'X-Robots-Tag':'noindex'}),/must be indexable/);
+ await assert.rejects(()=>run(open,false),/unapproved HTML/);
+ await assert.rejects(()=>run(closed,true),/must be indexable/);
+});

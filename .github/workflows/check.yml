@@ -85,11 +85,11 @@ jobs:
         run: |
           npm audit --omit=dev --audit-level=moderate
           npm audit --audit-level=moderate
-      - name: Monthly live preview HTTP parity
+      - name: Monthly live HTTP parity and search acceptance
         if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         run: |
           set -o pipefail
-          node scripts/verify-hosted-preview.mjs https://3dconvertlab.com/ dist | tee test-artifacts/live-parity.json
+          node scripts/monthly-hosted-search.mjs
       - name: Monthly original native notice verification
         if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         run: node scripts/native-notice-check.mjs --upstream
