@@ -1,0 +1,68 @@
+name: Final mobile performance and published artifact audit
+on:
+  push:
+    branches: [audit/lighthouse-final-mobile-20261206]
+permissions:
+  contents: read
+jobs:
+  verify-deployment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Confirm exact latest application deployment
+        run: |
+          for attempt in $(seq 1 18); do
+            if curl --max-time 10 -fsS https://3dconvertlab.com/app.mjs -o /tmp/live-app.mjs && cmp -s dist/app.mjs /tmp/live-app.mjs; then
+              echo 'Latest lazy WebGL application matches tested build exactly.'
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
+      - run: node scripts/monthly-hosted-search.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: final-live-parity
+          path: test-artifacts/live-parity.json
+          retention-days: 7
+  mobile:
+    needs: verify-deployment
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        path: [3mf-viewer,image-to-stl,glb-viewer,3mf-to-stl,glb-to-stl,glb-to-obj,3d-viewer,home]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Isolated pinned Lighthouse
+        run: npm install --prefix /tmp/lighthouse-audit --no-audit --no-fund --no-package-lock lighthouse@13.7.0
+      - name: Three independent mobile observations
+        env:
+          TOOL: ${{ matrix.path }}
+        run: |
+          mkdir -p test-artifacts/lighthouse
+          export CHROME_PATH="$(command -v google-chrome)"
+          url="https://3dconvertlab.com/$TOOL/"
+          if [ "$TOOL" = home ]; then url="https://3dconvertlab.com/"; fi
+          for i in 1 2 3; do
+            /tmp/lighthouse-audit/node_modules/.bin/lighthouse "$url" --only-categories=performance,accessibility,best-practices,seo --chrome-flags="--headless --no-sandbox" --output=json --output-path="test-artifacts/lighthouse/$i.json" --quiet
+          done
+          node scripts/final-mobile-summary.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: mobile-${{ matrix.path }}
+          path: test-artifacts/lighthouse
+          retention-days: 7
