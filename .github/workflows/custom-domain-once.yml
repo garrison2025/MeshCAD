@@ -1,0 +1,34 @@
+name: One-time custom-domain acceptance
+on:
+  push:
+    branches: [audit/custom-domain-20261206]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Compare deployed files and security headers against exact build
+        run: |
+          mkdir -p test-artifacts
+          set -o pipefail
+          node scripts/verify-hosted-preview.mjs https://3dconvertlab.com/ dist | tee test-artifacts/custom-domain-parity.json
+      - name: Verify live routes, crawler responses and all permanent format aliases
+        if: always()
+        run: |
+          mkdir -p test-artifacts
+          set -o pipefail
+          node scripts/hosted-acceptance.mjs https://3dconvertlab.com/ preview | tee test-artifacts/custom-domain-routes.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: custom-domain-acceptance
+          path: test-artifacts
+          retention-days: 7
