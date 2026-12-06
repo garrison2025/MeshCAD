@@ -21,3 +21,6 @@ V2.2 §6.4 requires only qualified tool targets in indexed navigation. Share the
 
 ## Historical records
 [Historical acceptance](current-acceptance.md), [original gate registry](../data/release-gates.json), [SEO authorization](search-indexing-authorization.md), [IndexNow](indexnow-initial.md), [indexed navigation](indexed-workflow-identity.md). Old snapshots are evidence of earlier states and must not override this current record.
+
+## Performance follow-up
+Partial live all-route Lighthouse audit 47611933035 reported mobile 3MF Viewer 75 (TBT 1137 ms), 3MF to STL 77 (TBT 981 ms), and 3D Viewer 86 (TBT 500 ms). These are lab observations, not proof that the entire difference comes from WebGL. All ordinary mesh routes currently eagerly allocate a WebGL renderer except the homepage. Reuse the already-qualified lazy initialization for every mesh workbench, preserving explicit controls, point-cloud and real-model loading. Existing dual-fixture route acceptance now asserts zero initial canvases and exactly one after loading. No added dependency or route. Repeat live mobile measurements after deployment; do not claim a measured improvement until then.
