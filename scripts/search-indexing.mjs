@@ -33,6 +33,9 @@ export async function buildIndexable(source,destination,policy){
  // Keep global noindex for all assets and only detach it for exact approved custom-domain tool paths and crawl discovery documents.
  const rules=[...p.indexRoutes,"/sitemap.xml","/robots.txt"].map(path=>p.origin+path+"\n  ! X-Robots-Tag\n").join("\n");
  await writeFile(join(out,"_headers"),header.trimEnd()+"\n\n"+rules);
+ const notice=JSON.parse(await readFile("data/indexnow.json","utf8"));
+ assert.equal(notice.origin,p.origin);assert.match(notice.key,/^[a-f0-9]{32}$/);
+ await writeFile(join(out,notice.key+".txt"),notice.key);
  const urls=p.indexRoutes.map(path=>p.origin+path);
  await writeFile(join(out,"sitemap.xml"),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(url=>"<url><loc>"+url+"</loc></url>").join("\n")+"\n</urlset>\n");
  await writeFile(join(out,"robots.txt"),"User-agent: *\nAllow: /\nSitemap: "+p.origin+"/sitemap.xml\n");

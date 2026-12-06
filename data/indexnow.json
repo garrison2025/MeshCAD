@@ -1,0 +1,6 @@
+{
+  "origin": "https://3dconvertlab.com",
+  "key": "1aeaa7fb3b1eb819ae4f6132e2e2b8f4",
+  "endpoint": "https://api.indexnow.org/indexnow",
+  "scope": "One-time notification of newly indexable canonical tool URLs; public verification token, not a secret."
+}
